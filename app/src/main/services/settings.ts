@@ -47,10 +47,11 @@ function requireFreshInstall(db: Db): void {
 export function createOrganization(ctx: Ctx, input: unknown): SessionUser {
   requireFreshInstall(ctx.db)
   const data = parse(setupSchema, input)
-  // createUser runs its own transaction (they don't nest), so the account goes first; the two settings can't fail after it.
-  const admin = createUser(ctx, data, 'admin')
+  // Settings before the account: createUser runs its own transaction (they don't nest), and an account
+  // saved without example_data=0 would be mistaken for a legacy demo install on the next start.
   putSetting(ctx.db, 'org_name', data.orgName)
   putSetting(ctx.db, 'example_data', '0')
+  const admin = createUser(ctx, data, 'admin')
   audit(ctx.db, ctx.now(), admin.id, 'Set up Turnout', 'settings', null, data.orgName)
   return admin
 }

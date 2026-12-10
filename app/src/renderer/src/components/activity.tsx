@@ -4,19 +4,9 @@
  */
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { CalendarDays, CalendarPlus, Clock, MapPin } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Clock, MapPin, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from '@/components/ui/alert-dialog'
 import { CapacityBar, Pill, SignupPill } from '@/components/status'
 import { refreshNavCounts, useMutation } from '@/lib/hooks'
 import { fmtDay, fmtRange } from '@/lib/format'
@@ -24,28 +14,43 @@ import { cn, withViewTransition } from '@/lib/utils'
 import type { Activity, ActivityType } from '@shared/types'
 import { TYPE_STYLE, typeGradient } from '@/lib/activity-style'
 
+/** How long a cancel waits for Undo before it's sent. */
+const UNDO_MS = 5000
+/** Cancels still inside their Undo window. Closing the app sends them, so none is silently dropped. */
+const unsent = new Set<() => void>()
+window.addEventListener('pagehide', () => unsent.forEach((send) => send()))
+
+/** Names a band for the card-to-page flight; the `shared` class times it in main.css. */
+const sharedBand = (id: number): React.CSSProperties =>
+  ({ viewTransitionName: `band-${id}`, viewTransitionClass: 'shared' }) as React.CSSProperties
+
 /** The tinted art band at the top of a shift card, with an optional badge (a match score) in the corner. */
 export function TypeBand({
   type,
   badge,
-  className
+  className,
+  shared
 }: {
   type: ActivityType
   badge?: React.ReactNode
   className?: string
+  /** The activity's id when this band should fly between a card and its page (shared element transition). */
+  shared?: number
 }): React.JSX.Element {
   const { Icon } = TYPE_STYLE[type]
   return (
     <div
       className={cn('relative h-20 shrink-0 overflow-hidden', className)}
-      style={{ background: typeGradient(type) }}
+      style={{
+        background: typeGradient(type),
+        ...(shared !== undefined && sharedBand(shared))
+      }}
     >
       <Icon
         className="absolute -right-3 -bottom-4 size-24 text-white/20"
         strokeWidth={1}
         aria-hidden
       />
-      <Icon className="absolute top-3 left-3 size-5 text-white" strokeWidth={1.75} aria-hidden />
       {badge && (
         <span className="absolute top-3 right-3 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-[#171717] tabular-nums">
           {badge}
@@ -95,7 +100,7 @@ export function SignupButton({
 }): React.JSX.Element {
   const join = useMutation('signups.join')
   const cancel = useMutation('signups.cancel')
-  const [confirming, setConfirming] = useState(false)
+  const [leaving, setLeaving] = useState<{ undo: () => void } | null>(null)
   const full = activity.confirmed >= activity.capacity
 
   const doJoin = async (): Promise<void> => {
@@ -113,47 +118,67 @@ export function SignupButton({
     refreshNavCounts()
   }
 
+  // Undo instead of "are you sure?": cancelling waits UNDO_MS before it reaches the backend, because once it does,
+  // the spot goes to the next person on the waitlist and they're notified, which can't be taken back.
+  const leave = (): void => {
+    const waitlisted = activity.mySignup === 'waitlisted'
+    let state: 'waiting' | 'undone' | 'sent' = 'waiting'
+    const undo = (): void => {
+      if (state !== 'waiting') return
+      state = 'undone'
+      unsent.delete(commit)
+      toast.dismiss(id)
+      setLeaving(null)
+      toast.success(waitlisted ? 'You’re still on the waitlist' : 'Your spot is still yours')
+    }
+    const commit = async (): Promise<void> => {
+      if (state !== 'waiting') return
+      state = 'sent'
+      unsent.delete(commit)
+      const ok = (await cancel.run(activity.id)) !== undefined
+      setLeaving(null)
+      if (!ok) return
+      withViewTransition(onChange)
+      refreshNavCounts()
+    }
+    const id = toast(
+      waitlisted ? `Left the waitlist for ${activity.title}` : `Cancelled ${activity.title}`,
+      {
+        description: waitlisted
+          ? 'Your place in line goes when this closes.'
+          : `Your spot on ${fmtDay(activity.startAt)} goes to the next person when this closes.`,
+        duration: UNDO_MS,
+        action: { label: 'Undo', onClick: undo },
+        // Closing it early, or leaving the page (which clears messages), sends the cancel straight away.
+        onAutoClose: () => void commit(),
+        onDismiss: () => void commit()
+      }
+    )
+    unsent.add(commit)
+    setLeaving({ undo })
+  }
+
   if (activity.mySignup) {
-    return (
-      <>
-        <Button
-          variant="outline"
-          size={size}
-          onClick={() => setConfirming(true)}
-          disabled={cancel.pending}
-          aria-label={`${activity.mySignup === 'waitlisted' ? 'Leave waitlist' : 'Cancel sign-up'} for ${activity.title}`}
-        >
-          {activity.mySignup === 'waitlisted' ? 'Leave waitlist' : 'Cancel sign-up'}
-        </Button>
-        <AlertDialog open={confirming} onOpenChange={setConfirming}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {activity.mySignup === 'waitlisted' ? 'Leave the waitlist?' : 'Cancel this shift?'}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {activity.mySignup === 'waitlisted'
-                  ? `You’ll lose your place in line for ${activity.title}.`
-                  : `Your spot for ${activity.title} on ${fmtDay(activity.startAt)} goes to the next person on the waitlist.`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Keep it</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={async () => {
-                  if (await cancel.run(activity.id).then((r) => r !== undefined)) {
-                    toast.success('Cancelled.')
-                    withViewTransition(onChange)
-                    refreshNavCounts()
-                  }
-                }}
-              >
-                {activity.mySignup === 'waitlisted' ? 'Leave waitlist' : 'Cancel shift'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </>
+    const label = activity.mySignup === 'waitlisted' ? 'Leave waitlist' : 'Cancel sign-up'
+    return leaving ? (
+      <Button
+        variant="outline"
+        size={size}
+        onClick={leaving.undo}
+        aria-label={`Undo: keep ${activity.title}`}
+      >
+        <Undo2 aria-hidden /> Undo
+      </Button>
+    ) : (
+      <Button
+        variant="outline"
+        size={size}
+        onClick={leave}
+        pending={cancel.pending}
+        aria-label={`${label} for ${activity.title}`}
+      >
+        {label}
+      </Button>
     )
   }
 
@@ -163,12 +188,10 @@ export function SignupButton({
       variant={full ? 'outline' : 'default'}
       size={size}
       onClick={doJoin}
-      disabled={join.pending}
-      aria-label={
-        join.pending ? undefined : `${full ? 'Join waitlist' : 'Sign up'} for ${activity.title}`
-      }
+      pending={join.pending}
+      aria-label={`${full ? 'Join waitlist' : 'Sign up'} for ${activity.title}`}
     >
-      {join.pending ? 'Saving…' : full ? 'Join waitlist' : 'Sign up'}
+      {full ? 'Join waitlist' : 'Sign up'}
     </Button>
   )
 }
@@ -187,17 +210,23 @@ export function ActivityCard({
       className="flex flex-col overflow-hidden rounded-2xl border bg-card transition-colors duration-150 hover:border-foreground/15"
       style={{ viewTransitionName: `card-${activity.id}` }}
     >
-      <TypeBand type={activity.type} className="h-16" />
+      <TypeBand type={activity.type} className="h-16" shared={activity.id} />
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] text-muted-foreground">{activity.type}</span>
           <span className="text-xs text-muted-foreground">{fmtDay(activity.startAt)}</span>
         </div>
-        <h3 className="mt-1 font-medium">
-          <Link to={`/activities/${activity.id}`} className="hover:underline">
+        <h2 className="mt-1 font-medium">
+          {/* The card becomes the page: its band flies into place, and the page draws at once from this card's data. */}
+          <Link
+            to={`/activities/${activity.id}`}
+            state={{ preview: activity }}
+            viewTransition
+            className="hover:underline"
+          >
             {activity.title}
           </Link>
-        </h3>
+        </h2>
         <div className="mt-2">
           <WhenWhere activity={activity} />
         </div>

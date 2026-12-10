@@ -59,9 +59,9 @@ export function CertificatePage(): React.JSX.Element {
                     setJustIssued(true)
                   }
                 }}
-                disabled={issue.pending}
+                pending={issue.pending}
               >
-                {issue.pending ? 'Creating…' : 'Create certificate'}
+                Create certificate
               </Button>
             }
           />

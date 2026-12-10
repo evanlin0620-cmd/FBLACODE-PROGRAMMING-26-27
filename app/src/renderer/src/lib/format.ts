@@ -46,3 +46,9 @@ export const nowStamp = (): string => toStamp(new Date())
 
 /** Today's date as "YYYY-MM-DD" in local time. */
 export const today = (): string => nowStamp().slice(0, 10)
+
+/** "abcd1234" -> "ABCD-1234": a certificate code typed or pasted is grouped in fours as it's entered, like the printed one. */
+export const chunkCode = (raw: string): string => {
+  const c = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+  return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c
+}

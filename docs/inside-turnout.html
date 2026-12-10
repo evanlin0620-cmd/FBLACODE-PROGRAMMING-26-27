@@ -1,0 +1,350 @@
+<title>Inside Turnout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~72ch) on Turnout's own graphite/paper tokens; wide figures scroll inside their own box. */
+:root {
+  --bg: #fafafa; --card: #ffffff; --fg: #171717; --fg2: #525252; --muted: #737373;
+  --line: rgb(23 23 23 / 0.09); --track: #ededed; --accent: #15803d; --accent-soft: #dcfce7; --accent-ink: #14532d;
+  --amber: #b45309; --amber-soft: #fef3c7; --paper: #f7f4ee; --paper-ink: #1f1b16;
+  --sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --serif: 'Sitka Heading', 'Sitka Text', Georgia, 'Times New Roman', serif;
+  --mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111111; --card: #181818; --fg: #ededed; --fg2: #a8a8a8; --muted: #8c8c8c;
+  --line: rgb(237 237 237 / 0.09); --track: #262626; --accent: #3fbf74; --accent-soft: #14301f; --accent-ink: #9be3b9;
+  --amber: #f0b45b; --amber-soft: #33240f; --paper: #1a1816; --paper-ink: #f2ede4; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111111; --card: #181818; --fg: #ededed; --fg2: #a8a8a8; --muted: #8c8c8c;
+  --line: rgb(237 237 237 / 0.09); --track: #262626; --accent: #3fbf74; --accent-soft: #14301f; --accent-ink: #9be3b9;
+  --amber: #f0b45b; --amber-soft: #33240f; --paper: #1a1816; --paper-ink: #f2ede4; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font: 400 15px/1.6 var(--sans); }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 48px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font: 400 clamp(36px, 6vw, 52px)/1.04 var(--serif); letter-spacing: -0.02em; }
+h2 { font: 500 22px/1.3 var(--sans); letter-spacing: -0.01em; }
+h3 { font: 500 15px/1.4 var(--sans); }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 17px; color: var(--fg2); margin-top: 16px; }
+.sec { display: grid; gap: 16px; }
+.sub { color: var(--muted); font-size: 13.5px; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--track); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.hero { display: grid; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 17px; }
+.brand svg { width: 26px; height: 26px; color: var(--fg); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 13px; }
+.facts b { color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; min-width: 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12.5px; padding: 0 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.v { font-family: var(--mono); font-size: 12.5px; color: var(--fg2); white-space: nowrap; }
+
+.diagram svg { display: block; width: 100%; min-width: 700px; height: auto; }
+.diagram text { font-family: var(--sans); }
+
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: s; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); grid-row: span 2; width: 24px; height: 24px; border-radius: 999px; background: var(--track); color: var(--fg2); font: 500 12px/24px var(--mono); text-align: center; }
+ol.steps .where { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.rule { display: grid; gap: 6px; }
+.rule .k { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tgroup h3 { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 8px; }
+.tgroup ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono); font-size: 12.5px; }
+
+.score { display: grid; gap: 10px; }
+.bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--track); }
+.bar span { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--fg2); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.sw { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.sw i { display: block; height: 44px; }
+.sw div { padding: 8px 10px; font-size: 12.5px; }
+.sw small { display: block; font-family: var(--mono); color: var(--muted); font-size: 11px; }
+.typerow { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.typerow:last-child { border-bottom: 0; }
+.typerow .lbl { font-size: 12px; color: var(--muted); }
+.slots { display: inline-flex; gap: 3px; vertical-align: middle; }
+.slots i { width: 6px; height: 12px; border-radius: 2px; background: var(--fg2); }
+.slots i.o { background: var(--track); }
+.tint { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.tint span { color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+
+.tree { font-family: var(--mono); font-size: 12.5px; line-height: 1.75; white-space: pre; color: var(--fg2); margin: 0; }
+.tree b { color: var(--fg); font-weight: 500; }
+
+details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+details:last-child { border-bottom: 0; }
+summary { cursor: pointer; font-weight: 500; list-style: none; display: flex; gap: 10px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: '+'; font-family: var(--mono); color: var(--accent); width: 12px; flex: none; }
+details[open] summary::before { content: '\2212'; }
+details p { margin-top: 8px; color: var(--fg2); padding-left: 22px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 520px) { .typerow { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="brand">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M36 36H68V152.78L36 171.26ZM36 198.97L68 180.5V220H36ZM88 36H120V122.76L88 141.24ZM88 168.95L120 150.48V220H88ZM140 36H172V92.74L140 111.22ZM140 138.93L172 120.45V220H140ZM192 36H224V62.72L192 81.19ZM192 108.91L224 90.43V220H192Z"/></svg>
+      Turnout
+    </div>
+    <h1>How your app is built, from the click to the database</h1>
+    <p class="lede">Turnout is an offline Windows desktop app. A nonprofit installs it on one laptop, and everything (the screens, the rules and the data) runs on that machine with no server and no internet. This page walks through the stack, the layers a request passes through, where every rule lives, and the design system the screens are drawn with.</p>
+    <div class="facts">
+      <span><b>46</b> API requests</span>
+      <span><b>14</b> database tables</span>
+      <span><b>8</b> service files</span>
+      <span><b>67</b> unit tests · <b>4</b> end-to-end flows</span>
+      <span>Designed at <b>1280×800</b>, works down to <b>960×640</b></span>
+    </div>
+  </header>
+
+  <section class="sec" aria-labelledby="stack">
+    <h2 id="stack">The stack</h2>
+    <p>Every piece was picked so the app installs once and then works with no network. The versions are the ones in <code>app/package.json</code> today.</p>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th>Layer</th><th>Technology</th><th>Version</th><th>Why it's here</th></tr></thead>
+        <tbody>
+          <tr><td>Desktop shell</td><td>Electron</td><td class="v">44.7</td><td>A real Windows app with its own window and file access, built with web tech.</td></tr>
+          <tr><td>Database</td><td>SQLite via Node's built-in <code>node:sqlite</code></td><td class="v">Node 24</td><td>One file on disk, no server to install, no native module to compile.</td></tr>
+          <tr><td>Screens</td><td>React + React Router (hash routes)</td><td class="v">19.3 · 8.5</td><td>Component UI; hash routes work from a local file without a web server.</td></tr>
+          <tr><td>Styling</td><td>Tailwind CSS + shadcn/ui on Radix</td><td class="v">4.3 · 1.8</td><td>Design tokens as CSS variables, accessible primitives (dialogs, menus, selects).</td></tr>
+          <tr><td>Validation</td><td>zod</td><td class="v">4.6</td><td>One schema per form, run in the screen for messages and again in the backend.</td></tr>
+          <tr><td>Charts, icons, toasts</td><td>Recharts · Lucide · Sonner</td><td class="v">3.8 · 1.69 · 2.0</td><td>The Reports bar chart, one icon set at one stroke, quiet notifications.</td></tr>
+          <tr><td>Type</td><td>Geist (bundled), system Sitka serif, Ink Free</td><td class="v">5.3</td><td>Fonts ship inside the app, so nothing loads from the web.</td></tr>
+          <tr><td>Build</td><td>Vite + electron-vite, TypeScript</td><td class="v">8.3 · 6.0 · 5.9</td><td>Fast dev reload, one typed codebase for all three processes.</td></tr>
+          <tr><td>Tests</td><td>Vitest + Playwright</td><td class="v">5.1 · 1.65</td><td>Rules against an in-memory database; the real built app driven like a user.</td></tr>
+          <tr><td>Packaging</td><td>electron-builder</td><td class="v">26.15</td><td>The Windows installer and icon.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="design">
+    <h2 id="design">The system design</h2>
+    <p>Electron gives an app two kinds of process. The <b>renderer</b> draws the screens and is treated like an untrusted web page. The <b>main</b> process has the database and the file system. Between them sits a tiny <b>preload bridge</b>, and above all three is a <b>shared contract</b> both sides import. Each layer talks only to the next one down.</p>
+    <div class="panel diagram scroll" role="img" aria-label="Diagram: screens call api(), which crosses the preload bridge to the main process router, which calls services, which use the database helpers on one SQLite file. The shared contract is used by screens and services.">
+      <svg viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+        </defs>
+        <!-- renderer -->
+        <rect x="20" y="20" width="520" height="118" rx="14" fill="var(--bg)" stroke="var(--line)"/>
+        <text x="36" y="44" font-size="12" fill="var(--muted)">Renderer process · untrusted · src/renderer</text>
+        <rect x="36" y="56" width="150" height="64" rx="10" fill="var(--card)" stroke="var(--line)"/>
+        <text x="50" y="82" font-size="13.5" font-weight="500" fill="var(--fg)">Pages</text>
+        <text x="50" y="102" font-size="11.5" fill="var(--fg2)">volunteer/, admin/, auth</text>
+        <rect x="200" y="56" width="150" height="64" rx="10" fill="var(--card)" stroke="var(--line)"/>
+        <text x="214" y="82" font-size="13.5" font-weight="500" fill="var(--fg)">useQuery / useMutation</text>
+        <text x="214" y="102" font-size="11.5" fill="var(--fg2)">lib/hooks.ts</text>
+        <rect x="364" y="56" width="160" height="64" rx="10" fill="var(--card)" stroke="var(--accent)"/>
+        <text x="378" y="82" font-size="13.5" font-weight="500" fill="var(--fg)">api(name, input)</text>
+        <text x="378" y="102" font-size="11.5" fill="var(--fg2)">lib/api.ts · typed</text>
+        <line x1="186" y1="88" x2="198" y2="88" stroke="var(--muted)" marker-end="url(#ar)"/>
+        <line x1="350" y1="88" x2="362" y2="88" stroke="var(--muted)" marker-end="url(#ar)"/>
+        <!-- bridge -->
+        <line x1="444" y1="120" x2="444" y2="166" stroke="var(--muted)" marker-end="url(#ar)"/>
+        <rect x="324" y="168" width="240" height="46" rx="10" fill="var(--paper)" stroke="var(--line)"/>
+        <text x="340" y="189" font-size="13.5" font-weight="500" fill="var(--paper-ink)">Preload bridge</text>
+        <text x="340" y="205" font-size="11.5" fill="var(--paper-ink)" opacity="0.8">window.api.call · one door, nothing else</text>
+        <line x1="444" y1="214" x2="444" y2="244" stroke="var(--muted)" marker-end="url(#ar)"/>
+        <!-- main -->
+        <rect x="20" y="246" width="520" height="204" rx="14" fill="var(--bg)" stroke="var(--line)"/>
+        <text x="36" y="270" font-size="12" fill="var(--muted)">Main process · trusted · src/main</text>
+        <rect x="324" y="282" width="200" height="64" rx="10" fill="var(--card)" stroke="var(--line)"/>
+        <text x="338" y="308" font-size="13.5" font-weight="500" fill="var(--fg)">IPC router</text>
+        <text x="338" y="328" font-size="11.5" fill="var(--fg2)">ipc.ts · session · Result</text>
+        <rect x="36" y="282" width="270" height="64" rx="10" fill="var(--card)" stroke="var(--line)"/>
+        <text x="50" y="308" font-size="13.5" font-weight="500" fill="var(--fg)">Services (the rules)</text>
+        <text x="50" y="328" font-size="11.5" fill="var(--fg2)">require* guard → zod parse → SQL</text>
+        <line x1="322" y1="314" x2="308" y2="314" stroke="var(--muted)" marker-end="url(#ar)"/>
+        <rect x="36" y="366" width="270" height="64" rx="10" fill="var(--card)" stroke="var(--line)"/>
+        <text x="50" y="392" font-size="13.5" font-weight="500" fill="var(--fg)">Database helpers</text>
+        <text x="50" y="412" font-size="11.5" fill="var(--fg2)">db/ · one · all · run · tx</text>
+        <line x1="171" y1="346" x2="171" y2="364" stroke="var(--muted)" marker-end="url(#ar)"/>
+        <rect x="324" y="366" width="200" height="64" rx="10" fill="var(--card)" stroke="var(--line)"/>
+        <text x="338" y="392" font-size="13.5" font-weight="500" fill="var(--fg)">servehub.db</text>
+        <text x="338" y="412" font-size="11.5" fill="var(--fg2)">SQLite file · 14 tables</text>
+        <line x1="306" y1="398" x2="322" y2="398" stroke="var(--muted)" marker-end="url(#ar)"/>
+        <!-- shared -->
+        <rect x="570" y="20" width="170" height="430" rx="14" fill="var(--accent-soft)" stroke="var(--line)"/>
+        <text x="586" y="46" font-size="13.5" font-weight="500" fill="var(--accent-ink)">Shared contract</text>
+        <text x="586" y="64" font-size="11.5" fill="var(--accent-ink)" opacity="0.85">src/shared · both sides</text>
+        <text x="586" y="104" font-size="12" fill="var(--accent-ink)" font-family="var(--mono)">api.ts</text>
+        <text x="586" y="120" font-size="11" fill="var(--accent-ink)" opacity="0.85">every request + reply</text>
+        <text x="586" y="156" font-size="12" fill="var(--accent-ink)" font-family="var(--mono)">schemas.ts</text>
+        <text x="586" y="172" font-size="11" fill="var(--accent-ink)" opacity="0.85">zod rules for inputs</text>
+        <text x="586" y="208" font-size="12" fill="var(--accent-ink)" font-family="var(--mono)">types.ts</text>
+        <text x="586" y="224" font-size="11" fill="var(--accent-ink)" opacity="0.85">data shapes</text>
+        <text x="586" y="260" font-size="12" fill="var(--accent-ink)" font-family="var(--mono)">recommendations.ts</text>
+        <text x="586" y="276" font-size="11" fill="var(--accent-ink)" opacity="0.85">match scoring</text>
+        <text x="586" y="312" font-size="12" fill="var(--accent-ink)" font-family="var(--mono)">errors · time · calendar</text>
+        <text x="586" y="328" font-size="11" fill="var(--accent-ink)" opacity="0.85">AppError, stamps, .ics</text>
+        <line x1="568" y1="88" x2="526" y2="88" stroke="var(--accent)" stroke-dasharray="4 4"/>
+        <line x1="568" y1="314" x2="526" y2="314" stroke="var(--accent)" stroke-dasharray="4 4"/>
+      </svg>
+    </div>
+    <p class="sub">Dashed green lines: both the screens and the services import the shared contract, so a request's name, its input and its reply are type-checked on both ends.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="trace">
+    <h2 id="trace">One request, end to end: signing up for a shift</h2>
+    <p>Here is what happens when Maria clicks <b>Sign up</b> on Creek Cleanup. Every request in the app takes the same path; only the service at the bottom changes.</p>
+    <div class="panel">
+      <ol class="steps">
+        <li><div>The button calls <code>join.run(activity.id)</code>, a <code>useMutation('signups.join')</code> that ignores double clicks.</div><div class="where">renderer/src/components/activity.tsx · SignupButton</div></li>
+        <li><div><code>api('signups.join', id)</code> is fully typed from <code>ApiMap</code>, so the input must be a number and the reply is known to be <code>{ status, position }</code>.</div><div class="where">renderer/src/lib/api.ts</div></li>
+        <li><div>It crosses the bridge as <code>window.api.call('signups.join', 7)</code>, which becomes one <code>ipcRenderer.invoke('api', …)</code>. The screen has no other way to reach the backend.</div><div class="where">preload/index.ts</div></li>
+        <li><div>The router looks up the handler by name and runs it with a <b>Ctx</b>: the database, the signed-in user (kept in the main process, where the screen can't edit it) and <code>now()</code>.</div><div class="where">main/ipc.ts · handlers</div></li>
+        <li><div><code>signUp(ctx, id)</code> starts with <code>requireVolunteer(ctx)</code>, then <code>parse(idSchema, id)</code>. A coordinator, or a malformed id, stops here with a friendly error.</div><div class="where">main/services/signups.ts</div></li>
+        <li><div>Inside <code>tx()</code> (BEGIN IMMEDIATE, so two sign-ups can't both take the last spot) it checks the shift is open and in the future, refuses overlapping shifts, then confirms or waitlists.</div><div class="where">main/services/signups.ts · main/db/index.ts</div></li>
+        <li><div>It writes a <code>notifications</code> row, the simulated email, in the same transaction, so the sign-up and its confirmation either both happen or neither does.</div><div class="where">main/services/log.ts · notify</div></li>
+        <li><div>The router wraps the answer as <code>{ ok: true, data }</code>. Had a rule thrown an <code>AppError</code>, it would send <code>{ ok: false, error }</code> with field messages; any other crash becomes a generic message.</div><div class="where">main/ipc.ts</div></li>
+        <li><div>Back in the screen, <code>api()</code> unwraps it, the button shows a toast, the list reloads inside a view transition, and <code>refreshNavCounts()</code> updates the sidebar badge.</div><div class="where">renderer/src/components/activity.tsx</div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="rules">
+    <h2 id="rules">Where the rules live</h2>
+    <p>All business rules live in <code>src/main/services</code>, and every service function follows the same four habits. This is what makes the app safe even though the screens are untrusted.</p>
+    <div class="grid2">
+      <div class="panel rule"><span class="k">require*(ctx)</span><h3>Role check first</h3><p class="sub"><code>requireUser</code>, <code>requireVolunteer</code> or <code>requireAdmin</code> runs before anything else, so a volunteer can't run an admin action even if they craft the request by hand.</p></div>
+      <div class="panel rule"><span class="k">parse(schema, input)</span><h3>Validate again</h3><p class="sub">The same zod schema the form used runs again here. The screen's check is for friendly messages; this one is the real gate.</p></div>
+      <div class="panel rule"><span class="k">tx(db, fn)</span><h3>All or nothing</h3><p class="sub">Multi-step writes run in one transaction that takes the write lock up front, so waitlists and counts can't race.</p></div>
+      <div class="panel rule"><span class="k">ctx.now()</span><h3>Time is passed in</h3><p class="sub">No service calls <code>new Date()</code>. Tests set the clock to any day and prove time rules like "no sign-ups after a shift starts".</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="data">
+    <h2 id="data">The data model</h2>
+    <p>Fourteen tables in one SQLite file. Dates are stored as local wall-clock text (<code>YYYY-MM-DDTHH:mm</code>), which sorts correctly as plain strings. CHECK constraints repeat the key rules, such as end after start and capacity above zero.</p>
+    <div class="tables">
+      <div class="panel tgroup"><h3>People</h3><ul><li>users</li><li>volunteer_profiles</li><li>skills</li><li>volunteer_skills</li><li>availability</li></ul></div>
+      <div class="panel tgroup"><h3>Shifts</h3><ul><li>activities</li><li>activity_skills</li><li>signups</li><li>invites</li></ul></div>
+      <div class="panel tgroup"><h3>Records</h3><ul><li>hour_logs</li><li>certificates</li><li>notifications</li></ul></div>
+      <div class="panel tgroup"><h3>The install</h3><ul><li>settings</li><li>audit_log</li></ul></div>
+    </div>
+    <p class="sub">Passwords are never stored: <code>users</code> holds a salted scrypt hash, checked with a timing-safe compare. Nothing is ever hard-deleted once hours exist; activities are cancelled instead.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="match">
+    <h2 id="match">How a shift is matched to a volunteer</h2>
+    <p><code>scoreActivity</code> in <code>shared/recommendations.ts</code> gives every shift a score out of 100 for one volunteer, with a plain-English reason per part. The same function powers "Dealt for you", the sign-up deck and the coordinator's Suggested volunteers.</p>
+    <div class="panel score">
+      <div class="bar" role="img" aria-label="Score parts: skills 50 points, free times 30, interest 20">
+        <span style="width:50%;background:var(--accent)"></span><span style="width:30%;background:color-mix(in srgb, var(--accent) 55%, var(--track))"></span><span style="width:20%;background:color-mix(in srgb, var(--accent) 28%, var(--track))"></span>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--accent)"></i>Skills · 50 (share of the shift's skills you have)</span>
+        <span><i class="dot" style="background:color-mix(in srgb, var(--accent) 55%, var(--track))"></i>Free times · 30 (the shift fits your week)</span>
+        <span><i class="dot" style="background:color-mix(in srgb, var(--accent) 28%, var(--track))"></i>Interest · 20 (you like this type)</span>
+      </div>
+      <p class="sub">A full shift loses 25 points, because you'd only join its waitlist. Only matches of 50 or more are shown (<code>MIN_MATCH</code>).</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="security">
+    <h2 id="security">Security choices</h2>
+    <div class="panel scroll">
+      <table>
+        <tbody>
+          <tr><td>Context isolation, sandbox, no Node in the screens</td><td>A bug in a page can't touch files or run programs.</td></tr>
+          <tr><td>One bridge function</td><td>The screens can only send a named request; the router rejects unknown names.</td></tr>
+          <tr><td>Session kept in the main process</td><td>Who is signed in can't be changed from the page.</td></tr>
+          <tr><td>Navigation guard</td><td><code>will-navigate</code> blocks any address that isn't the app's own; outside links open in the real browser.</td></tr>
+          <tr><td>First-run setup runs once</td><td>Once any account exists, setup and demo reset are refused, so a real install never ships the public demo login.</td></tr>
+          <tr><td>Offline by design</td><td>No server, no network calls; email is a simulated outbox.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="look">
+    <h2 id="look">The visual design system</h2>
+    <p>The north star is <b>the sign-up sheet at the community hall</b>: neighborly, steady, plainspoken. Surfaces stay neutral graphite (dark is the default), and colour is rationed so that it always means something. The full rules are in <code>app/DESIGN.md</code>; the tokens live in <code>app/src/renderer/src/assets/main.css</code>.</p>
+    <div class="swatches">
+      <div class="sw"><i style="background:#15803d"></i><div>Brand green<small>#15803d · #3fbf74 dark</small></div></div>
+      <div class="sw"><i style="background:#b45309"></i><div>Waiting amber<small>#b45309 · waitlist, pending</small></div></div>
+      <div class="sw"><i style="background:#dc2626"></i><div>Error red<small>#dc2626 · errors only</small></div></div>
+      <div class="sw"><i style="background:#111111"></i><div>Graphite canvas<small>#111 · panels #181818</small></div></div>
+      <div class="sw"><i style="background:#fafafa"></i><div>Light page<small>#fafafa · card #fff</small></div></div>
+      <div class="sw"><i style="background:#f7f4ee"></i><div>Paper<small>#f7f4ee · sign-in panel</small></div></div>
+    </div>
+    <p class="sub"><b>The three signals rule:</b> green means go or done, amber means waiting, red means wrong. Everything else is neutral, and every status also has a word, so colour never carries meaning alone.</p>
+    <div class="panel">
+      <div class="typerow"><span class="lbl">Geist 500 · UI</span><span style="font:500 20px var(--sans)">Impact · Approved hours by month</span></div>
+      <div class="typerow"><span class="lbl">Serif · moments</span><span style="font:400 26px/1.1 var(--serif)">Every shift's sign-up sheet</span></div>
+      <div class="typerow"><span class="lbl">Mono · data</span><span class="mono" style="color:var(--fg2)">18 of 20 spots left · Fri, Nov 13</span></div>
+      <div class="typerow"><span class="lbl">Hand · clipboard</span><span style="font:18px 'Ink Free','Segoe Print','Bradley Hand',cursive;color:var(--fg2)">Maria Lopez</span></div>
+    </div>
+    <div class="grid2">
+      <div class="panel rule"><h3>Slot marks</h3><p class="sub">The signature: a shift's capacity drawn as the lines of a sign-up sheet. <span class="slots" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="o"></i><i class="o"></i></span></p></div>
+      <div class="panel rule"><h3>Every shift is a card</h3><p class="sub">Each activity type has its own tint and icon, on card bands, the ticket, the ledger and profile tiles.</p><div class="tint" aria-hidden="true"><span style="background:#b4532a">Food Bank</span><span style="background:#4a55b8">Tutoring</span><span style="background:#2f7d4f">Environmental</span><span style="background:#12737c">Health</span></div></div>
+      <div class="panel rule"><h3>Motion explains a change</h3><p class="sub">One easing curve, transforms and opacity only, entrances once per login, figures that count instead of jump, nothing that loops. Reduced motion lands everything at once.</p></div>
+      <div class="panel rule"><h3>The tally mark</h3><p class="sub">Four slot-mark bars with the fifth stroke cut out: the spot a volunteer fills. One solid shape, green only on the app icon.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="tests">
+    <h2 id="tests">How it's checked</h2>
+    <div class="grid2">
+      <div class="panel rule"><span class="k">npm test</span><h3>Unit tests · Vitest</h3><p class="sub">12 files, 67 tests. <code>makeWorld()</code> builds a fresh in-memory database with a controllable clock, so every rule is tested against real SQL.</p></div>
+      <div class="panel rule"><span class="k">npm run test:e2e</span><h3>End to end · Playwright</h3><p class="sub">Builds the app and drives the real window through both roles, saving a screenshot of every screen to <code>tests/e2e/screenshots</code>.</p></div>
+      <div class="panel rule"><span class="k">npm run typecheck</span><h3>Types</h3><p class="sub">Catches a mismatch between a screen and the backend before it runs, because both import <code>ApiMap</code>.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="map">
+    <h2 id="map">Where things are</h2>
+    <div class="panel scroll">
+<pre class="tree"><b>app/src/</b>
+├─ <b>main/</b>            the backend (trusted)
+│  ├─ index.ts       opens the window, opens the database
+│  ├─ ipc.ts         the router: one handler per API name
+│  ├─ services/      the rules: auth, activities, signups, hours, profiles, reports, settings, log
+│  └─ db/            schema, seed (example data), one/all/run/tx helpers
+├─ <b>preload/</b>         the one-function bridge
+├─ <b>shared/</b>          api.ts, schemas.ts, types.ts, recommendations.ts, calendar.ts
+└─ <b>renderer/src/</b>    the screens (untrusted)
+   ├─ App.tsx        routes and role guards (PublicOnly, SetupOnly, RequireRole)
+   ├─ pages/         volunteer/, admin/, auth, help, notifications
+   ├─ components/    app shell, slot marks, cards, count-up, brand mark, ui/ (shadcn)
+   └─ lib/           api, hooks, session, format, activity styles
+<b>app/tests/</b>         unit/ (Vitest) and e2e/ (Playwright)
+<b>app/DESIGN.md</b>      the visual rules · <b>app/PRODUCT.md</b> the users and goals</pre>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="quiz">
+    <h2 id="quiz">Check yourself</h2>
+    <p>A judge might ask any of these. Try to answer before opening each one.</p>
+    <div class="panel">
+      <details><summary>Why can't a volunteer approve their own hours, even with developer tools open?</summary><p>The screen can only send a named request across the bridge. <code>hours.review</code> starts with <code>requireAdmin(ctx)</code>, and the session it checks lives in the main process, which the page can't edit.</p></details>
+      <details><summary>Why is validation written once but run twice?</summary><p>The zod schema lives in <code>shared/schemas.ts</code>. The form runs it for instant, friendly messages; the service runs it again because anything from the screen is untrusted.</p></details>
+      <details><summary>What stops two people taking the last spot at the same moment?</summary><p><code>signUp</code> runs inside <code>tx()</code>, which uses <code>BEGIN IMMEDIATE</code> to take the write lock before counting, so the second sign-up sees the shift as full and joins the waitlist.</p></details>
+      <details><summary>How do the tests check "no sign-ups after a shift starts" without waiting for a real date?</summary><p>Services read time from <code>ctx.now()</code>. In tests, <code>makeWorld()</code> passes a clock the test can set to any moment.</p></details>
+      <details><summary>Where would you add a new feature that needs data from the database?</summary><p>Three edits: the request and reply in <code>shared/api.ts</code>, a handler in <code>main/ipc.ts</code>, and the function in <code>services/</code> with a <code>require*</code> guard and a schema. Then a unit test, and the screen calls <code>api('your.name', input)</code>.</p></details>
+    </div>
+  </section>
+</div>

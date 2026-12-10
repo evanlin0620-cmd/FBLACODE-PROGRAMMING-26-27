@@ -53,17 +53,7 @@ export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position:
       )
     }
 
-    // No double-booking: look for any other shift of theirs that overlaps this one.
-    const clash = one<{ title: string; start_at: string }>(
-      ctx.db,
-      `SELECT a.title, a.start_at FROM signups s JOIN activities a ON a.id = s.activity_id
-       WHERE s.user_id = ? AND s.status IN ('confirmed', 'waitlisted') AND a.status = 'open' AND a.id <> ?
-         AND a.start_at < ? AND ? < a.end_at`,
-      user.id,
-      activityId,
-      a.end_at,
-      a.start_at
-    )
+    const clash = findClash(ctx.db, user.id, activityId, a.start_at, a.end_at)
     if (clash) {
       throw new AppError(
         'CONFLICT',
@@ -209,6 +199,26 @@ export function calendarFile(ctx: Ctx, id: unknown): { name: string; text: strin
       now: ctx.now()
     })
   }
+}
+
+/** No double-booking: another active shift of this volunteer's that overlaps start–end, if any. */
+export function findClash(
+  db: Db,
+  userId: number,
+  activityId: number,
+  start: string,
+  end: string
+): { title: string; start_at: string } | undefined {
+  return one(
+    db,
+    `SELECT a.title, a.start_at FROM signups s JOIN activities a ON a.id = s.activity_id
+     WHERE s.user_id = ? AND s.status IN ('confirmed', 'waitlisted') AND a.status = 'open' AND a.id <> ?
+       AND a.start_at < ? AND ? < a.end_at`,
+    userId,
+    activityId,
+    end,
+    start
+  )
 }
 
 /** Fills open spots from the front of the waitlist. Call inside a transaction. */

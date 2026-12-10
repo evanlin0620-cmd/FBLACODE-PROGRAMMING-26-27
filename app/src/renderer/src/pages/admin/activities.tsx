@@ -1,7 +1,16 @@
 /** Admin activity list, plus the create/edit page with roster, cancel, and delete. */
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, CalendarPlus, Check, Plus, Search, SearchX, Send } from 'lucide-react'
+import {
+  ArrowLeft,
+  CalendarPlus,
+  Check,
+  ChevronDown,
+  Plus,
+  Search,
+  SearchX,
+  Send
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -37,7 +46,9 @@ import {
 import { EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
 import { CapacityBar, Pill } from '@/components/status'
 import { FormField, numberValue } from '@/components/form'
-import { useMutation, useQuery } from '@/lib/hooks'
+import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
+import { activitySchema } from '@shared/schemas'
+import { cn } from '@/lib/utils'
 import { fmtCount, fmtDay, fmtRange, nowStamp } from '@/lib/format'
 import { ACTIVITY_TYPES, type Activity, type ActivityType, type Skill } from '@shared/types'
 
@@ -196,7 +207,24 @@ function ActivityForm({
     success: 'Changes saved. Signed-up volunteers were notified of any time change.'
   })
   const m = activity ? update : create
-  const e = m.fieldErrors
+  // Skills are optional and most shifts need none, so they sit behind "More options" unless this activity uses some.
+  const [more, setMore] = useState(() => d.skillIds.length > 0)
+  const data = {
+    title: d.title,
+    type: d.type as ActivityType,
+    description: d.description,
+    location: d.location,
+    startAt: d.date ? `${d.date}T${d.start}` : '',
+    endAt: d.date ? `${d.date}T${d.end}` : '',
+    capacity: numberValue(d.capacity),
+    skillIds: d.skillIds
+  }
+  const check = useLiveCheck(activitySchema, data, m.fieldErrors, {
+    endAt:
+      data.startAt && data.endAt && data.endAt <= data.startAt
+        ? 'End time must be after the start time'
+        : undefined
+  })
   const set = <K extends keyof Draft>(k: K, v: Draft[K], field: string = k): void => {
     setD({ ...d, [k]: v })
     m.clearField(field)
@@ -204,16 +232,7 @@ function ActivityForm({
 
   const submit = async (ev: FormEvent): Promise<void> => {
     ev.preventDefault()
-    const data = {
-      title: d.title,
-      type: d.type as ActivityType,
-      description: d.description,
-      location: d.location,
-      startAt: d.date ? `${d.date}T${d.start}` : '',
-      endAt: d.date ? `${d.date}T${d.end}` : '',
-      capacity: numberValue(d.capacity),
-      skillIds: d.skillIds
-    }
+    check.touchAll()
     const saved = activity ? await update.run({ id: activity.id, data }) : await create.run(data)
     if (saved && !activity) navigate(`/admin/activities/${saved.id}`, { replace: true })
     if (saved && activity) onSaved?.()
@@ -222,20 +241,25 @@ function ActivityForm({
   return (
     <form onSubmit={submit} noValidate>
       <FieldGroup className="gap-4">
-        <FormField label="Activity name" error={e.title}>
+        <FormField label="Activity name" error={check.error('title')}>
           {(p) => (
             <Input
               {...p}
               value={d.title}
               onChange={(ev) => set('title', ev.target.value)}
+              onBlur={check.touch('title')}
               placeholder="e.g. Saturday Food Pantry Sort"
             />
           )}
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Type" error={e.type}>
+          <FormField label="Type" error={check.error('type')}>
             {(p) => (
-              <Select value={d.type} onValueChange={(v) => set('type', v)}>
+              <Select
+                value={d.type}
+                onValueChange={(v) => set('type', v)}
+                onOpenChange={(open) => !open && check.touch('type')()}
+              >
                 <SelectTrigger
                   id={p.id}
                   aria-invalid={p['aria-invalid']}
@@ -256,7 +280,7 @@ function ActivityForm({
           </FormField>
           <FormField
             label="Volunteer slots"
-            error={e.capacity}
+            error={check.error('capacity')}
             hint="When it’s full, new sign-ups join a waitlist."
           >
             {(p) => (
@@ -268,28 +292,31 @@ function ActivityForm({
                 className="tabular"
                 value={d.capacity}
                 onChange={(ev) => set('capacity', ev.target.value)}
+                onBlur={check.touch('capacity')}
               />
             )}
           </FormField>
         </div>
-        <FormField label="Location" error={e.location}>
+        <FormField label="Location" error={check.error('location')}>
           {(p) => (
             <Input
               {...p}
               value={d.location}
               onChange={(ev) => set('location', ev.target.value)}
+              onBlur={check.touch('location')}
               placeholder="e.g. Riverside Food Pantry, 220 Mill St"
             />
           )}
         </FormField>
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormField label="Date" error={e.startAt}>
+          <FormField label="Date" error={check.error('startAt')}>
             {(p) => (
               <Input
                 {...p}
                 type="date"
                 value={d.date}
                 onChange={(ev) => set('date', ev.target.value, 'startAt')}
+                onBlur={check.touch('startAt')}
               />
             )}
           </FormField>
@@ -303,53 +330,81 @@ function ActivityForm({
               />
             )}
           </FormField>
-          <FormField label="End time" error={e.endAt}>
+          <FormField label="End time" error={check.error('endAt')}>
             {(p) => (
               <Input
                 {...p}
                 type="time"
                 value={d.end}
                 onChange={(ev) => set('end', ev.target.value, 'endAt')}
+                onBlur={check.touch('endAt')}
               />
             )}
           </FormField>
         </div>
-        <FormField label="Description" error={e.description}>
+        <FormField label="Description" error={check.error('description')}>
           {(p) => (
             <Textarea
               {...p}
               rows={4}
               value={d.description}
               onChange={(ev) => set('description', ev.target.value)}
+              onBlur={check.touch('description')}
               placeholder="What volunteers will do and what to bring"
             />
           )}
         </FormField>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Skills that help (optional)</legend>
-          <div className="flex flex-wrap gap-2">
-            {skills.map((s) => (
-              <label
-                key={s.id}
-                className="flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
-              >
-                <Checkbox
-                  checked={d.skillIds.includes(s.id)}
-                  onCheckedChange={(c) =>
-                    set(
-                      'skillIds',
-                      c ? [...d.skillIds, s.id] : d.skillIds.filter((x) => x !== s.id)
-                    )
-                  }
-                />
-                {s.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div>
+          <button
+            type="button"
+            onClick={() => setMore(!more)}
+            aria-expanded={more}
+            aria-controls="more-options"
+            className="flex items-center gap-1.5 text-sm text-text-2 hover:text-foreground"
+          >
+            <ChevronDown
+              className={cn(
+                'size-4 transition-transform duration-200 ease-snappy',
+                !more && '-rotate-90'
+              )}
+              strokeWidth={1.5}
+              aria-hidden
+            />
+            More options
+            {!more && d.skillIds.length > 0 && (
+              <span className="text-muted-foreground"> · {d.skillIds.length} skills picked</span>
+            )}
+          </button>
+          {more && (
+            <div id="more-options" className="mt-3 animate-appear [animation-delay:0ms]">
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">Skills that help (optional)</legend>
+                <div className="flex flex-wrap gap-2">
+                  {skills.map((s) => (
+                    <label
+                      key={s.id}
+                      className="flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
+                    >
+                      <Checkbox
+                        checked={d.skillIds.includes(s.id)}
+                        onCheckedChange={(c) =>
+                          set(
+                            'skillIds',
+                            c ? [...d.skillIds, s.id] : d.skillIds.filter((x) => x !== s.id)
+                          )
+                        }
+                      />
+                      {s.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          )}
+        </div>
         <div className="flex gap-2">
-          <Button type="submit" disabled={m.pending}>
-            {m.pending ? 'Saving…' : activity ? 'Save changes' : 'Create activity'}
+          <Button type="submit" pending={m.pending}>
+            {activity ? 'Save changes' : 'Create activity'}
           </Button>
           {!activity && (
             <Button type="button" variant="ghost" onClick={() => navigate('/admin/activities')}>

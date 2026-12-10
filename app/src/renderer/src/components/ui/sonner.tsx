@@ -27,7 +27,7 @@ const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
           "--border-radius": "var(--radius)",
           // Sonner's light rich colors miss AA (error text 4.3:1, warning ~3:1). Its dark ones pass.
           ...(theme === "light" && {
-            "--success-text": "#15803d",
+            "--success-text": "#1d6a42",
             "--error-text": "#b91c1c",
             "--warning-text": "#92400e",
             "--info-text": "#0369a1",

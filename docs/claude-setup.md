@@ -33,6 +33,7 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 - `codebase-memory` (MCP + hooks): symbol and call graph.
 - `floorplan` (plugin): the visual map in `floorplan/`.
 - `rederive` (plugin): quiz yourself on the design decisions before FBLA Q&A.
+- `understand-anything` (plugin): `/understand` builds a graph with layers and guided tours, `/understand-dashboard` shows it in a browser, `/understand-explain` deep-dives one file, `/understand-onboard` writes a walkthrough. Building the graph runs subagents, so it costs tokens; run it only when asked.
 
 **Writing**
 - `humanizer` (plugin): make prose read less like AI.
@@ -42,7 +43,8 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 
 ## When tools overlap
 
-- **Three code maps.** For "what calls this / what does this touch", ask `codebase-memory` (it indexes itself). For "how does this feature connect to the docs and design", ask `graphify`. For an exact string or a file you can already name, just grep or read it. No map has to come first.
+- **Four code maps.** For "what calls this / what does this touch", ask `codebase-memory` (it indexes itself). For "how does this feature connect to the docs and design", ask `graphify`. For an exact string or a file you can already name, just grep or read it. No map has to come first.
+- **`understand-anything` vs the other maps.** It is for a person learning the code (tours, dashboard, Q&A prep), not for looking things up mid-task.
 - **Three design reviewers.** `impeccable` for a scored critique or an audit, `unslop` when the problem is "looks generated", `emil-design-eng` for how one component feels. Running all three on one screen mostly repeats findings.
 - **Two animation reviewers.** `review-animations` for a change, `improve-animations` for a roadmap.
 

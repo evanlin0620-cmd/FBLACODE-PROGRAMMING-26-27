@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fmtCount, spotsLabel } from '../../src/renderer/src/lib/format'
+import { chunkCode, fmtCount, spotsLabel } from '../../src/renderer/src/lib/format'
 
 describe('spotsLabel', () => {
   it('counts open spots with separators', () => {
@@ -13,4 +13,13 @@ describe('spotsLabel', () => {
     expect(spotsLabel({ confirmed: 3, capacity: 3, waitlisted: 0 })).toBe('Full · waitlist open')
   })
   it('formats counts', () => expect(fmtCount(1284)).toBe('1,284'))
+})
+
+describe('chunkCode', () => {
+  it('groups a typed or pasted certificate code in fours', () => {
+    expect(chunkCode('abcd1234')).toBe('ABCD-1234')
+    expect(chunkCode('ab')).toBe('AB')
+    expect(chunkCode('ABCD-12')).toBe('ABCD-12')
+    expect(chunkCode(' ab cd-12 34 99')).toBe('ABCD-1234')
+  })
 })

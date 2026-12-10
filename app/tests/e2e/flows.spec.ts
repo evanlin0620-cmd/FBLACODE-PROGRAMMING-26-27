@@ -10,7 +10,11 @@ import { launch, shot } from './app'
 
 /** The example organization's accounts are one click each on the sign-in screen. */
 async function loginAs(page: Page, role: 'Volunteer' | 'Admin'): Promise<void> {
-  await page.getByRole('button', { name: role === 'Volunteer' ? /^Try as a volunteer/ : /^Try as a coordinator/ }).click()
+  await page
+    .getByRole('button', {
+      name: role === 'Volunteer' ? /^Try as a volunteer/ : /^Try as a coordinator/
+    })
+    .click()
 }
 
 /** Occasional pages and log out live in the account menu. */
@@ -34,21 +38,47 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByText('Enter a valid email')).toBeVisible()
   await expect(page.getByLabel('Email')).toBeFocused() // focus lands on the first field to fix
   await shot(page, '01-login-errors')
+  // Inline validation: the rule is checked as they type, before any submit
+  await page.getByLabel('Email').fill('maria@')
+  await expect(page.getByText('Enter a valid email')).toBeVisible()
+  await page.getByLabel('Email').fill('maria@example.com')
+  await expect(page.getByText('Enter a valid email')).toBeHidden()
+  await page.getByLabel('Email').fill('')
 
   // Volunteer dashboard
   await loginAs(page, 'Volunteer')
   await expect(page.getByRole('heading', { level: 1, name: /^\w+ \d{4}$/ })).toBeVisible()
   await expect(page.getByText('Best match for you')).toBeVisible()
+  const nextShift = page.getByRole('region', { name: 'Your next shift' })
+  const title = await nextShift.getByRole('heading', { level: 3 }).innerText()
+  await expect(page.getByText(title, { exact: true })).toHaveCount(1)
   await shot(page, '02-volunteer-dashboard')
+  // The smallest supported window: the first recommendation must be visible without scrolling.
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: 960, height: 640 })
+  await page.waitForTimeout(300)
+  await expect(page.getByText('Best match for you')).toBeInViewport()
+  await shot(page, '02c-volunteer-dashboard-960')
+  if (size) await page.setViewportSize(size)
+  await page.waitForTimeout(300)
 
   // Add to calendar: the save dialog is stubbed in the main process so the .ics file is really written
   const icsPath = join(mkdtempSync(join(tmpdir(), 'turnout-ics-')), 'shift.ics')
   await app.evaluate(({ dialog }, path) => {
-    dialog.showSaveDialog = (async () => ({ canceled: false, filePath: path })) as typeof dialog.showSaveDialog
+    dialog.showSaveDialog = (async () => ({
+      canceled: false,
+      filePath: path
+    })) as typeof dialog.showSaveDialog
   }, icsPath)
-  await page.getByRole('button', { name: 'Add to calendar' }).first().click()
+  await nextShift.getByRole('button', { name: 'View shift details' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByText('Who’s going')).toBeVisible()
+  await shot(page, '02b-shift-sheet')
+  await sheet.getByRole('button', { name: 'Add to calendar' }).click()
   await expect(page.getByText('Calendar event saved')).toBeVisible()
   expect(readFileSync(icsPath, 'utf8')).toContain('BEGIN:VEVENT')
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
 
   // Browse + filter + waitlist
   await page.getByRole('link', { name: 'Find activities' }).first().click()
@@ -67,6 +97,15 @@ test('volunteer and admin flows', async () => {
   await page.getByRole('main').getByRole('link', { name: 'Website Refresh Sprint' }).click()
   await expect(page.getByText('You’re #1 in line')).toBeVisible()
   await shot(page, '05-activity-detail-waitlist')
+  // Undo instead of a confirm dialog: leaving waits for Undo, and Undo keeps the place in line
+  await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
+  await page.getByRole('button', { name: 'Undo: keep Website Refresh Sprint' }).click()
+  await expect(page.getByText('You’re still on the waitlist')).toBeVisible()
+  await expect(page.getByText('You’re #1 in line')).toBeVisible()
+  // Closing the message sends the cancel for real
+  await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
+  await page.getByRole('button', { name: 'Close toast' }).first().click()
+  await expect(page.getByRole('button', { name: 'Join waitlist for Website Refresh Sprint' })).toBeVisible()
 
   // Log hours: meaning check (more than the shift) then success
   await page.getByRole('link', { name: 'My hours' }).click()
@@ -113,7 +152,9 @@ test('volunteer and admin flows', async () => {
 
   // Approve the top card of the review stack with the keyboard. Oldest first, so it isn't Maria's new entry,
   // which the approvals steps below still need.
-  const approvalsNav = page.locator('li', { has: page.getByRole('link', { name: 'Hour approvals' }) })
+  const approvalsNav = page.locator('li', {
+    has: page.getByRole('link', { name: 'Hour approvals' })
+  })
   await expect(approvalsNav).toContainText('3')
   await expect(page.getByRole('button', { name: /^Approve .+ for (?!Maria Lopez)/ })).toBeVisible()
   await page.getByRole('group', { name: 'Hour logs to review' }).press('ArrowRight')
@@ -124,8 +165,8 @@ test('volunteer and admin flows', async () => {
   await page.getByRole('link', { name: 'Hour approvals' }).click()
   await expect(page.getByRole('cell', { name: 'Maria Lopez', exact: true })).toBeVisible()
   await shot(page, '13-approvals')
-  await page.getByRole('button', { name: 'Reject' }).first().click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click()
+  await page.getByRole('button', { name: 'Send back' }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click()
   await expect(page.getByText(/Give a short reason/)).toBeVisible()
   await shot(page, '14-reject-needs-reason')
   await page.getByRole('button', { name: 'Keep reviewing' }).click()
@@ -144,7 +185,10 @@ test('volunteer and admin flows', async () => {
   await page.getByRole('link', { name: 'Activities' }).click()
   await page.getByRole('row', { name: /Creek Cleanup/ }).click()
   await expect(page.getByRole('heading', { name: 'Suggested volunteers' })).toBeVisible()
-  await page.getByRole('button', { name: /^Invite / }).first().click()
+  await page
+    .getByRole('button', { name: /^Invite / })
+    .first()
+    .click()
   await expect(page.getByText(/^Invite sent to /)).toBeVisible()
   await shot(page, '16b-suggested-volunteers')
 
@@ -166,11 +210,13 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByText('Approved hours').first()).toBeVisible()
   await shot(page, '21-audit')
 
-  // Light mode (graphite dark is the default)
-  await menu(page, 'Light mode')
+  // Dark mode (Community Hall light is the default), from the Theme submenu
+  await page.getByRole('button', { name: /^Account menu/ }).click()
+  await page.getByRole('menuitem', { name: 'Theme' }).press('ArrowRight')
+  await page.getByRole('menuitemradio', { name: 'Dark' }).press('Enter')
   await page.getByRole('link', { name: 'Impact' }).click()
   await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
-  await shot(page, '22-admin-impact-light')
+  await shot(page, '22-admin-impact-dark')
 
   await app.close()
 })

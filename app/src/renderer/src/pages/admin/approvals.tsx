@@ -73,7 +73,7 @@ export function Approvals(): React.JSX.Element {
             <div className="ml-auto flex items-center gap-2">
               <span className="text-sm text-muted-foreground">{selected.length} selected</span>
               <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => setRejecting(selected)}>
-                Reject selected
+                Send back selected
               </Button>
               <Button onClick={() => decide(selected, 'approved')} disabled={review.pending}>
                 Approve {selected.length} selected
@@ -148,8 +148,8 @@ export function Approvals(): React.JSX.Element {
                         {tab === 'pending' && (
                           <TableCell className="pr-4 text-right">
                             <div className="flex justify-end gap-1">
-                              <Button variant="ghost" size="sm" onClick={() => setRejecting([h.id])} aria-label={`Reject ${h.volunteerName}, ${h.activityTitle}`}>
-                                Reject
+                              <Button variant="ghost" size="sm" onClick={() => setRejecting([h.id])} aria-label={`Send back ${h.volunteerName}, ${h.activityTitle}`}>
+                                Send back
                               </Button>
                               <Button
                                 variant="outline"
@@ -219,7 +219,7 @@ export function Approvals(): React.JSX.Element {
                 }
               }}
             >
-              Reject
+              Send back
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 const decimals = (n: number): number => Math.min(2, (String(n).split('.')[1] ?? '').length)
 
 /**
- * A figure that tweens instead of jumping: from zero on the once-per-login entrance (`intro`), and from the old
- * value to the new one whenever it changes. Ease-out, so it slows into the real number. Screen readers get only
- * the final value; with reduced motion it lands at once.
+ * A figure that never just jumps. On the once-per-login entrance (`intro`) it counts up from zero, ease-out, so it
+ * slows into the real number. After that, a change rolls only the digits that changed, like an odometer (see
+ * `Odometer`). Screen readers get only the final value; with reduced motion it lands at once.
  */
 export function CountUp({
   value,
@@ -18,35 +18,86 @@ export function CountUp({
   intro?: boolean
   delay?: number
 }): React.JSX.Element {
-  const [shown, setShown] = useState(intro ? 0 : value)
-  const from = useRef(shown)
-  const first = useRef(true)
+  const [shown, setShown] = useState<number | null>(intro ? 0 : null)
+  const target = useRef(value)
+  useEffect(() => {
+    target.current = value
+  })
 
   useEffect(() => {
-    const start = from.current
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const duration = still || start === value ? 0 : first.current ? 900 : 420
-    const wait = first.current ? delay : 0
-    const places = decimals(value)
-    first.current = false
-    const t0 = performance.now() + wait
+    if (!intro) return
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900
+    const t0 = performance.now() + delay
     let raf = 0
     const step = (now: number): void => {
       const p = duration ? Math.min(1, Math.max(0, (now - t0) / duration)) : 1
-      const eased = 1 - (1 - p) ** 4
-      const v = Number((start + (value - start) * eased).toFixed(places))
-      from.current = v
-      setShown(v)
-      if (p < 1) raf = requestAnimationFrame(step)
+      const end = target.current
+      if (p >= 1) return setShown(null) // counting done: hand over to the odometer
+      setShown(Number((end * (1 - (1 - p) ** 4)).toFixed(decimals(end))))
+      raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [value, delay])
+    // Once per mount: later changes roll instead of counting again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <>
-      <span aria-hidden>{format(shown)}</span>
+      {shown === null ? (
+        <Odometer value={value} text={format(value)} />
+      ) : (
+        <span aria-hidden>{format(shown)}</span>
+      )}
       <span className="sr-only">{format(value)}</span>
     </>
+  )
+}
+
+/**
+ * Digits that roll when the number changes: each changed digit slides out and the new one slides in, up when the
+ * number grew and down when it shrank. Digits are matched from the right, so 9 → 10 rolls the units and adds a tens.
+ * At rest only the current text is in the DOM. Hidden from screen readers: pair it with the plain value.
+ */
+export function Odometer({ value, text }: { value: number; text: string }): React.JSX.Element {
+  const [last, setLast] = useState({ value, up: true })
+  if (value !== last.value) setLast({ value, up: value > last.value })
+  const chars = [...text]
+  return (
+    <span aria-hidden className="inline-flex tabular-nums">
+      {chars.map((c, i) => (
+        <RollChar key={chars.length - i} char={c} up={last.up} />
+      ))}
+    </span>
+  )
+}
+
+function RollChar({ char, up }: { char: string; up: boolean }): React.JSX.Element {
+  const [cur, setCur] = useState(char)
+  const [old, setOld] = useState<string | null>(null)
+  if (char !== cur) {
+    setOld(cur)
+    setCur(char)
+  }
+  return (
+    <span className="relative inline-block overflow-y-clip">
+      {old !== null && (
+        <span
+          key={`out-${old}`}
+          className="absolute inset-x-0 top-0 animate-roll-out"
+          style={{ '--roll': up ? '-100%' : '100%' } as React.CSSProperties}
+          onAnimationEnd={() => setOld(null)}
+        >
+          {old}
+        </span>
+      )}
+      <span
+        key={cur}
+        className={old !== null ? 'inline-block animate-roll-in' : 'inline-block'}
+        style={{ '--roll': up ? '100%' : '-100%' } as React.CSSProperties}
+      >
+        {cur}
+      </span>
+    </span>
   )
 }

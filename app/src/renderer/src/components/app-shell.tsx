@@ -1,5 +1,5 @@
 /**
- * The app frame after login: a graphite sidebar with the everyday pages, the next few shifts
+ * The app frame after login: a paper sidebar with the everyday pages, the next few shifts
  * (each marked with its activity-type dot), and the account menu at the bottom. Keyboard shortcuts:
  * "/" jumps to the page's search box, "?" opens Help.
  */
@@ -19,6 +19,7 @@ import {
   Home,
   LogOut,
   Mail,
+  Monitor,
   Moon,
   Search,
   Settings,
@@ -27,9 +28,22 @@ import {
   Users,
   type LucideIcon
 } from 'lucide-react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { Odometer } from '@/components/count-up'
 import { toast } from 'sonner'
-import { useSession, useUser } from '@/lib/session'
+import { useSession, useUser, type ThemePref } from '@/lib/session'
 import { api } from '@/lib/api'
 import { fmtDay, initials, today } from '@/lib/format'
 import { TYPE_STYLE } from '@/lib/activity-style'
@@ -129,7 +143,7 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 export function AppShell(): React.JSX.Element {
   const user = useUser()
-  const { logout, theme, toggleTheme, org } = useSession()
+  const { logout, theme, themePref, setThemePref, org } = useSession()
   const navigate = useNavigate()
   const side = useSidebarData(user.role)
   const { pathname } = useLocation()
@@ -196,7 +210,9 @@ export function AppShell(): React.JSX.Element {
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {badge > 0 && (
                           <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                            {count(badge)}
+                            {/* Rolls to the new count, so an approval or a read message is seen happening. */}
+                            <Odometer value={badge} text={count(badge)} />
+                            <span className="sr-only">{count(badge)}</span>
                             {item.to === '/admin/approvals' && <span className="sr-only"> entries waiting</span>}
                           </span>
                         )}
@@ -208,7 +224,7 @@ export function AppShell(): React.JSX.Element {
             </Section>
           </nav>
 
-          {side.soon.length > 0 && (
+          {side.soon.length > 0 && (user.role === 'admin' || pathname !== '/dashboard') && (
             <Section label={user.role === 'admin' ? 'Open shifts' : 'Coming up'}>
               <ul className="space-y-0.5">
                 {side.soon.map((a) => (
@@ -256,9 +272,25 @@ export function AppShell(): React.JSX.Element {
                   <item.icon aria-hidden /> {item.label}
                 </DropdownMenuItem>
               ))}
-              <DropdownMenuItem onSelect={toggleTheme}>
-                {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-              </DropdownMenuItem>
+              {/* A submenu: Radix keeps it open while the pointer travels diagonally toward it (menu aim). */}
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  {theme === 'dark' ? <Moon aria-hidden /> : <Sun aria-hidden />} Theme
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup value={themePref} onValueChange={(v) => setThemePref(v as ThemePref)}>
+                    <DropdownMenuRadioItem value="dark">
+                      <Moon aria-hidden /> Dark
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="light">
+                      <Sun aria-hidden /> Light
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="system">
+                      <Monitor aria-hidden /> Match Windows
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={async () => {

@@ -111,7 +111,9 @@ CREATE TABLE IF NOT EXISTS certificates (
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   total_hours REAL NOT NULL,
   issued_at   TEXT NOT NULL,
-  issued_by   INTEGER REFERENCES users(id)
+  issued_by   INTEGER REFERENCES users(id),
+  -- The shifts as printed, as JSON, so verifying shows exactly the paper copy.
+  activities  TEXT
 );
 
 -- Install-wide settings (the organization's name). Not demo data, so a demo reset keeps them.

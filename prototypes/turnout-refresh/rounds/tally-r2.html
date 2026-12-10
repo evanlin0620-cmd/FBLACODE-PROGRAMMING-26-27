@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Tally refinement</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;font-size:12px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.c{border-radius:10px;padding:12px;display:grid;justify-items:center;gap:8px;text-align:center}
+.p{background:#f3eee4;color:#1f1b16}.d{background:#161412;color:#efe9df}.lock{display:flex;align-items:center;gap:8px;font:500 15px/1 system-ui;letter-spacing:-.01em}.row{display:flex;align-items:center;gap:14px}svg{display:block}h3{margin:0;font-size:13px;font-weight:500}.cap{opacity:.7}</style>
+<div class="g" id="g"></div>
+<script>
+const t = Math.tan(Math.PI / 6)
+// A: shipping. B: the six rules applied (centred, channel 22, corners 4). C: "Counted in": the fifth stroke drawn in green, bars knocked out around it.
+function cut(xs, w, half, r) {
+  const h = half / Math.cos(Math.PI / 6), yc = (x) => 132 - t * (x - 128)
+  return xs.map((x0) => { const x1 = x0 + w
+    return `M${x0} ${36 + r}A${r} ${r} 0 0 1 ${x0 + r} 36H${x1 - r}A${r} ${r} 0 0 1 ${x1} ${36 + r}V${yc(x1) - h}L${x0} ${yc(x0) - h}Z` +
+      `M${x0} ${yc(x0) + h}L${x1} ${yc(x1) + h}V${220 - r}A${r} ${r} 0 0 1 ${x1 - r} 220H${x0 + r}A${r} ${r} 0 0 1 ${x0} ${220 - r}Z` }).join('') }
+const A = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 256 256"><path fill="currentColor" d="${cut([36, 88, 140, 192], 32, 12, 0)}"/></svg>`
+const B = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 256 256"><path fill="currentColor" d="${cut([34, 86, 138, 190], 32, 11, 4)}"/></svg>`
+// C: four bars, a gap (the same 22 channel), and a green stroke riding inside it with round ends that overrun the bars.
+let n = 0
+const C = (s, mono) => { const id = 'k' + n++, sx = 16, ex = 240, y = (x) => 132 - t * (x - 128)
+  return `<svg width="${s}" height="${s}" viewBox="0 0 256 256"><defs><mask id="${id}" maskUnits="userSpaceOnUse"><rect width="256" height="256" fill="#fff"/><line x1="${sx}" y1="${y(sx)}" x2="${ex}" y2="${y(ex)}" stroke="#000" stroke-width="46" stroke-linecap="round"/></mask></defs>` +
+    `<g mask="url(#${id})" fill="currentColor">${[34, 86, 138, 190].map((x) => `<rect x="${x}" y="36" width="32" height="184" rx="5"/>`).join('')}</g>` +
+    `<line x1="${sx + 12}" y1="${y(sx + 12)}" x2="${ex - 12}" y2="${y(ex - 12)}" stroke="${mono ? 'currentColor' : '#1d6a42'}" stroke-width="24" stroke-linecap="round"/></svg>` }
+const Cd = (s) => C(s).replace('#1d6a42', '#74cf98')
+const tile = (f, bg, fg) => `<div style="background:${bg};color:${fg};border-radius:22%;width:96px;height:96px;display:grid;place-items:center">${f(64)}</div>`
+const col = (name, note, f, fd = f) => `<div class="c p"><h3>${name}</h3>${f(120)}<div class="cap">${note}</div>
+  <div class="row">${[32, 20, 16].map((s) => f(s)).join('')}</div><div class="lock">${f(24)}Turnout</div></div>`
+g.innerHTML = col('A · Shipping', 'Cut channel, 2 units right', A) + col('B · Rules applied', 'Centred, channel 22, corners 4', B) +
+  col('C · Counted in', 'The fifth stroke is drawn: you complete the count', C) +
+  `<div class="c d"><h3>A on dark</h3>${A(96)}</div><div class="c d"><h3>B on dark</h3>${B(96)}</div><div class="c d"><h3>C on dark</h3>${Cd(96)}</div>` +
+  `<div class="c p">${tile(A, '#111', '#3fbf74')}<div class="cap">Icon now</div></div><div class="c p">${tile(B, '#1d6a42', '#fbf8f1')}<div class="cap">Icon B</div></div>` +
+  `<div class="c p">${tile((s) => C(s).replace('#1d6a42', '#74cf98'), '#1d6a42', '#fbf8f1')}<div class="cap">Icon C</div></div>`
+</script></html>

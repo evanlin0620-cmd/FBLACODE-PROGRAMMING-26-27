@@ -36,31 +36,41 @@ describe('hour logging', () => {
   it('rejects zero, negative, over-24 and non-quarter hours (format checks)', () => {
     const { w, id, v } = finishedShift()
     for (const hours of [0, -2, 25, 1.1]) {
-      expect(fieldsOf(() => logHours(w.as(v), { activityId: id, hours, note: '' }))).toHaveProperty('hours')
+      expect(fieldsOf(() => logHours(w.as(v), { activityId: id, hours, note: '' }))).toHaveProperty(
+        'hours'
+      )
     }
   })
 
   it('rejects more hours than the shift lasted (meaning check)', () => {
     const { w, id, v } = finishedShift()
-    expect(fieldsOf(() => logHours(w.as(v), { activityId: id, hours: 4, note: '' }))?.hours).toMatch(/at most 3/)
+    expect(
+      fieldsOf(() => logHours(w.as(v), { activityId: id, hours: 4, note: '' }))?.hours
+    ).toMatch(/at most 3/)
   })
 
   it('rejects hours for a shift that has not ended yet', () => {
     const { w, id, v } = finishedShift()
     w.clock.now = '2026-11-01T11:00'
-    expect(() => logHours(w.as(v), { activityId: id, hours: 2, note: '' })).toThrow(/after the shift ends/)
+    expect(() => logHours(w.as(v), { activityId: id, hours: 2, note: '' })).toThrow(
+      /after the shift ends/
+    )
   })
 
   it('rejects hours for a shift the volunteer was not confirmed for', () => {
     const { w, id } = finishedShift()
     const stranger = w.volunteer()
-    expect(() => logHours(w.as(stranger), { activityId: id, hours: 2, note: '' })).toThrow(/confirmed for/)
+    expect(() => logHours(w.as(stranger), { activityId: id, hours: 2, note: '' })).toThrow(
+      /confirmed for/
+    )
   })
 
   it('rejects logging the same shift twice', () => {
     const { w, id, v } = finishedShift()
     logHours(w.as(v), { activityId: id, hours: 3, note: '' })
-    expect(() => logHours(w.as(v), { activityId: id, hours: 3, note: '' })).toThrow(/already logged/)
+    expect(() => logHours(w.as(v), { activityId: id, hours: 3, note: '' })).toThrow(
+      /already logged/
+    )
   })
 })
 
@@ -68,7 +78,9 @@ describe('approvals and certificates', () => {
   it('approves hours, notifies the volunteer, and counts them', () => {
     const { w, id, v } = finishedShift()
     const log = logHours(w.as(v), { activityId: id, hours: 2.5, note: '' })
-    expect(reviewHours(w.as(w.admin), { ids: [log.id], decision: 'approved', note: '' })).toEqual({ updated: 1 })
+    expect(reviewHours(w.as(w.admin), { ids: [log.id], decision: 'approved', note: '' })).toEqual({
+      updated: 1
+    })
     expect(approvedTotal(w.db, v.id)).toBe(2.5)
     expect(myNotifications(w.as(v))[0].type).toBe('hours_approved')
     expect(hoursForReview(w.as(w.admin))).toHaveLength(0)
@@ -77,7 +89,9 @@ describe('approvals and certificates', () => {
   it('requires a reason to reject, and lets the volunteer log again afterwards', () => {
     const { w, id, v } = finishedShift()
     const log = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
-    expect(fieldsOf(() => reviewHours(w.as(w.admin), { ids: [log.id], decision: 'rejected', note: '' }))).toHaveProperty('note')
+    expect(
+      fieldsOf(() => reviewHours(w.as(w.admin), { ids: [log.id], decision: 'rejected', note: '' }))
+    ).toHaveProperty('note')
     reviewHours(w.as(w.admin), { ids: [log.id], decision: 'rejected', note: 'You left early' })
     expect(logHours(w.as(v), { activityId: id, hours: 2, note: '' }).status).toBe('pending')
   })
@@ -86,7 +100,9 @@ describe('approvals and certificates', () => {
     const { w, id, v } = finishedShift()
     const log = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
     reviewHours(w.as(w.admin), { ids: [log.id], decision: 'approved', note: '' })
-    expect(reviewHours(w.as(w.admin), { ids: [log.id], decision: 'rejected', note: 'Changed my mind' })).toEqual({ updated: 0 })
+    expect(
+      reviewHours(w.as(w.admin), { ids: [log.id], decision: 'rejected', note: 'Changed my mind' })
+    ).toEqual({ updated: 0 })
     expect(approvedTotal(w.db, v.id)).toBe(3)
   })
 
@@ -98,6 +114,24 @@ describe('approvals and certificates', () => {
     expect(cert.totalHours).toBe(3)
     expect(cert.code).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/)
     expect(verifyCertificate(w.as(w.admin), cert.code.toLowerCase()).volunteerName).toBe(v.fullName)
+  })
+
+  it('verifies to exactly the printed list, even after an approval in the same minute', () => {
+    const w = makeWorld('2026-11-01T08:00')
+    const v = w.volunteer()
+    const ids = [
+      w.activity({ startAt: '2026-11-01T09:00', endAt: '2026-11-01T10:00' }),
+      w.activity({ startAt: '2026-11-01T10:30', endAt: '2026-11-01T12:00' })
+    ]
+    ids.forEach((id) => signUp(w.as(v), id))
+    w.clock.now = '2026-11-01T13:00'
+    const [first, second] = ids.map((id) =>
+      logHours(w.as(v), { activityId: id, hours: 1, note: '' })
+    )
+    reviewHours(w.as(w.admin), { ids: [first!.id], decision: 'approved', note: '' })
+    const cert = issueCertificate(w.as(v))
+    reviewHours(w.as(w.admin), { ids: [second!.id], decision: 'approved', note: '' }) // same minute
+    expect(verifyCertificate(w.as(w.admin), cert.code).totalHours).toBe(cert.totalHours)
   })
 
   it('refuses a certificate with no approved hours', () => {

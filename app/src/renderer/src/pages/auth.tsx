@@ -17,7 +17,8 @@ import { FormField } from '@/components/form'
 import { FanDeck } from '@/components/fan-deck'
 import { TypeBand } from '@/components/activity'
 import { Slots } from '@/components/slots'
-import { useMutation, useQuery } from '@/lib/hooks'
+import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
+import { loginSchema, setupSchema, signupSchema } from '@shared/schemas'
 import { useSession } from '@/lib/session'
 import { fmtDay, fmtTime, spotsLabel } from '@/lib/format'
 import { FREE_DAY, MIN_MATCH, scoreActivity } from '@shared/recommendations'
@@ -121,7 +122,7 @@ function Clipboard(): React.JSX.Element {
               <span
                 aria-hidden
                 className={cn(
-                  'absolute top-1/2 left-[-3px] h-[2px] w-[39px] -translate-y-1/2 -rotate-[24deg] rounded-full bg-[#15803d]',
+                  'absolute top-1/2 left-[-3px] h-[2px] w-[39px] -translate-y-1/2 -rotate-[24deg] rounded-full bg-[#1d6a42]',
                   play && 'animate-strike'
                 )}
               />
@@ -255,12 +256,15 @@ function AuthFrame({
             <div
               className={cn(
                 'grid flex-1 place-items-center py-6 [@media(max-height:720px)]:py-4',
-                aside && '[@media(max-height:760px)]:hidden'
+                // At 1280x800 the sheet plus both example tiles ran ~30px past the window; the sheet shrinks first.
+                aside && '[@media(max-height:760px)]:hidden [@media(max-height:880px)]:py-3 [@media(max-height:880px)]:[zoom:0.84]'
               )}
             >
               <Clipboard />
             </div>
-            {aside && <div className="mt-auto pt-6 pb-10 [@media(max-height:720px)]:pb-6">{aside}</div>}
+            {aside && (
+              <div className="mt-auto pt-6 pb-10 [@media(max-height:720px)]:pb-6">{aside}</div>
+            )}
           </>
         )}
       </section>
@@ -304,9 +308,11 @@ export function LoginPage(): React.JSX.Element {
   const [password, setPassword] = useState('')
   const login = useMutation('auth.login')
   const land = useLanding()
+  const check = useLiveCheck(loginSchema, { email, password }, login.fieldErrors)
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
+    check.touchAll()
     const u = await login.run({ email, password })
     if (u) land(u)
   }
@@ -334,12 +340,13 @@ export function LoginPage(): React.JSX.Element {
     >
       <form onSubmit={submit} noValidate>
         <FieldGroup className="gap-4">
-          <FormField label="Email" error={login.fieldErrors.email}>
+          <FormField label="Email" error={check.error('email')}>
             {(p) => (
               <Input
                 {...p}
                 type="email"
                 autoComplete="username"
+                onBlur={check.touch('email')}
                 autoFocus
                 value={email}
                 placeholder="you@example.com"
@@ -350,12 +357,13 @@ export function LoginPage(): React.JSX.Element {
               />
             )}
           </FormField>
-          <FormField label="Password" error={login.fieldErrors.password}>
+          <FormField label="Password" error={check.error('password')}>
             {(p) => (
               <Input
                 {...p}
                 type="password"
                 autoComplete="current-password"
+                onBlur={check.touch('password')}
                 value={password}
                 placeholder="Enter your password"
                 onChange={(e) => {
@@ -365,8 +373,8 @@ export function LoginPage(): React.JSX.Element {
               />
             )}
           </FormField>
-          <Button type="submit" className="mt-1 h-10 w-full" disabled={login.pending}>
-            {login.pending ? 'Signing in…' : 'Sign in'}
+          <Button type="submit" className="mt-1 h-10 w-full" pending={login.pending}>
+            Sign in
           </Button>
         </FieldGroup>
       </form>
@@ -385,6 +393,9 @@ export function WelcomePage(): React.JSX.Element {
     confirmPassword: ''
   })
   const create = useMutation('setup.create')
+  const check = useLiveCheck(setupSchema, form, create.fieldErrors, {
+    confirmPassword: form.confirmPassword !== form.password ? 'Passwords do not match' : undefined
+  })
   const land = useLanding()
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [k]: e.target.value })
@@ -392,6 +403,7 @@ export function WelcomePage(): React.JSX.Element {
   }
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
+    check.touchAll()
     const u = await create.run(form)
     if (!u) return
     await refreshSetup()
@@ -409,7 +421,7 @@ export function WelcomePage(): React.JSX.Element {
     >
       <form onSubmit={submit} noValidate>
         <FieldGroup className="gap-4">
-          <FormField label="Organization name" error={create.fieldErrors.orgName}>
+          <FormField label="Organization name" error={check.error('orgName')}>
             {(p) => (
               <Input
                 {...p}
@@ -418,15 +430,22 @@ export function WelcomePage(): React.JSX.Element {
                 value={form.orgName}
                 placeholder="Eastside Food Shelf"
                 onChange={set('orgName')}
+                onBlur={check.touch('orgName')}
               />
             )}
           </FormField>
-          <FormField label="Your name" error={create.fieldErrors.fullName}>
+          <FormField label="Your name" error={check.error('fullName')}>
             {(p) => (
-              <Input {...p} autoComplete="name" value={form.fullName} onChange={set('fullName')} />
+              <Input
+                {...p}
+                autoComplete="name"
+                value={form.fullName}
+                onChange={set('fullName')}
+                onBlur={check.touch('fullName')}
+              />
             )}
           </FormField>
-          <FormField label="Email" error={create.fieldErrors.email}>
+          <FormField label="Email" error={check.error('email')}>
             {(p) => (
               <Input
                 {...p}
@@ -435,12 +454,13 @@ export function WelcomePage(): React.JSX.Element {
                 value={form.email}
                 placeholder="you@example.org"
                 onChange={set('email')}
+                onBlur={check.touch('email')}
               />
             )}
           </FormField>
           <FormField
             label="Password"
-            error={create.fieldErrors.password}
+            error={check.error('password')}
             hint="At least 8 characters, with a letter and a number."
           >
             {(p) => (
@@ -450,10 +470,11 @@ export function WelcomePage(): React.JSX.Element {
                 autoComplete="new-password"
                 value={form.password}
                 onChange={set('password')}
+                onBlur={check.touch('password')}
               />
             )}
           </FormField>
-          <FormField label="Confirm password" error={create.fieldErrors.confirmPassword}>
+          <FormField label="Confirm password" error={check.error('confirmPassword')}>
             {(p) => (
               <Input
                 {...p}
@@ -461,11 +482,12 @@ export function WelcomePage(): React.JSX.Element {
                 autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={set('confirmPassword')}
+                onBlur={check.touch('confirmPassword')}
               />
             )}
           </FormField>
-          <Button type="submit" className="mt-1 h-10 w-full" disabled={create.pending}>
-            {create.pending ? 'Setting up…' : 'Create organization'}
+          <Button type="submit" className="mt-1 h-10 w-full" pending={create.pending}>
+            Create organization
           </Button>
         </FieldGroup>
       </form>
@@ -577,6 +599,9 @@ export function SignupPage(): React.JSX.Element {
   const [top, setTop] = useState<Activity | null>(null)
   const deck = useQuery('activities.preview')
   const signup = useMutation('auth.signup')
+  const check = useLiveCheck(signupSchema, { ...form, interests, freeDays }, signup.fieldErrors, {
+    confirmPassword: form.confirmPassword !== form.password ? 'Passwords do not match' : undefined
+  })
   const join = useMutation('signups.join')
   const land = useLanding()
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -602,6 +627,7 @@ export function SignupPage(): React.JSX.Element {
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
+    check.touchAll()
     const u = await signup.run({ ...form, interests, freeDays })
     if (!u) return
     // The account (and its session) exists now, so the held spot goes through the normal sign-up rules.
@@ -698,17 +724,18 @@ export function SignupPage(): React.JSX.Element {
             </div>
           </fieldset>
           <div className="grid grid-cols-2 gap-3 border-t pt-5">
-            <FormField label="Full name" error={signup.fieldErrors.fullName}>
+            <FormField label="Full name" error={check.error('fullName')}>
               {(p) => (
                 <Input
                   {...p}
                   autoComplete="name"
                   value={form.fullName}
                   onChange={set('fullName')}
+                  onBlur={check.touch('fullName')}
                 />
               )}
             </FormField>
-            <FormField label="Email" error={signup.fieldErrors.email}>
+            <FormField label="Email" error={check.error('email')}>
               {(p) => (
                 <Input
                   {...p}
@@ -716,13 +743,14 @@ export function SignupPage(): React.JSX.Element {
                   autoComplete="email"
                   value={form.email}
                   onChange={set('email')}
+                  onBlur={check.touch('email')}
                   placeholder="you@example.com"
                 />
               )}
             </FormField>
             <FormField
               label="Password"
-              error={signup.fieldErrors.password}
+              error={check.error('password')}
               hint={<Strength value={form.password} />}
             >
               {(p) => (
@@ -734,6 +762,7 @@ export function SignupPage(): React.JSX.Element {
                     autoComplete="new-password"
                     value={form.password}
                     onChange={set('password')}
+                    onBlur={check.touch('password')}
                   />
                   <button
                     type="button"
@@ -751,7 +780,7 @@ export function SignupPage(): React.JSX.Element {
                 </span>
               )}
             </FormField>
-            <FormField label="Confirm password" error={signup.fieldErrors.confirmPassword}>
+            <FormField label="Confirm password" error={check.error('confirmPassword')}>
               {(p) => (
                 <Input
                   {...p}
@@ -759,6 +788,7 @@ export function SignupPage(): React.JSX.Element {
                   autoComplete="new-password"
                   value={form.confirmPassword}
                   onChange={set('confirmPassword')}
+                  onBlur={check.touch('confirmPassword')}
                 />
               )}
             </FormField>
@@ -772,13 +802,9 @@ export function SignupPage(): React.JSX.Element {
               </span>
             </label>
           )}
-          <Button type="submit" className="h-10 w-full" disabled={signup.pending || join.pending}>
+          <Button type="submit" className="h-10 w-full" pending={signup.pending || join.pending}>
             <span className="truncate">
-              {signup.pending || join.pending
-                ? 'Creating account…'
-                : hold && top
-                  ? `Create account and join ${top.title}`
-                  : 'Create account'}
+              {hold && top ? `Create account and join ${top.title}` : 'Create account'}
             </span>
           </Button>
         </FieldGroup>

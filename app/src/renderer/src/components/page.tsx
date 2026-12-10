@@ -36,14 +36,20 @@ export function Loader<T>({
 }: {
   query: { data: T | undefined; error: ApiError | null; loading: boolean; reload: () => void }
   children: (data: T) => ReactNode
-  skeleton?: 'cards' | 'table' | 'form'
+  skeleton?: Shape
 }): React.JSX.Element {
   if (query.error && query.data === undefined) return <ErrorPanel message={query.error.message} onRetry={query.reload} />
   if (query.data === undefined) return <LoadingSkeleton kind={skeleton} />
   return <>{children(query.data)}</>
 }
 
-export function LoadingSkeleton({ kind }: { kind: 'cards' | 'table' | 'form' }): React.JSX.Element {
+type Shape = 'cards' | 'table' | 'form' | 'home'
+
+/**
+ * The shape of the page that's coming, never a blank page or a lone spinner. 'home' matches the volunteer home's
+ * blocks at their real heights (next shift and recommendations), so nothing jumps when data lands.
+ */
+export function LoadingSkeleton({ kind }: { kind: Shape }): React.JSX.Element {
   return (
     <div role="status" aria-label="Loading" className="animate-appear space-y-4">
       {kind === 'cards' && (
@@ -55,6 +61,15 @@ export function LoadingSkeleton({ kind }: { kind: 'cards' | 'table' | 'form' }):
       )}
       {kind === 'table' && [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 rounded-md" />)}
       {kind === 'form' && [0, 1, 2].map((i) => <Skeleton key={i} className="h-16 max-w-xl rounded-md" />)}
+      {kind === 'home' && (
+        <div className="space-y-6">
+          <Skeleton className="h-40 rounded-2xl" />
+          <Skeleton className="h-6 w-44" />
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-56 rounded-2xl" />)}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

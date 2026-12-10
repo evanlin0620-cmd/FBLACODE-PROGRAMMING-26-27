@@ -13,10 +13,15 @@ export function openDb(file: string): Db {
   db.exec('PRAGMA foreign_keys = ON;')
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;')
   db.exec(SCHEMA)
-  // Databases created before shift reminders lack this column; CREATE IF NOT EXISTS won't add it.
-  const cols = db.prepare('PRAGMA table_info(signups)').all() as { name: string }[]
-  if (!cols.some((c) => c.name === 'reminded_at')) db.exec('ALTER TABLE signups ADD COLUMN reminded_at TEXT')
+  // Columns added after release: CREATE IF NOT EXISTS won't add them to an existing database.
+  addColumn(db, 'signups', 'reminded_at TEXT')
+  addColumn(db, 'certificates', 'activities TEXT')
   return db
+}
+
+function addColumn(db: Db, table: string, column: string): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+  if (!cols.some((c) => c.name === column.split(' ')[0])) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column}`)
 }
 
 /**

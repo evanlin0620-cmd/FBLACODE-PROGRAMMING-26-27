@@ -23,6 +23,7 @@ import type {
   HourLog,
   HoursReport,
   ImpactStats,
+  LoggableShift,
   Notification,
   Profile,
   ReportFilter,
@@ -69,7 +70,7 @@ export interface ApiMap {
   // Hours
   'hours.log': { in: LogHoursInput; out: HourLog }
   'hours.mine': { in: void; out: HourLog[] }
-  'hours.loggable': { in: void; out: { activityId: number; title: string; startAt: string; maxHours: number }[] }
+  'hours.loggable': { in: void; out: LoggableShift[] }
   'hours.forReview': { in: 'pending' | 'approved' | 'rejected'; out: HourLog[] }
   'hours.review': { in: ReviewHoursInput; out: { updated: number } }
 

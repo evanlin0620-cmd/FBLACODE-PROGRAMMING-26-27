@@ -16,25 +16,25 @@ npm run test:e2e     # builds the app and clicks through both roles with Playwri
 npm run build:win    # makes a Windows installer in dist/
 ```
 
-On first launch the app loads a demo nonprofit, Riverside Community Partners. An admin can put the demo data back at any time in **Settings → Reset demo data**.
+A fresh install starts empty and opens on **Welcome**. From there you can either set up your own organization (its name and the first coordinator account) or try the example organization, Riverside Community Partners, as a volunteer or a coordinator in one click. Setup runs only once: after any account exists, Welcome is gone. While the example is loaded, a coordinator can restore it at any time in **Settings → Example data → Reset demo data**.
 
 ### Demo accounts
 
-These are test accounts that exist only in the demo data.
+These test accounts exist only in the example organization's data, which is always labelled "Example data" in the app.
 
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin@servehub.test | ServeHub2026 |
 | Volunteer | maria@servehub.test | Volunteer2026 |
 
-The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@servehub.test) use the same volunteer password. The login screen also has one-click **Try a demo account** buttons.
+The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@servehub.test) use the same volunteer password. While the example is loaded, the sign-in screen also has one-click **Try as a volunteer** and **Try as a coordinator** buttons.
 
 ## How it meets the prompt
 
 | Requirement | Where it is |
 |---|---|
 | Volunteer profiles: contact info, skills, availability, interests | My profile (`pages/volunteer/profile.tsx`, `services/profiles.ts`) |
-| Track completed hours | My hours, plus the dashboard progress bar toward a personal goal |
+| Track completed hours | My hours, plus the dashboard's journey rail (Signed up → Shift done → Hours logged → Approved) and hour tally toward a personal goal |
 | Admin can create, update, and delete activities | Activities (`pages/admin/activities.tsx`, `services/activities.ts`). Delete is refused once hours are logged; cancel instead. |
 | Volunteers browse and sign up for shifts | Find activities, then Sign up |
 | Log hours; admin approves or rejects | My hours and Hour approvals (bulk approve; rejecting requires a reason) |

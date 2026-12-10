@@ -7,7 +7,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
+import type { ZodType } from 'zod'
 import type { ApiMap, ApiName } from '@shared/api'
+import { fieldErrors as zodFieldErrors } from '@shared/schemas'
 import { api, ApiError } from './api'
 
 type Args<K extends ApiName> = ApiMap[K]['in'] extends void ? [] : [ApiMap[K]['in']]
@@ -79,6 +81,46 @@ export function useWelcome(): boolean {
     if (welcome) window.history.replaceState({ ...window.history.state, usr: null }, '')
   }, [welcome])
   return welcome
+}
+
+export interface LiveCheck {
+  /** onBlur handler for a field: from then on it's checked on every keystroke. */
+  touch: (field: string) => () => void
+  /** On submit: check every field. */
+  touchAll: () => void
+  /** The message to show under a field, if any. */
+  error: (field: string) => string | undefined
+  /** After a successful send that empties the form: start fresh, so blank fields aren't flagged. */
+  reset: () => void
+}
+
+/**
+ * Inline validation with the same zod rules the backend runs (shared/schemas.ts). A field is judged once it's been
+ * left or the form was submitted, then on every keystroke, so nobody is told off mid-word for an email they haven't
+ * finished typing, and an error clears the moment it's fixed. `extra` adds rules zod can't see from one field
+ * ("passwords match", "no more than the shift's length"). A backend error for a field wins until that field changes.
+ */
+const filled = (v: unknown): boolean =>
+  typeof v === 'string' ? v.trim() !== '' : typeof v === 'number' ? Number.isFinite(v) : v != null
+
+export function useLiveCheck(
+  schema: ZodType,
+  values: Record<string, unknown>,
+  server: Record<string, string>,
+  extra: Record<string, string | undefined> = {}
+): LiveCheck {
+  const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set())
+  const parsed = schema.safeParse(values)
+  const local = parsed.success ? {} : zodFieldErrors(parsed.error)
+  return {
+    // Leaving a field blank isn't judged until submit: flagging it on blur would push the page down under the
+    // pointer (tabbing past, or clicking a link below an autofocused field) and scold people who haven't started.
+    touch: (field) => () =>
+      filled(values[field]) && setTouched((t) => (t.has(field) ? t : new Set(t).add(field))),
+    touchAll: () => setTouched(new Set(Object.keys(values))),
+    error: (field) => server[field] ?? (touched.has(field) ? (extra[field] ?? local[field]) : undefined),
+    reset: () => setTouched(new Set())
+  }
 }
 
 export interface Mutation<I, O> {

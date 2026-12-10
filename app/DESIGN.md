@@ -2,26 +2,26 @@
 name: Turnout
 description: The paper sign-up sheet at a community hall, for any nonprofit's volunteer program; every shift is a card you handle.
 colors:
-  brand-green: "#15803d"
+  brand-green: "#1d6a42"
   on-green: "#ffffff"
-  success-fg: "#14532d"
-  approved-bg: "#dcfce7"
-  waiting-amber: "#b45309"
-  waiting-bg: "#fef3c7"
-  error-red: "#dc2626"
-  page: "#fafafa"
-  card: "#ffffff"
-  ink: "#171717"
-  text-2: "#525252"
-  muted-ink: "#737373"
-  sidebar: "#f5f5f5"
-  soft: "#f4f4f5"
-  surface-step: "#f0f0f0"
-  track: "#ededed"
-  line: "rgb(23 23 23 / 0.08)"
-  input-line: "rgb(23 23 23 / 0.14)"
-  slot-filled: "#404040"
-  slot-open: "#e2e2e2"
+  success-fg: "#18452b"
+  approved-bg: "#dbead6"
+  waiting-amber: "#94470a"
+  waiting-bg: "#f8e5c0"
+  error-red: "#b42318"
+  page: "#f3eee4"
+  card: "#fffcf5"
+  ink: "#1f1b16"
+  text-2: "#4d443a"
+  muted-ink: "#6a6054"
+  sidebar: "#ece5d8"
+  soft: "#ebe4d6"
+  surface-step: "#e9e1d2"
+  track: "#e3dacb"
+  line: "rgb(60 45 25 / 0.11)"
+  input-line: "rgb(60 45 25 / 0.2)"
+  slot-filled: "#3a322a"
+  slot-open: "#dcd2c1"
   paper: "#f7f4ee"
   paper-ink: "#1f1b16"
   paper-ink-2: "#5e554a"
@@ -129,11 +129,11 @@ components:
 
 **Creative North Star: "The sign-up sheet at the community hall"**
 
-Turnout (called ServeHub until 2026-11-25) is for any nonprofit's volunteer program, not one organization. The look borrows from the paper sheet pinned up at a community hall: neighborly, steady, plainspoken. App surfaces stay neutral. Graphite dark is the default theme (2026-11-19): #111 canvas and sidebar, #181818 panels, hairline borders, no glows; light mode is the same layout on near-white. Brand green is kept for the primary action and one key figure per screen. Amber means waiting. Red means something is wrong.
+Turnout (called ServeHub until 2026-11-25) is for any nonprofit's volunteer program, not one organization. The look borrows from the paper sheet pinned up at a community hall: neighborly, steady, plainspoken. The palette is **Community Hall** (chosen 2026-12-07 from a live prototype over Graphite, Ballpoint and Evergreen; it replaced the Graphite dark default of 2026-11-19): the sign-in panel's paper and ink carried through the whole app. Light is the default theme: a #f3eee4 paper canvas, #fffcf5 panels, warm ink #1f1b16, warm hairlines, no glows. Dark is the same world at night: warm charcoal #161412 canvas, #1f1c18 panels. Brand green is kept for the primary action and one key figure per screen. Amber means waiting. Red means something is wrong.
 
 The signature is **slot marks**: a shift's capacity drawn as the lines of a sign-up sheet, filled or open. They appear wherever spots appear and nowhere else.
 
-The second idea (direction "The deck", chosen 2026-11-17): **every shift is a card you handle**. Each activity type has its own colour band, so a shift is recognisable from the corner of a card. Sign-up deals a fanned deck of real shifts, the volunteer's next shift is a ticket, and hour logs are reviewed as a stack.
+The second idea (direction "The deck", chosen 2026-11-17): **every shift is a card you handle**. Each activity type has its own colour band, so a shift is recognisable from the corner of a card. Sign-up deals a fanned deck of real shifts, the volunteer's upcoming shifts are a deck you flick through, and hour logs are reviewed as a stack.
 
 The organization's name is a setting (admin Settings → Your organization), stored in SQLite and shown on sign-in, under the brand in the sidebar, reports and certificates. A demo reset keeps it.
 
@@ -141,7 +141,7 @@ The screens are calm and fairly dense, built for a 1280x800 laptop window, with 
 
 **Key Characteristics:**
 - Panels one surface step above the canvas, with hairline borders (7-8% ink) and 16px corners, flat at rest.
-- Green for the main button, approved hours and the Impact chart line. Activity types carry their own tint, only on card bands and the ticket.
+- Green for the main button, approved hours and the Impact chart line. Activity types carry their own tint, only on card bands and type marks.
 - Headlines on the sign-in screen and the certificate in a system serif (Sitka, falling back to Georgia). No font packages beyond Geist.
 - Medium (500) weight for titles and big numbers; no semibold headlines.
 - Every status has a word, not just a color.
@@ -149,14 +149,14 @@ The screens are calm and fairly dense, built for a 1280x800 laptop window, with 
 ## Colors
 
 ### Primary
-- **Brand Green** (brand-green): primary buttons, the app icon, approved hours in the ring, count badges, the month in progress on the Impact chart, focus rings. Never a page wash.
+- **Brand Green** (brand-green, civic green #1d6a42 in light, #74cf98 in dark): primary buttons, the app icon, approved hours in the ring, count badges, the month in progress on the Impact chart, focus rings. Never a page wash.
 - **Approved Fill / Success ink** (approved-bg, success-fg): "Confirmed" and "Approved" pills, and the goal-reached note.
 
 ### Secondary
-- **Waiting Amber** (waiting-amber, waiting-bg): waitlist, pending, "Full · waitlist open". Hours waiting for approval are a pale green arc in the ring, with the number in words beside it.
+- **Waiting Amber** (waiting-amber, waiting-bg): waitlist, pending, "Full · waitlist open". Hours waiting for approval are pale green tally marks (`--pending-a`), with the number in words beside them.
 
 ### Activity tints
-One per activity type, in `lib/activity-style.ts` (`TYPE_STYLE`, `typeGradient`), each with a Lucide mark: Food Bank #b4532a, Tutoring #4a55b8, Environmental #2f7d4f, Animal Care #8a5a14, Senior Care #8a4f9e, Fundraising #a8364f, Event Support #3d6680, Health #12737c. Every tint keeps white text at 4.5:1 or better. Used only for the band at the top of a shift card and the next-shift ticket; they look the same in light and dark. The type is always written next to the band, so colour never carries the meaning alone.
+One per activity type, in `lib/activity-style.ts` (`TYPE_STYLE`, `typeGradient`), each with a Lucide mark: Food Bank #984726, Tutoring #434f94, Environmental #366847, Animal Care #79571f, Senior Care #73477d, Fundraising #953c53, Event Support #385f78, Health #196973: earthy, poster-like tints that sit on the paper. Every tint keeps white text at 6:1 or better. Used only for the band at the top of a shift card, the shift deck and sheet, and `TypeMark`; they look the same in light and dark. The type is always written next to the band, so colour never carries the meaning alone.
 
 ### Tertiary
 - **Error Red** (error-red): error messages, invalid fields, "Not approved", destructive buttons. Nothing else.
@@ -169,6 +169,8 @@ One per activity type, in `lib/activity-style.ts` (`TYPE_STYLE`, `typeGradient`)
 - **Slot filled / open** (slot-filled, slot-open) for slot marks; neutral, not green.
 - **Paper** (paper, paper-ink, paper-ink-2): the sign-in panel only.
 
+The names in this file are friendly aliases; the Tailwind classes are: ink = `foreground`, muted ink = `muted-foreground`, line = `border`, input line = `input`, soft = `muted`, page = `background`, approved fill = `success-bg`, waiting amber = `warning` / `warning-bg`, error red = `destructive`; text-2, track, success-fg and slot-filled keep their names. Classes like `text-ink` or `bg-page` don't exist and silently draw nothing.
+
 Dark mode swaps each token in the `.dark` block of `src/renderer/src/assets/main.css`. Use the token names (`text-text-2`, `bg-paper`, `bg-[var(--slot-filled)]`), never hex, except for the clipboard illustration, which stays paper-colored in both themes.
 
 ### Named Rules
@@ -178,12 +180,12 @@ Dark mode swaps each token in the `.dark` block of `src/renderer/src/assets/main
 
 ## Typography
 
-**Body and UI:** Geist Variable, stylistic set 1. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in and sign-up headlines, the clipboard title, the next-shift ticket title and the certificate title. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono for slot-mark counts ("18 of 20 spots left") and codes.
+**Body and UI:** Geist Variable, stylistic set 1. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in and sign-up headlines, the clipboard title, the certificate title, and the volunteer's name and initials on My profile. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono for slot-mark counts ("18 of 20 spots left") and codes.
 
 ### Hierarchy
 - **Display** (500, 44px, -0.02em): the all-time approved hours on Impact, and the hours on a review card.
 - **Headline** (500, 1.25rem): the page title in every page header, with the subtitle beside it on the same baseline.
-- **Stat** (500, 32px): stat cards and the number inside the hours ring.
+- **Stat** (500, 32px): stat cards.
 - **Title** (500, 15px): panel and section titles.
 - **Body** (400, 0.875rem) and **Label** (400, 0.75rem).
 
@@ -194,11 +196,11 @@ Dark mode swaps each token in the `.dark` block of `src/renderer/src/assets/main
 
 ## Layout
 
-A 240px sidebar on the canvas colour: the brand with the organization name under it; "Menu" with the everyday pages (volunteers also get Notifications, with an unread count in mono); "Coming up" (the volunteer's next four shifts) or "Open shifts" (a coordinator's next four), each with its activity-type dot and a mono date; then, pinned to the bottom, Help (with a ? keycap) and the account row. The account menu opens upward and holds the occasional pages (My profile; Email outbox, Audit log, Settings for admins), the theme switch and Log out. To the right, a scrolling work area.
+A 240px sidebar on the canvas colour: the brand with the organization name under it; "Menu" with the everyday pages (volunteers also get Notifications, with an unread count in mono); "Coming up" (the volunteer's next four shifts) or "Open shifts" (a coordinator's next four), each with its activity-type dot and a mono date; then, pinned to the bottom, Help (with a ? keycap) and the account row. The account menu opens upward and holds the occasional pages (My profile; Email outbox, Audit log, Settings for admins), the Theme submenu (Dark, Light, Match Windows) and Log out. To the right, a scrolling work area.
 
 Every screen starts with a 64px page header: title and subtitle on one baseline at left, one or two buttons at right, a bottom border. The body is centered, at most 1200px wide, with 32px padding.
 
-The volunteer home's page title is the month ("November 2026"), never a greeting. The ticket and the hours card sit side by side (1.3fr / 1fr) from 1024px and stack below it; dealt cards run two across, three from 1280px. Impact puts the review stack beside the month chart (1fr / 1.15fr), then three stat cards, then Skill gaps beside Top activities. 16px gaps throughout.
+The volunteer home's page title is the month ("November 2026"), never a greeting. The status line and the journey rail come first; then the shift deck and the hours card sit side by side (1.3fr / 1fr) from 1024px and stack below it; dealt cards run two across, three from 1280px. Impact puts the review stack beside the month chart (1fr / 1.15fr), then three stat cards, then Skill gaps beside Top activities. 16px gaps throughout.
 
 ## Elevation & Depth
 
@@ -210,19 +212,33 @@ Motion explains a change; it never decorates. Curves: `ease-snappy` and `ease-gl
 
 - **Never animated:** the sidebar selection, keyboard actions, search results, theme switch. Card hover is a border colour change only (150ms), never a lift.
 - **Page change:** the work area fades in and rises 4px (200ms, `animate-page`), keyed by path.
-- **Handled objects:** the sign-up deck fans out on hover or focus and a picked card lifts out and tucks in on top (300ms, transforms only). A reviewed hour log flies off left or right with a stamp (260ms). The next-shift ticket tilts up to 6° toward the pointer with a soft glare. All three stay still with reduced motion.
+- **Handled objects:** the sign-up deck fans out on hover or focus and a picked card lifts out and tucks in on top (300ms, transforms only). A reviewed hour log flies off left or right with a stamp (260ms). Both stay still with reduced motion.
+- **Things you grab** (`lib/spring.ts`): the shift deck and the shift sheet move on a spring tuned by damping ratio and response (Apple's two numbers): it re-targets from the current position and speed, so they can be caught mid-flight. Dragging tracks the pointer 1:1 from where it was grabbed; letting go projects the flick forward and settles on the nearest stop, with a little overshoot only after a flick (damping 0.8; keys and buttons settle at 1.0). Past an edge the drag rubber-bands. The sheet opens at damping 1.0 and closes at 0.8 / 0.3s, decided by where the flick is heading. Journey chips that change stage spring from their old column (FLIP). Reduced motion lands everything at once.
 - **Press feedback:** buttons scale to 0.97 for 150ms.
 - **List refreshes** (`withViewTransition`): rows with a `viewTransitionName` slide to their new place in 220ms.
-- **Once per login:** dashboard panels rise in a wave (0, 50, 90ms; 12/8/6px); the hours ring fills from zero (900ms, `animate-ring`) while its number counts up with it; the Impact line draws left to right (900ms clip-path, `animate-draw`), the all-time hours count up beside it, and the value label appears after; the stat card figures count up as their cards rise; the Top activities bars grow from their left edge (700ms `animate-grow`, scale only, 60ms apart).
-- **Figures tween, never jump** (`components/count-up.tsx`): from zero on the entrance (900ms) and from the old value to the new one when it changes, such as approving an hour log (420ms). Ease-out quartic; screen readers get only the final value; reduced motion lands at once.
+- **Once per login:** dashboard panels rise in a wave (0, 50, 90ms; 12/8/6px); the approved tally marks draw in with the pen (420ms `animate-tally`, 32ms apart) while the hours figure counts up; the "Who's going" tiles settle in as the sheet arrives (320ms `animate-tile`, 14ms apart); the Impact line draws left to right (900ms clip-path, `animate-draw`), the all-time hours count up beside it, and the value label appears after; the stat card figures count up as their cards rise; the Top activities bars grow from their left edge (700ms `animate-grow`, scale only, 60ms apart).
+- **Figures never jump** (`components/count-up.tsx`): they count up from zero on the entrance (900ms, ease-out quartic), and after that a change rolls only the digits that changed, like an odometer (`Odometer`, 360ms `animate-roll-in`/`-out`, up when the number grew, down when it shrank), as on Reports totals when a filter changes and the sidebar counts after an approval. At rest only the current digits are in the DOM; screen readers get only the final value.
+- **Card to page** (shared element): a card's type band (Browse, Dealt for you) flies into the activity page's band (`<Link viewTransition>`, band named `band-<id>` with the `shared` class, 340ms). The page draws at once from the card's copy (`state.preview`) and swaps in the fresh one, so it never flashes a skeleton. The page's own fade is off during the flight.
+- **Sending** (`<Button pending>`): the button keeps its box and a clip-path pulls it into a circle its own height with a spinner (300ms), so nothing around it moves; the label stays for screen readers and `aria-busy` is set. Used on every button that sends a form, in place of "Saving…" labels that changed the width.
+- **Lift:** shift-deck cards rise 4px with a soft shadow while held (300ms), and settle when let go.
+- **Arrival:** a row that just appeared (a new hour log) holds a faint green wash and lets it go (1600ms `animate-flash`).
 - **Sign-in:** the clipboard settles in once (600ms, 4px blur to sharp, 12px rise).
 - **Tooltips:** the first waits 250ms; neighbours open instantly.
 - **The one celebration:** a new certificate prints top to bottom (700ms clip-path).
-- **Reduced motion:** everything drops to near zero.
+- **Reduced motion:** everything drops to near zero, view transitions included (their pseudo-elements get `animation: none`).
+
+### Interaction rules
+- **Inline validation** (`useLiveCheck` in lib/hooks.ts): forms run the same zod rules as the backend (shared/schemas.ts) as people type. A field is judged once it has been left with something in it, or after a submit, then on every keystroke, and its error clears the moment it's fixed. A blank field is never flagged on blur: that would push the page down under the pointer. Rules zod can't see from one field (passwords match, no more hours than the shift) are checked here too. The backend still checks everything.
+- **Undo over "are you sure?":** cancelling a sign-up or leaving a waitlist waits 5 seconds with Undo on the toast and on the button itself, then sends. Closing the toast or leaving the page sends it at once. Deleting an activity keeps its confirm dialog, since that really can't be reversed.
+- **Progressive disclosure:** an activity's optional skills sit behind "More options" (open when editing one that has skills).
+- **Progress, not just a spinner:** the Impact review stack shows "N of M reviewed" with a bar. Loading shows the page's shape: `Loader skeleton="home"` matches the volunteer home's blocks.
+- **Chunking:** certificate codes are grouped as ABCD-1234 while typed or pasted (`chunkCode`); counts use thousands separators.
+- **Theme:** Dark, Light or Match Windows in a Theme submenu of the account menu; Radix keeps a submenu open while the pointer moves diagonally toward it.
+- **Toasts** stack newest on top, three at a time (Sonner).
 
 ## Shapes
 
-Cards, panels, empty states, the ticket: 16px. Inline lists inside a card: 12px. Buttons, inputs: 6px. Sidebar rows: 8px. Sign-up toggles and badges: fully round. Slot marks 2px.
+Cards, panels, empty states, deck cards: 16px. The shift sheet: 24px top corners. Inline lists inside a card: 12px. Buttons, inputs: 6px. Sidebar rows: 8px. Sign-up toggles and badges: fully round. Slot marks 2px.
 
 ## Components
 
@@ -234,7 +250,7 @@ Cards, panels, empty states, the ticket: 16px. Inline lists inside a card: 12px.
 - **Demo account buttons** on sign-in are outline toggles with `aria-pressed`; the picked one gets an ink ring and a check.
 
 ### Brand mark
-`components/brand-mark.tsx` (`BrandMark`), masters and icon generator in `build/brand/` (`node build/brand/make.mjs`). Four tally bars with the fifth stroke cut out as a 30° channel: the missing stroke is the spot a volunteer fills, drawn from the slot marks. One solid shape in the current text colour; no tile, stroke, gradient or second colour in the app. At 20 px and under it switches to a three-bar cut. The wordmark is "Turnout" in Geist 500 beside the mark (24 px mark: sidebar at 15px, sign-in at 17px). Green appears only on the app icon: the mark in #3fbf74 on a #111 tile with 56/256 corners.
+`components/brand-mark.tsx` (`BrandMark`), masters in `build/brand/` (`node build/brand/make.mjs`, then `npx electron build/brand/render.cjs` for the PNG/ICO/ICNS icons). **"Counted in"** (2026-12-10, replacing the cut-channel tally of 2026-11-25): four tally bars in the current text colour, and the fifth stroke drawn across them in primary green inside its own paper channel. Four counted; the fifth is you, completing the count, the same green stroke the Welcome clipboard draws. Geometry on 256: bars 28 wide with 18 gaps, centred, 3-unit corners; the stroke 24 wide with round caps from (30,181) to (226,75), in a 40-wide channel. The four bars stay at every size. In the dark theme the bars thin to 26 (light on dark reads heavier). One-colour use (stamps, single-ink print): the stroke takes the bar colour and the channel stays. The wordmark is "Turnout" in Geist 500 beside the mark (24 px mark: sidebar at 15px, sign-in at 17px). The app icon is the mark at 82% on a #fbf8f1 paper tile with 56/256 corners.
 
 ### Slot marks (signature)
 `components/slots.tsx`. `Slots` draws one 6x12px mark per spot (filled = slot-filled, open = slot-open), up to 20 marks; bigger shifts scale and never look full or empty unless they are. `SpotsRow` adds the mono words. `CapacityBar` (status.tsx) wraps them with the words above, amber when full.
@@ -242,20 +258,23 @@ Cards, panels, empty states, the ticket: 16px. Inline lists inside a card: 12px.
 ### Shift card band
 `TypeBand` (components/activity.tsx): an 80px (64px in Browse) band in the type's tint with its mark, and an optional white badge in the corner for a match score. Sits at the top of every catalog card, dealt card and deck card.
 
-### Next-shift ticket (volunteer home)
-The first upcoming shift: a stub with month, day and weekday behind a dashed tear line, then "Your next shift · in N days", the title in the serif, time and place, and Spot confirmed / Waitlist #n. "+N more shifts" links to My shifts. No upcoming shift: an empty state instead.
+### Volunteer home
+The next shift leads with its title in serif, time, location, signup status and a single details button. Additional signups live in My shifts. The sidebar omits its upcoming list on this screen. Recommended shifts follow immediately. When there is one match, its card shares the row with service hours.
+- **Shift sheet** (`ShiftSheet`): rises from the bottom, 560px wide, a solid card with one soft neutral shadow (it floats over the page) and a grab handle; the title in Geist 500 beside the `TypeMark`. When and Where in a hairline list, then **Who's going**: one 44px tile per spot, "You" in primary, taken spots in slot-filled with a person mark, open spots dashed "Open"; over 40 spots it falls back to `SpotsRow`. Volunteers never see other volunteers' names. Add to calendar and Full details. Drag down, Escape or the scrim closes it; the app behind is inert while it's up and focus returns to the card.
+- **Service hours** (`HoursTally`): the approved figure at Display size counting up, then approved hours as tally marks in fives, four strokes and the fifth across, the Turnout mark's gesture: approved in primary, waiting in pale green (`--pending-a`), the rest track. Whole marks only. The legend lists only what the headline doesn't: hours waiting and hours to go. Goals over 50 hours scale so a mark is several hours, and the legend says so. Green on the home is kept for approved things (the tally, approved checks, approved weeks) and the primary button; "Best match for you" is foreground, not green. At the goal, a button offers the certificate.
+- **Your season** (`SeasonGrid`): under the tally, 26 weeks (21 back, this week ringed, 4 ahead) as small squares: approved weeks primary, weeks waiting on hours pale green, weeks signed up for outlined in a neutral hairline, the rest track; month names under the first week of each month (the first column only when its month runs on, so names never collide). Only real shift dates.
 
-### Hours ring
-A 112px SVG ring (10px stroke, round caps): approved in green, waiting in pale green, the rest track. The number sits in the middle; the words beside it say how many are approved, how many to go, and how many are waiting. At the goal, a button offers the certificate.
+### Recommended shifts
+Up to three cards: the band with "N% match", "Best match for you" on the first, title and time, the strongest factor's note, then all three factor scores (Skills, Availability, Interest), slot marks and Sign up. An info tooltip explains the 100-point score.
 
-### Dealt for you (recommendations)
-Up to three cards: the band with "N% match", "Best match for you" on the first, title and time, the strongest factor's note, then all three factor scores (Skills, Availability, Interest), slot marks and Sign up. Under three matches, a dashed "Nothing else fits you well right now" card fills the gap. An info tooltip explains the 100-point score.
+### My profile (volunteer)
+Two columns from 1024px: a 320px identity card (sticky) beside the editable sections. The card: initials in the serif in an 88px muted circle with an offset hairline ring, an earned milestone between two drawn laurel sprigs ("New volunteer", "First hours logged", "10-hour volunteer", "25-hour volunteer", "Hour goal reached", from real approved hours, never invented), the name in the serif at 32px, the email, the goal meter with the approved figure counting up, then Approved / Waiting / Upcoming as hairline-divided rows with 16px line icons. Below 1024px the avatar sits beside the name. Sections: "What you like doing" as activity-type tiles (TypeMark, faded and greyscale when off, a check when on; selection is a surface step, never a green wash), "Your skills" as round toggles, "When you're free" with a week map (Monday first, 6 AM to 10 PM track, free blocks in primary at 80%) above the editable rows, then "About you". A save bar sticks to the bottom of the column.
 
 ### Entries ledger (Reports "All entries")
-`EntryLedger` in pages/admin/reports.tsx, chosen 2026-11-25 from three directions (prototypes/entries.html: Ledger, By volunteer, Stubs). Entries are grouped by month under a hairline header with the month in Title type and "N entries · H h" in muted mono-free label text. Each row: `TypeMark` (components/activity.tsx, the type's tint and Lucide mark in a 28px 8px-radius tile), the activity title with "volunteer · type" under it in muted, the date in mono 11px (`fmtDay`), and the hours right-aligned in tabular 500 with a muted "h". Hover is a 4% ink fill (150ms); no entrance motion, since people read it. Rows avoid page breaks when printed. Saving a PDF always prints in the light theme (ipc `reports.savePdf`).
+`EntryLedger` in pages/admin/reports.tsx, chosen 2026-11-25 from three directions (a prototype in git history before 2026-12-01: Ledger, By volunteer, Stubs). Entries are grouped by month under a hairline header with the month in Title type and "N entries · H h" in muted mono-free label text. Each row: `TypeMark` (components/activity.tsx, the type's tint and Lucide mark in a 28px 8px-radius tile), the activity title with "volunteer · type" under it in muted, the date in mono 11px (`fmtDay`), and the hours right-aligned in tabular 500 with a muted "h". Hover is a 4% ink fill (150ms); no entrance motion, since people read it. Rows avoid page breaks when printed. Saving a PDF always prints in the light theme (ipc `reports.savePdf`).
 
 ### Add to calendar
-`CalendarButton` (components/activity.tsx): outline, small, CalendarPlus icon, on My shifts rows and the activity page once signed up. On the next-shift ticket it is a quiet white ghost button in the top row. Saves an .ics file and confirms with a toast showing the path.
+`CalendarButton` (components/activity.tsx): outline, small, CalendarPlus icon, on My shifts rows and the activity page once signed up. On the volunteer home it lives in the shift sheet. Saves an .ics file and confirms with a toast showing the path.
 
 ### Suggested volunteers (admin activity page)
 Below the roster while a shift is upcoming with open spots: up to five volunteers at a 50% match or better who haven't signed up, each with "N% match" in text-2, the strongest reason in muted text, and an outline Invite button (Send icon) that becomes a muted "Invited" with a check. Same scoring and wording as the volunteer's own recommendations.

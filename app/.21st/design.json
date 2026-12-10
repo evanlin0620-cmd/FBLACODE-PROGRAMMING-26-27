@@ -49,6 +49,11 @@
   },
   "decisions": [
     {
+      "date": "2026-12-07",
+      "decision": "Keep the tally as the Turnout mark. Give the next shift one place on the volunteer dashboard and place recommendations directly after it.",
+      "sources": ["app/DESIGN.md"]
+    },
+    {
       "date": "2026-11-23",
       "decision": "Entry direction C \"Try it as...\" chosen over A (two doors) and B (setup wizard). First-run setup or one-click example roles on one screen; the left panel's sign-up sheet writes itself in once. Riverside is only the labelled example organization.",
       "sources": [

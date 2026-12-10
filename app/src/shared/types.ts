@@ -162,8 +162,21 @@ export interface Recommendation {
   factors: Factor[]
 }
 
+/** A confirmed shift that has ended and has no hours logged yet. */
+export interface LoggableShift {
+  activityId: number
+  title: string
+  type: ActivityType
+  startAt: string
+  maxHours: number
+}
+
 export interface VolunteerDashboard {
   upcoming: Activity[]
+  /** Shifts that ended and still need their hours logged: the journey's "Shift done" stage. */
+  toLog: LoggableShift[]
+  /** Every hour log, newest shift first: pending ones are "Hours logged", approved ones "Approved". */
+  logs: HourLog[]
   approvedHours: number
   pendingHours: number
   hourGoal: number

@@ -50,6 +50,8 @@ function MonthChart({ months, intro }: { months: { label: string; hours: number 
   const line = smoothPath(pts, H)
   const area = `${line} L${pts[n - 1]![0]},${H} L${pts[0]![0]},${H} Z`
   const last = months[n - 1]!
+  // The month in progress isn't a result yet: its segment is dashed, so a low December reads as "so far", not a collapse.
+  const split = n > 1 ? pts[n - 2]![0] : 0
   return (
     <figure>
       <div className="relative h-[220px] pl-8">
@@ -65,13 +67,20 @@ function MonthChart({ months, intro }: { months: { label: string; hours: number 
                 <stop offset="0" stopColor="var(--primary)" stopOpacity="0.22" />
                 <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
               </linearGradient>
+              <clipPath id="impact-done">
+                <rect x={-10} y={-10} width={split + 10} height={H + 20} />
+              </clipPath>
+              <clipPath id="impact-now">
+                <rect x={split} y={-10} width={W - split + 10} height={H + 20} />
+              </clipPath>
             </defs>
             <path d={area} fill="url(#impact-area)" />
-            <path d={line} fill="none" stroke="var(--primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            <path d={line} clipPath="url(#impact-done)" fill="none" stroke="var(--primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            <path d={line} clipPath="url(#impact-now)" fill="none" stroke="var(--primary)" strokeWidth="2" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
           </svg>
           {/* The current month's point and value, drawn in HTML so they stay round when the chart stretches. */}
           <span
-            className={cn('pointer-events-none absolute flex -translate-x-1/2 translate-y-1/2 flex-col items-center', intro && 'animate-appear')}
+            className={cn('pointer-events-none absolute flex -translate-x-1/2 translate-y-[5px] flex-col items-center', intro && 'animate-appear')}
             style={{ left: `${((n - 0.5) / n) * 100}%`, bottom: `${(last.hours / max) * 100}%`, animationDelay: intro ? '900ms' : undefined }}
             aria-hidden
           >
@@ -105,9 +114,9 @@ function MonthChart({ months, intro }: { months: { label: string; hours: number 
       </div>
       <div className="mt-2 flex pl-8" aria-hidden>
         {months.map((m, i) => (
-          <span key={m.label} className={cn('min-w-0 flex-1 truncate text-center font-mono text-[11px]', i === n - 1 ? 'text-foreground' : 'text-muted-foreground')}>
+          <span key={m.label} className={cn('min-w-0 flex-1 text-center font-mono text-[11px] leading-4', i === n - 1 ? 'text-foreground' : 'text-muted-foreground')}>
             {m.label}
-            {i === n - 1 && ' so far'}
+            {i === n - 1 && <span className="block text-muted-foreground">so far</span>}
           </span>
         ))}
       </div>
@@ -186,8 +195,10 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
   const [leaving, setLeaving] = useState<Decision | null>(null)
   const [log, setLog] = useState<{ e: HourLog; decision: Decision }[]>([])
   const [sendingBack, setSendingBack] = useState<HourLog | null>(null)
+  const [done, setDone] = useState(0)
   const list = waiting.data ?? []
   const top = list[0]
+  const total = done + list.length
 
   /** The card flies off, then the list reloads so the next one rises. */
   const finish = async (e: HourLog, decision: Decision): Promise<void> => {
@@ -195,6 +206,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
     await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260))
     setLog((l) => [{ e, decision }, ...l].slice(0, 5))
     await waiting.reload()
+    setDone((n) => n + 1) // after the reload, so the total never counts the reviewed card twice
     setLeaving(null)
     onChange()
     refreshNavCounts()
@@ -214,7 +226,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         role="group"
         aria-roledescription="card stack"
         aria-label="Hour logs to review"
-        aria-describedby="stack-hint"
+        aria-describedby={top ? 'stack-hint' : undefined}
         tabIndex={top ? 0 : -1}
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget || !top) return
@@ -228,7 +240,17 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         }}
       >
         {waiting.data === undefined ? null : !top ? (
-          <p className="absolute inset-0 grid place-items-center rounded-2xl border border-dashed text-sm text-text-2">No hour logs waiting. You’re caught up.</p>
+          // An empty queue is good news, so it says so instead of leaving a dashed hole and two dead buttons.
+          <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 rounded-2xl bg-muted/60 text-center">
+            <span className="grid size-10 place-items-center rounded-full bg-success-bg text-success-fg">
+              <Check className="size-5" aria-hidden />
+            </span>
+            <p className="text-base font-medium">All caught up</p>
+            <p className="max-w-[260px] text-sm text-text-2">New hour logs land here the moment a volunteer sends them.</p>
+            <Link to="/admin/approvals" className="mt-1 text-sm text-text-2 underline underline-offset-4 hover:text-foreground">
+              See past reviews
+            </Link>
+          </div>
         ) : (
           list.slice(0, 3).map((e, depth) => {
             const flying = depth === 0 && leaving
@@ -269,6 +291,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
           })
         )}
       </div>
+      {top && (
       <div className="mt-6 flex items-center justify-center gap-2">
         <Button variant="outline" disabled={!top || !!leaving} onClick={() => top && setSendingBack(top)} aria-label={top ? `Send back ${top.volunteerName}’s hours` : 'Send back'}>
           <X aria-hidden /> Send back
@@ -277,9 +300,36 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
           <Check aria-hidden /> Approve
         </Button>
       </div>
-      <p id="stack-hint" className="mt-2 text-center text-xs text-muted-foreground">
-        Focus the stack, then use the right arrow to approve and the left arrow to send back.
-      </p>
+      )}
+      {/* Progress through this sitting, not just a count going down: how far along, and how much is left. */}
+      {total > 0 && (
+        <div className="mx-auto mt-5 max-w-[380px]">
+          <div className="flex justify-between text-xs text-text-2 tabular-nums">
+            <span>
+              {fmtCount(done)} of {fmtCount(total)} reviewed
+            </span>
+            <span className="text-muted-foreground">{list.length ? `${fmtCount(list.length)} to go` : 'Done'}</span>
+          </div>
+          <div
+            className="mt-1.5 h-1 overflow-hidden rounded-full bg-track"
+            role="progressbar"
+            aria-label="Hour logs reviewed"
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={done}
+          >
+            <div
+              className="h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-snappy"
+              style={{ transform: `scaleX(${done / total})` }}
+            />
+          </div>
+        </div>
+      )}
+      {top && (
+        <p id="stack-hint" className="mt-2 text-center text-xs text-muted-foreground">
+          Focus the stack, then use the right arrow to approve and the left arrow to send back.
+        </p>
+      )}
       {log.length > 0 && (
         <ul className="mt-4 divide-y border-t text-sm" aria-label="Just reviewed" aria-live="polite">
           {log.map(({ e, decision }) => (

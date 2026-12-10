@@ -4,7 +4,15 @@
  * React context. The session itself is owned by the main process; this only
  * mirrors it so screens can render the right navigation.
  */
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode
+} from 'react'
 import { DEFAULT_ORGANIZATION, type SessionUser, type SetupStatus } from '@shared/types'
 import { api } from './api'
 
@@ -20,25 +28,41 @@ interface SessionValue {
   example: boolean
   /** Re-reads the setup status after setup or a demo reset changed it. */
   refreshSetup: () => Promise<void>
+  /** The theme on screen. */
   theme: 'light' | 'dark'
-  toggleTheme: () => void
+  /** What the person picked: a theme, or to follow Windows. */
+  themePref: ThemePref
+  setThemePref: (pref: ThemePref) => void
 }
+
+export type ThemePref = 'light' | 'dark' | 'system'
 
 const SessionContext = createContext<SessionValue | null>(null)
 
-function readTheme(): 'light' | 'dark' {
+function readTheme(): ThemePref {
   try {
-    // Graphite is the default; light only when someone chose it. A new key, because the old one was
-    // auto-saved as 'light' on every launch back when light was the default.
-    return localStorage.getItem('servehub-theme-v2') === 'light' ? 'light' : 'dark'
+    // Community Hall paper (light) is the default; dark or system only when someone chose it. A new key, because
+    // v2 was auto-saved as 'dark' on every launch back when Graphite was the default.
+    const saved = localStorage.getItem('servehub-theme-v3')
+    return saved === 'dark' || saved === 'system' ? saved : 'light'
   } catch {
-    return 'dark'
+    return 'light'
   }
+}
+
+const windowsDark = (): boolean => matchMedia('(prefers-color-scheme: dark)').matches
+/** Re-renders the moment Windows switches between light and dark. */
+const onWindowsTheme = (cb: () => void): (() => void) => {
+  const mq = matchMedia('(prefers-color-scheme: dark)')
+  mq.addEventListener('change', cb)
+  return () => mq.removeEventListener('change', cb)
 }
 
 export function SessionProvider({ children }: { children: ReactNode }): React.JSX.Element | null {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined)
-  const [theme, setTheme] = useState<'light' | 'dark'>(readTheme)
+  const [themePref, setThemePref] = useState<ThemePref>(readTheme)
+  const systemDark = useSyncExternalStore(onWindowsTheme, windowsDark)
+  const theme = themePref === 'system' ? (systemDark ? 'dark' : 'light') : themePref
   const [org, setOrg] = useState(DEFAULT_ORGANIZATION)
   const [setup, setSetup] = useState<Omit<SetupStatus, 'orgName'>>({
     needed: false,
@@ -64,19 +88,20 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
+  useEffect(() => {
     try {
-      localStorage.setItem('servehub-theme-v2', theme)
+      localStorage.setItem('servehub-theme-v3', themePref)
     } catch {
       /* storage can be blocked; the theme just won't be remembered */
     }
-  }, [theme])
+  }, [themePref])
 
   const logout = useCallback(async () => {
     await api('auth.logout')
     setUser(null)
   }, [])
-
-  const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
 
   if (user === undefined) return null // first instant while the session loads
   return (
@@ -86,7 +111,8 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
         setUser,
         logout,
         theme,
-        toggleTheme,
+        themePref,
+        setThemePref,
         org,
         setOrg,
         needsSetup: setup.needed,

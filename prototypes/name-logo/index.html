@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Name and logo</title>
+<style>
+  /* The app's own face and graphite tokens, so each direction is judged in the product it would live in. */
+  @font-face {
+    font-family: Geist;
+    src: url('../../app/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+  }
+  :root {
+    --bg: #111111; --card: #191919; --line: rgba(255,255,255,.08); --ink: #ededed; --ink-2: #a3a3a3; --muted: #8c8c8c;
+    --paper: #f4efe6; --paper-ink: #1b1816; --paper-ink-2: #5e554a;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Geist, system-ui, sans-serif; font-feature-settings: 'ss01'; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 32px 120px; }
+  .meta { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; color: var(--muted); font-size: 13px; }
+  .meta b { color: var(--ink); font-weight: 500; font-size: 15px; }
+
+  /* Sign-in screen: the brand's biggest moment in the app. */
+  .signin { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 480px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .hero { background: var(--paper); color: var(--paper-ink); padding: 40px; display: flex; flex-direction: column; }
+  .lockup { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 17px; }
+  .hero h1 { margin: 48px 0 0; font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: -0.02em; max-width: 12em; text-wrap: balance; }
+  .hero p { margin: 12px 0 0; color: var(--paper-ink-2); font-size: 15px; }
+  .hero .big { margin-top: auto; align-self: flex-start; }
+  .form { background: var(--bg); padding: 40px 56px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .form h2 { margin: 0; font-weight: 500; font-size: 22px; }
+  .form .sub { margin: -8px 0 8px; color: var(--ink-2); font-size: 14px; }
+  .field label { display: block; font-size: 13px; margin-bottom: 6px; }
+  .field div { height: 36px; border: 1px solid #2e2e2e; border-radius: 8px; background: #1a1a1a; padding: 0 12px; display: flex; align-items: center; color: #6e6e6e; font-size: 14px; }
+  .btn { height: 40px; border-radius: 8px; display: grid; place-items: center; font-weight: 500; font-size: 14px; color: #0b0b0b; }
+
+  /* Where the mark lives day to day. */
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 20px; }
+  .panel h3 { margin: 0 0 14px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+  .sidebars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .side { border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .side.dark { background: #111; border: 1px solid var(--line); }
+  .side.light { background: #f5f5f5; color: #171717; }
+  .side .name { font-weight: 500; font-size: 15px; line-height: 1.15; }
+  .side .org { font-size: 12px; opacity: .6; }
+  .nav { margin-top: 10px; display: grid; gap: 2px; font-size: 13px; color: var(--ink-2); }
+  .nav span { height: 30px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; }
+  .nav span:first-child { background: #1f1f1f; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .sizes { display: flex; align-items: flex-end; gap: 20px; }
+  .tile { display: grid; place-items: center; }
+  .sizes figure { margin: 0; display: grid; justify-items: center; gap: 8px; font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .taskbar { margin-top: 18px; height: 44px; border-radius: 10px; background: #202020; display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .taskbar i { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #2b2b2b; font-style: normal; }
+  .taskbar i.on { background: #383838; box-shadow: inset 0 -2px 0 #9a9a9a; }
+  .mono { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mono div { height: 92px; border-radius: 10px; display: grid; place-items: center; }
+  .cert { margin-top: 12px; background: #fff; color: #1b1816; border-radius: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+  .cert small { display: block; font-size: 11px; color: #6b6b6b; }
+  .cert b { font-family: 'Sitka Heading', Georgia, serif; font-weight: 400; font-size: 20px; }
+  .why { margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+  .why b { display: block; color: var(--ink); font-weight: 500; margin-bottom: 4px; }
+
+  /* One entrance per variant: the big mark settles in. Replay (R) re-runs it. */
+  .enter { animation: enter 260ms var(--ease) both; }
+  .enter-2 { animation: enter 260ms var(--ease) 60ms both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+  @media (prefers-reduced-motion: reduce) { .enter, .enter-2 { animation: none; } }
+</style>
+<style>
+/* Picker: verbatim from .claude/skills/prototype/PICKER.md. */
+.proto-picker { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2147483647; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(10, 10, 10, 0.82); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 8px 24px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.12); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; line-height: 1; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
+.proto-picker-highlight { position: absolute; top: 4px; left: 0; height: 28px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.proto-picker[data-ready] .proto-picker-highlight { transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1), width 250ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (prefers-reduced-motion: reduce) { .proto-picker[data-ready] .proto-picker-highlight { transition: none; } }
+.proto-picker-item { position: relative; display: flex; align-items: center; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: rgba(255, 255, 255, 0.55); font: inherit; cursor: pointer; transition: color 150ms ease-out, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) and (pointer: fine) { .proto-picker-item:hover { color: rgba(255, 255, 255, 0.85); } }
+.proto-picker-item:active { transform: scale(0.97); }
+.proto-picker-item:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.4); outline-offset: 2px; }
+.proto-picker-item[data-active] { color: #fff; }
+.proto-picker-divider { width: 1px; height: 16px; margin: 0 4px; background: rgba(255, 255, 255, 0.12); }
+.proto-picker-replay { padding: 0 10px; font-size: 14px; }
+.proto-picker[data-position="top"] { bottom: auto; top: 24px; }
+</style>
+</head>
+<body>
+<main id="stage"></main>
+
+<nav class="proto-picker" aria-label="Prototype variants">
+  <span class="proto-picker-highlight" aria-hidden="true"></span>
+  <button class="proto-picker-item" data-active aria-current="true">Turnout</button>
+  <button class="proto-picker-item">Pitch In</button>
+  <button class="proto-picker-item">Muster</button>
+  <button class="proto-picker-item">Shiftwell</button>
+  <span class="proto-picker-divider" aria-hidden="true"></span>
+  <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+</nav>
+
+<script>
+// Each mark is one shape in currentColor on a 256 grid; `small` is the simplified drawing for 20 px and under.
+const BRANDS = [
+  {
+    name: 'Turnout', accent: '#3fbf74', tile: '#111111', axis: 'Today’s mark: the tally, counted',
+    headline: 'Every shift’s sign-up sheet, in one place', line: 'Four tally bars with the fifth stroke cut out: the spot a volunteer fills.',
+    mark: '<path d="M36 36H68V152.78L36 171.26ZM36 198.97L68 180.5V220H36ZM88 36H120V122.76L88 141.24ZM88 168.95L120 150.48V220H88ZM140 36H172V92.74L140 111.22ZM140 138.93L172 120.45V220H140ZM192 36H224V62.72L192 81.19ZM192 108.91L224 90.43V220H192Z"/>',
+    small: '<path d="M44 36H84V141.24L44 164.33ZM44 196.66L84 173.57V220H44ZM108 36H148V104.29L108 127.38ZM108 159.71L148 136.62V220H108ZM172 36H212V67.34L172 90.43ZM172 122.76L212 99.67V220H172Z"/>',
+    why: [['The idea', 'Counting: shifts filled, hours tallied. Ties straight to the certificate and the tally on the home.'], ['Strength', 'Already built into every screen, the icon and the docs. Zero switching cost.'], ['Watch', '“Turnout” also means a crowd at a vote or a game; the name carries the counting, not the helping.']]
+  },
+  {
+    name: 'Pitch In', accent: '#e8743b', tile: '#e8743b', axis: 'Warm and personal: a raised hand',
+    headline: 'Find a shift. Lend a hand.', line: 'A raised hand whose four fingers are the tally bars: volunteering, said with a gesture.',
+    mark: '<rect x="56" y="56" width="32" height="104" rx="16"/><rect x="96" y="32" width="32" height="128" rx="16"/><rect x="136" y="40" width="32" height="120" rx="16"/><rect x="176" y="68" width="32" height="92" rx="16"/><path d="M56 132H208V176C208 206.93 182.93 232 152 232H112C81.07 232 56 206.93 56 176Z"/><rect x="18" y="128" width="32" height="84" rx="16" transform="rotate(-34 34 170)"/>',
+    small: '<rect x="56" y="48" width="40" height="112" rx="20"/><rect x="108" y="32" width="40" height="128" rx="20"/><rect x="160" y="56" width="40" height="104" rx="20"/><path d="M56 132H200V176C200 206.93 174.93 232 144 232H112C81.07 232 56 206.93 56 176Z"/>',
+    why: [['The idea', 'The gesture of volunteering: a hand up. The four fingers quietly keep the tally idea.'], ['Strength', 'Instantly says “helping”, friendly for students and retirees alike. A verb people already use.'], ['Watch', 'Warmest and least formal; a common phrase, so other apps use it. Check the name is free before you commit.']]
+  },
+  {
+    name: 'Muster', accent: '#c9443a', tile: '#24324f', axis: 'Civic and steady: a pennant badge',
+    headline: 'Call your volunteers together.', line: 'A swallowtail pennant on a pole inside a badge: the flag people gather under.',
+    mark: '<path fill-rule="evenodd" d="M128 16A112 112 0 1 1 128 240A112 112 0 1 1 128 16ZM84 60V204H104V150L192 150L160 115L192 80L104 80V60Z"/>',
+    small: '<path fill-rule="evenodd" d="M128 12A116 116 0 1 1 128 244A116 116 0 1 1 128 12ZM80 56V208H108V150L200 150L166 112L200 74L108 74V56Z"/>',
+    why: [['The idea', 'To muster is to gather a group for duty. The pennant is the rallying point.'], ['Strength', 'Feels established and trustworthy, like a civic program. Holds up on a certificate and a printed flyer.'], ['Watch', 'The most traditional; can read as military or old-fashioned to a student audience.']]
+  },
+  {
+    name: 'Shiftwell', accent: '#4fb3a9', tile: '#0f1f1e', axis: 'Precise and modern: an S that sweeps the clock',
+    headline: 'Shifts filled. Hours counted.', line: 'An S drawn as two quarter-hour sweeps through a clock’s centre, with the centre marked.',
+    // The stroke is cut open around the centre so the dot (the hour logged) reads on its own.
+    mark: '<mask id="sw-cut" maskUnits="userSpaceOnUse"><rect width="256" height="256" fill="#fff"/><circle cx="128" cy="128" r="34" fill="#000"/></mask><path mask="url(#sw-cut)" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" d="M184 64A56 56 0 1 0 128 128A56 56 0 1 1 72 192"/><circle cx="128" cy="128" r="18"/>',
+    small: '<path fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" d="M184 68A54 54 0 1 0 128 128A54 54 0 1 1 72 188"/>',
+    why: [['The idea', 'Time, the thing volunteers give: an S made of the clock’s sweep, the centre dot is the hour logged.'], ['Strength', 'Crisp and distinctive; looks like a modern product and works at favicon size.'], ['Watch', 'The most abstract; the name explains it, the mark alone does not say “volunteering”.']]
+  }
+]
+
+const svg = (b, size, color, simple = size <= 20) =>
+  `<svg viewBox="0 0 256 256" width="${size}" height="${size}" fill="${color}" style="color:${color};display:block" aria-hidden="true">${simple ? b.small : b.mark}</svg>`
+const tile = (b, size) =>
+  `<div class="tile" style="width:${size}px;height:${size}px;border-radius:${size * 0.22}px;background:${b.tile}">${svg(b, Math.round(size * 0.62), b.tile === b.accent ? '#fff' : b.accent)}</div>`
+
+function render(b) {
+  return `
+  <div class="meta"><b>${b.name}</b> ${b.axis}</div>
+  <section class="signin">
+    <div class="hero">
+      <div class="lockup">${svg(b, 24, 'currentColor')} ${b.name}</div>
+      <h1>${b.headline}</h1>
+      <p>${b.line}</p>
+      <div class="big enter">${svg(b, 148, b.tile === '#111111' ? '#1b1816' : b.tile === b.accent ? b.accent : b.tile)}</div>
+    </div>
+    <div class="form">
+      <h2>Sign in</h2>
+      <p class="sub">to Riverside Community Partners. Volunteers and coordinators use the same sign-in.</p>
+      <div class="field"><label>Email</label><div>you@example.com</div></div>
+      <div class="field"><label>Password</label><div>Enter your password</div></div>
+      <div class="btn" style="background:${b.accent}">Sign in</div>
+    </div>
+  </section>
+  <div class="row enter-2">
+    <section class="panel">
+      <h3>Sidebar, dark and light</h3>
+      <div class="sidebars">
+        <div><div class="side dark">${svg(b, 24, '#ededed')}<span><span class="name">${b.name}</span><br><span class="org">Riverside Community Partners</span></span></div>
+          <div class="nav"><span>Dashboard</span><span>Find activities</span><span>My hours</span></div></div>
+        <div><div class="side light">${svg(b, 24, '#171717')}<span><span class="name">${b.name}</span><br><span class="org">Riverside Community Partners</span></span></div></div>
+      </div>
+      <div class="cert">${svg(b, 36, '#1b1816')}<span><small>${b.name} · Certificate of community service</small><b>Maria Lopez, 40 hours</b></span></div>
+    </section>
+    <section class="panel">
+      <h3>App icon at real sizes, and the Windows taskbar</h3>
+      <div class="sizes">
+        ${[128, 64, 32, 16].map((s) => `<figure>${tile(b, s)}<figcaption>${s}px</figcaption></figure>`).join('')}
+      </div>
+      <div class="taskbar"><i></i><i class="on">${tile(b, 24)}</i><i></i><i></i></div>
+      <h3 style="margin-top:18px">One colour and reversed</h3>
+      <div class="mono">
+        <div style="background:#fff">${svg(b, 56, '#000')}</div>
+        <div style="background:#000">${svg(b, 56, '#fff')}</div>
+        <div style="background:${b.accent}">${svg(b, 56, '#fff')}</div>
+      </div>
+    </section>
+  </div>
+  <div class="why">${b.why.map(([h, t]) => `<p><b>${h}</b>${t}</p>`).join('')}</div>`
+}
+const variants = BRANDS.map((b) => () => render(b))
+
+// Picker wiring: verbatim from PICKER.md.
+const stage = document.getElementById('stage');
+const picker = document.querySelector('.proto-picker');
+const highlight = picker.querySelector('.proto-picker-highlight');
+const items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+const replay = picker.querySelector('.proto-picker-replay');
+let current = 0;
+
+function moveHighlight() {
+  const el = items[current];
+  highlight.style.width = el.offsetWidth + 'px';
+  highlight.style.transform = `translateX(${el.offsetLeft}px)`;
+}
+
+function mount(i) {
+  stage.innerHTML = '';
+  requestAnimationFrame(() => { stage.innerHTML = variants[i](); });
+}
+
+function setActive(i) {
+  if (i < 0 || i >= variants.length) return;
+  current = i;
+  items.forEach((el, j) => {
+    el.toggleAttribute('data-active', j === i);
+    if (j === i) el.setAttribute('aria-current', 'true');
+    else el.removeAttribute('aria-current');
+  });
+  moveHighlight();
+  const url = new URL(location);
+  url.searchParams.set('v', i + 1);
+  history.replaceState(null, '', url);
+  mount(i);
+}
+
+items.forEach((el, i) => el.addEventListener('click', () => setActive(i)));
+replay?.addEventListener('click', () => mount(current));
+window.addEventListener('resize', moveHighlight);
+
+document.addEventListener('keydown', (e) => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const num = parseInt(e.key, 10);
+  if (num >= 1 && num <= variants.length) setActive(num - 1);
+  else if (e.key === 'ArrowRight') setActive((current + 1) % variants.length);
+  else if (e.key === 'ArrowLeft') setActive((current - 1 + variants.length) % variants.length);
+  else if (e.key === 'r' || e.key === 'R') mount(current);
+});
+
+const requested = parseInt(new URLSearchParams(location.search).get('v'), 10);
+setActive(requested >= 1 && requested <= variants.length ? requested - 1 : 0);
+requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));
+</script>
+</body>
+</html>

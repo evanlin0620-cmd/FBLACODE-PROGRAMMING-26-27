@@ -9,7 +9,15 @@ import { prettyStamp } from '@shared/time'
 import type { Activity, ActivityType, RosterEntry, Skill } from '@shared/types'
 import { type Ctx, parse, requireAdmin, requireUser } from './context'
 import { audit, notify } from './log'
-import { promoteFromWaitlist } from './signups'
+import { findClash, promoteFromWaitlist } from './signups'
+
+/** Same rule on create and on a time change: a shift can't be put in the past. */
+function requireFuture(ctx: Ctx, startAt: string): void {
+  if (startAt <= ctx.now())
+    throw new AppError('VALIDATION', 'Activities must start in the future.', {
+      startAt: 'Pick a time in the future'
+    })
+}
 
 interface ActivityRow {
   id: number
@@ -123,7 +131,9 @@ export function listActivities(ctx: Ctx, filter: unknown = {}): Activity[] {
     params.push(f.type)
   }
   if (f.skillId) {
-    where.push('EXISTS (SELECT 1 FROM activity_skills x WHERE x.activity_id = a.id AND x.skill_id = ?)')
+    where.push(
+      'EXISTS (SELECT 1 FROM activity_skills x WHERE x.activity_id = a.id AND x.skill_id = ?)'
+    )
     params.push(f.skillId)
   }
   return loadActivities(ctx.db, user.id, where.join(' AND ') || '1 = 1', params)
@@ -143,22 +153,23 @@ export function getActivity(ctx: Ctx, id: unknown): Activity {
 export function checkSkillsExist(db: Db, skillIds: number[]): void {
   for (const id of skillIds) {
     if (!one(db, 'SELECT 1 FROM skills WHERE id = ?', id)) {
-      throw new AppError('VALIDATION', 'One of the selected skills no longer exists.', { skillIds: 'Pick skills from the list' })
+      throw new AppError('VALIDATION', 'One of the selected skills no longer exists.', {
+        skillIds: 'Pick skills from the list'
+      })
     }
   }
 }
 
 function setActivitySkills(db: Db, activityId: number, skillIds: number[]): void {
   run(db, 'DELETE FROM activity_skills WHERE activity_id = ?', activityId)
-  for (const id of new Set(skillIds)) run(db, 'INSERT INTO activity_skills (activity_id, skill_id) VALUES (?, ?)', activityId, id)
+  for (const id of new Set(skillIds))
+    run(db, 'INSERT INTO activity_skills (activity_id, skill_id) VALUES (?, ?)', activityId, id)
 }
 
 export function createActivity(ctx: Ctx, input: unknown): Activity {
   const admin = requireAdmin(ctx)
   const a = parse(activitySchema, input)
-  if (a.startAt <= ctx.now()) {
-    throw new AppError('VALIDATION', 'New activities must start in the future.', { startAt: 'Pick a time in the future' })
-  }
+  requireFuture(ctx, a.startAt)
   checkSkillsExist(ctx.db, a.skillIds)
   const id = tx(ctx.db, () => {
     const newId = run(
@@ -196,6 +207,22 @@ export function updateActivity(ctx: Ctx, id: unknown, input: unknown): Activity 
       capacity: `${before.confirmed} volunteers are already confirmed. Set capacity to at least ${before.confirmed}.`
     })
   }
+  const moved = before.startAt !== a.startAt || before.endAt !== a.endAt
+  if (moved) {
+    requireFuture(ctx, a.startAt)
+    // The no-double-booking rule holds from this side too: nobody signed up may end up in two shifts at once.
+    const clashes = activeSignups(ctx.db, activityId).filter((p) =>
+      findClash(ctx.db, p.user_id, activityId, a.startAt, a.endAt)
+    )
+    if (clashes.length)
+      throw new AppError(
+        'CONFLICT',
+        `That time would double-book ${clashes.length === 1 ? '1 volunteer' : `${clashes.length} volunteers`} who hold another shift then.`,
+        {
+          startAt: 'Pick a time that doesn’t overlap their other shifts'
+        }
+      )
+  }
   checkSkillsExist(ctx.db, a.skillIds)
 
   tx(ctx.db, () => {
@@ -214,8 +241,7 @@ export function updateActivity(ctx: Ctx, id: unknown, input: unknown): Activity 
     )
     setActivitySkills(ctx.db, activityId, a.skillIds)
 
-    const timeChanged = before.startAt !== a.startAt || before.endAt !== a.endAt || before.location !== a.location
-    if (timeChanged) {
+    if (moved || before.location !== a.location) {
       for (const p of activeSignups(ctx.db, activityId)) {
         notify(
           ctx.db,
@@ -235,7 +261,11 @@ export function updateActivity(ctx: Ctx, id: unknown, input: unknown): Activity 
 }
 
 function activeSignups(db: Db, activityId: number): { user_id: number }[] {
-  return all(db, "SELECT user_id FROM signups WHERE activity_id = ? AND status IN ('confirmed', 'waitlisted')", activityId)
+  return all(
+    db,
+    "SELECT user_id FROM signups WHERE activity_id = ? AND status IN ('confirmed', 'waitlisted')",
+    activityId
+  )
 }
 
 /** Cancels an activity but keeps its history (sign-ups, logged hours). Everyone signed up is told. */
@@ -265,7 +295,10 @@ export function deleteActivity(ctx: Ctx, id: unknown): void {
   const admin = requireAdmin(ctx)
   const activity = getActivity(ctx, id)
   if (one(ctx.db, 'SELECT 1 FROM hour_logs WHERE activity_id = ?', activity.id)) {
-    throw new AppError('CONFLICT', 'Volunteers have logged hours for this activity, so it can’t be deleted. Cancel it instead.')
+    throw new AppError(
+      'CONFLICT',
+      'Volunteers have logged hours for this activity, so it can’t be deleted. Cancel it instead.'
+    )
   }
   tx(ctx.db, () => {
     for (const p of activeSignups(ctx.db, activity.id)) {
@@ -287,7 +320,12 @@ export function deleteActivity(ctx: Ctx, id: unknown): void {
 export function roster(ctx: Ctx, id: unknown): RosterEntry[] {
   requireAdmin(ctx)
   const activityId = parse(idSchema, id)
-  const rows = all<{ user_id: number; full_name: string; email: string; status: 'confirmed' | 'waitlisted' }>(
+  const rows = all<{
+    user_id: number
+    full_name: string
+    email: string
+    status: 'confirmed' | 'waitlisted'
+  }>(
     ctx.db,
     `SELECT s.user_id, u.full_name, u.email, s.status FROM signups s JOIN users u ON u.id = s.user_id
      WHERE s.activity_id = ? AND s.status IN ('confirmed', 'waitlisted')

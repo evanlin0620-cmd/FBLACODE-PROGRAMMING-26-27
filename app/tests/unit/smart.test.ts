@@ -118,6 +118,18 @@ describe('demo data and reports', () => {
     expect(dash.recommendations.length).toBeGreaterThan(0)
   })
 
+  it('gives the journey rail stages that agree with the hour totals', () => {
+    const vol = ctxFor(DEMO_VOLUNTEER.email, DEMO_VOLUNTEER.password)
+    const dash = volunteerDashboard(vol)
+    const sum = (status: string): number => dash.logs.filter((l) => l.status === status).reduce((t, l) => t + l.hours, 0)
+    expect(dash.logs.every((l) => l.userId === vol.user.id)).toBe(true) // only their own records
+    expect(sum('approved')).toBe(dash.approvedHours)
+    expect(sum('pending')).toBe(dash.pendingHours)
+    // A shift is never both waiting to be logged and already logged.
+    const logged = new Set(dash.logs.filter((l) => l.status !== 'rejected').map((l) => l.activityId))
+    expect(dash.toLog.every((s) => !logged.has(s.activityId) && s.type.length > 0)).toBe(true)
+  })
+
   it('filters the report and exports CSV that matches the totals', () => {
     const admin = ctxFor(DEMO_ADMIN.email, DEMO_ADMIN.password)
     const all = hoursReport(admin, {})

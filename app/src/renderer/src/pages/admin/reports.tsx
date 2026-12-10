@@ -29,7 +29,7 @@ import { Meter } from '@/components/status'
 import { FormField } from '@/components/form'
 import { CertificateView } from '@/components/certificate-view'
 import { useMutation, useQuery } from '@/lib/hooks'
-import { fmtCount, fmtDate, fmtDay, fmtHours, fmtMonth, today } from '@/lib/format'
+import { chunkCode, fmtCount, fmtDate, fmtDay, fmtHours, fmtMonth, today } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
 
@@ -125,14 +125,14 @@ function VerifyCertificate(): React.JSX.Element {
                 maxLength={9}
                 value={code}
                 onChange={(e) => {
-                  setCode(e.target.value)
+                  setCode(chunkCode(e.target.value))
                   verify.clearField('_')
                 }}
               />
             )}
           </FormField>
         </div>
-        <Button type="submit" variant="outline" className="mt-[22px]" disabled={verify.pending}>
+        <Button type="submit" variant="outline" className="mt-[22px]" pending={verify.pending}>
           <ShieldCheck aria-hidden /> Verify
         </Button>
       </form>

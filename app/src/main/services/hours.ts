@@ -9,7 +9,7 @@
 import { all, one, run, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
 import { logHoursSchema, reviewHoursSchema } from '@shared/schemas'
-import type { ActivityType, HourLog, HourStatus } from '@shared/types'
+import type { ActivityType, HourLog, HourStatus, LoggableShift } from '@shared/types'
 import { hoursBetween } from '@shared/time'
 import { type Ctx, parse, requireAdmin, requireVolunteer } from './context'
 import { audit, notify } from './log'
@@ -108,17 +108,17 @@ export function myHours(ctx: Ctx): HourLog[] {
 }
 
 /** Confirmed shifts that have ended and don't have hours logged yet. Used to fill the Log Hours picker. */
-export function loggableShifts(ctx: Ctx): { activityId: number; title: string; startAt: string; maxHours: number }[] {
+export function loggableShifts(ctx: Ctx): LoggableShift[] {
   const user = requireVolunteer(ctx)
-  return all<{ id: number; title: string; start_at: string; end_at: string }>(
+  return all<{ id: number; title: string; type: ActivityType; start_at: string; end_at: string }>(
     ctx.db,
-    `SELECT a.id, a.title, a.start_at, a.end_at FROM signups s JOIN activities a ON a.id = s.activity_id
+    `SELECT a.id, a.title, a.type, a.start_at, a.end_at FROM signups s JOIN activities a ON a.id = s.activity_id
      WHERE s.user_id = ? AND s.status = 'confirmed' AND a.status = 'open' AND a.end_at <= ?
        AND NOT EXISTS (SELECT 1 FROM hour_logs h WHERE h.activity_id = a.id AND h.user_id = s.user_id AND h.status IN ('pending', 'approved'))
      ORDER BY a.start_at DESC`,
     user.id,
     ctx.now()
-  ).map((r) => ({ activityId: r.id, title: r.title, startAt: r.start_at, maxHours: hoursBetween(r.start_at, r.end_at) }))
+  ).map((r) => ({ activityId: r.id, title: r.title, type: r.type, startAt: r.start_at, maxHours: hoursBetween(r.start_at, r.end_at) }))
 }
 
 export function hoursForReview(ctx: Ctx, status: unknown = 'pending'): HourLog[] {

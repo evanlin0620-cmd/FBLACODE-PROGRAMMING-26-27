@@ -234,7 +234,7 @@ function OrgName(): React.JSX.Element {
               />
             )}
           </FormField>
-          <Button type="submit" className="w-fit" disabled={save.pending || name.trim() === org}>
+          <Button type="submit" className="w-fit" pending={save.pending} disabled={name.trim() === org}>
             Save name
           </Button>
         </FieldGroup>
@@ -291,7 +291,7 @@ export function Settings(): React.JSX.Element {
                   />
                 )}
               </FormField>
-              <Button type="submit" className="w-fit" disabled={create.pending}>
+              <Button type="submit" className="w-fit" pending={create.pending}>
                 Add admin
               </Button>
             </FieldGroup>

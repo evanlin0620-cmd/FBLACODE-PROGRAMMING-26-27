@@ -4,107 +4,108 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Turnout tokens: the "paper sign-up sheet at a community hall" direction.
- * App surfaces stay neutral; brand green is kept for the primary action, the
- * selection mark and one key figure. Amber means waiting; red is only for errors.
+ * Turnout tokens, "Community Hall" (chosen 2026-12-07 from a palette prototype over Graphite, Ballpoint and Evergreen):
+ * the sign-in panel's paper and ink carried through the whole app. Light is the default: a sign-up sheet is paper.
+ * Civic green is the primary action and approved things. Amber means waiting; red is only for errors.
+ * Every text pair is 4.5:1 or better in both themes (checked when the palette was chosen).
  */
 :root {
   --radius: 0.5rem;
-  --background: #fafafa;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #15803d; /* white text 5.0:1 */
+  --background: #f3eee4;
+  --foreground: #1f1b16;
+  --card: #fffcf5;
+  --card-foreground: #1f1b16;
+  --popover: #fffcf5;
+  --popover-foreground: #1f1b16;
+  --primary: #1d6a42;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #171717;
-  --muted: #f4f4f5;
-  --muted-foreground: #737373;
-  --accent: #f0f0f0;
-  --accent-foreground: #171717;
-  --destructive: #dc2626;
-  --warning: #b45309;
-  --warning-bg: #fef3c7;
-  --success-bg: #dcfce7;
-  --success-fg: #14532d;
-  --border: rgb(23 23 23 / 0.08);
-  --input: rgb(23 23 23 / 0.14);
-  --ring: #15803d;
-  --chart-1: #15803d;
+  --secondary: #ebe4d6;
+  --secondary-foreground: #1f1b16;
+  --muted: #ebe4d6;
+  --muted-foreground: #6a6054;
+  --accent: #e9e1d2;
+  --accent-foreground: #1f1b16;
+  --destructive: #b42318;
+  --warning: #94470a;
+  --warning-bg: #f8e5c0;
+  --success-bg: #dbead6;
+  --success-fg: #18452b;
+  --border: rgb(60 45 25 / 0.11);
+  --input: rgb(60 45 25 / 0.2);
+  --ring: #1d6a42;
+  --chart-1: #1d6a42;
   --chart-2: #0284c7;
   --chart-3: #d97706;
   --chart-4: #9333ea;
   --chart-5: #64748b;
-  --sidebar: #f5f5f5;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #15803d;
+  --sidebar: #ece5d8;
+  --sidebar-foreground: #1f1b16;
+  --sidebar-primary: #1d6a42;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ffffff;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: rgb(23 23 23 / 0.08);
-  --sidebar-ring: #15803d;
-  --track: #ededed;
-  --text-2: #525252; /* secondary text, 7:1 on white */
+  --sidebar-accent: #fffcf5;
+  --sidebar-accent-foreground: #1f1b16;
+  --sidebar-border: rgb(60 45 25 / 0.11);
+  --sidebar-ring: #1d6a42;
+  --track: #e3dacb;
+  --text-2: #4d443a;
   --paper: #f7f4ee; /* warm paper, sign-in panel only */
   --paper-ink: #1f1b16;
   --paper-ink-2: #5e554a;
-  --slot-filled: #404040;
-  --slot-open: #e2e2e2;
-  --pending-a: #b9d9c3;
-  --pending-b: #ffffff;
+  --slot-filled: #3a322a;
+  --slot-open: #dcd2c1;
+  --pending-a: #b7d3be;
+  --pending-b: #fffcf5;
 }
 
 /*
- * Graphite: the default theme. Pure neutral greys, depth from surface steps and hairlines, not shadows.
+ * Dark: warm charcoal, the same paper-and-ink world at night. Depth from surface steps and hairlines, not shadows.
  * The canvas and sidebar share the darkest step; panels sit one step up. Green stays the one accent.
  */
 .dark {
-  --background: #111111;
-  --foreground: #ededed;
-  --card: #181818;
-  --card-foreground: #ededed;
-  --popover: #1c1c1c;
-  --popover-foreground: #ededed;
-  --primary: #3fbf74; /* dark text on it 8:1 */
-  --primary-foreground: #08170e;
-  --secondary: #222222;
-  --secondary-foreground: #ededed;
-  --muted: #1e1e1e;
-  --muted-foreground: #8c8c8c; /* 5.6:1 on the canvas */
-  --accent: #232323;
-  --accent-foreground: #ededed;
-  --destructive: #ef6b6b;
-  --warning: #e0a83e;
-  --warning-bg: #2e2412;
-  --success-bg: #12261a;
-  --success-fg: #a9e5bf;
-  --border: rgb(255 255 255 / 0.07);
-  --input: rgb(255 255 255 / 0.12);
-  --ring: #3fbf74;
-  --chart-1: #3fbf74;
+  --background: #161412;
+  --foreground: #efe9df;
+  --card: #1f1c18;
+  --card-foreground: #efe9df;
+  --popover: #25211c;
+  --popover-foreground: #efe9df;
+  --primary: #74cf98;
+  --primary-foreground: #0c1a12;
+  --secondary: #27231e;
+  --secondary-foreground: #efe9df;
+  --muted: #27231e;
+  --muted-foreground: #9c9285;
+  --accent: #2b2620;
+  --accent-foreground: #efe9df;
+  --destructive: #f07a6a;
+  --warning: #e5ad52;
+  --warning-bg: #33270f;
+  --success-bg: #16271c;
+  --success-fg: #b4e2c3;
+  --border: rgb(255 240 220 / 0.08);
+  --input: rgb(255 240 220 / 0.14);
+  --ring: #74cf98;
+  --chart-1: #74cf98;
   --chart-2: #6aa7d8;
   --chart-3: #d9a24a;
   --chart-4: #b48ad6;
   --chart-5: #8c8c8c;
-  --sidebar: #111111;
-  --sidebar-foreground: #ededed;
-  --sidebar-primary: #3fbf74;
-  --sidebar-primary-foreground: #08170e;
-  --sidebar-accent: #1f1f1f;
-  --sidebar-accent-foreground: #ededed;
-  --sidebar-border: rgb(255 255 255 / 0.07);
-  --sidebar-ring: #3fbf74;
-  --track: #262626;
-  --text-2: #b3b3b3;
+  --sidebar: #161412;
+  --sidebar-foreground: #efe9df;
+  --sidebar-primary: #74cf98;
+  --sidebar-primary-foreground: #0c1a12;
+  --sidebar-accent: #26221c;
+  --sidebar-accent-foreground: #efe9df;
+  --sidebar-border: rgb(255 240 220 / 0.08);
+  --sidebar-ring: #74cf98;
+  --track: #2d2823;
+  --text-2: #c6bdb0;
   --paper: #1a1816;
   --paper-ink: #f2ede4;
   --paper-ink-2: #b5ab9c;
-  --slot-filled: #d4d4d4;
-  --slot-open: #333333;
-  --pending-a: #24563a;
-  --pending-b: #181818;
+  --slot-filled: #ded6c9;
+  --slot-open: #3a352e;
+  --pending-a: #2f5a3f;
+  --pending-b: #1f1c18;
 }
 
 @theme inline {
@@ -143,13 +144,6 @@
     from {
       opacity: 0;
       translate: 0 -6px;
-    }
-  }
-  /* The hours ring filling from zero, once per login. */
-  --animate-ring: ring 900ms var(--ease-snappy) 200ms backwards;
-  @keyframes ring {
-    from {
-      stroke-dasharray: 0 100;
     }
   }
   @keyframes page {
@@ -193,6 +187,43 @@
   @keyframes grow {
     from {
       scale: 0 1;
+    }
+  }
+  /* A tally mark drawn with the pen, once per login on the volunteer home. Needs pathLength=1 and stroke-dasharray 1. */
+  --animate-tally: tally 420ms var(--ease-snappy) backwards;
+  @keyframes tally {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  /* The spots in the shift sheet's "Who's going" grid settling in as the sheet arrives. */
+  --animate-tile: tile 320ms var(--ease-snappy) backwards;
+  @keyframes tile {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+      scale: 0.92;
+    }
+  }
+  /* Odometer digits (components/count-up.tsx): the old digit leaves and the new one arrives along --roll. */
+  --animate-roll-in: roll-in 360ms var(--ease-snappy) both;
+  --animate-roll-out: roll-out 360ms var(--ease-snappy) both;
+  @keyframes roll-in {
+    from {
+      translate: 0 var(--roll);
+    }
+  }
+  @keyframes roll-out {
+    to {
+      translate: 0 var(--roll);
+      opacity: 0;
+    }
+  }
+  /* A row that just arrived (a new hour log) holds a faint green wash, then lets it go, so the change is seen. */
+  --animate-flash: flash 1600ms var(--ease-glide) both;
+  @keyframes flash {
+    from {
+      background-color: color-mix(in srgb, var(--primary) 16%, transparent);
     }
   }
   @keyframes settle {
@@ -314,6 +345,12 @@
       animation-delay: 0s !important;
       transition-duration: 0.01ms !important;
     }
+    /* View transitions (lists, card-to-page) animate pseudo-elements that `*` doesn't reach: swap instantly. */
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
   }
   /*
    * List refreshes wrapped in withViewTransition(). Only named elements move: rows slide to their
@@ -329,6 +366,14 @@
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none;
+  }
+  /* A card opening its page (shared element): the band flies over, so the page's own fade would be a second motion. */
+  :root:active-view-transition .animate-page {
+    animation: none;
+  }
+  ::view-transition-group(*.shared) {
+    animation-duration: 340ms;
+    animation-timing-function: var(--ease-snappy);
   }
   ::view-transition-old(*):only-child {
     animation: vt-leave 150ms var(--ease-snappy) both;

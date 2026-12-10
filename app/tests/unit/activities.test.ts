@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { makeWorld } from './helpers'
-import { cancelActivity, createActivity, deleteActivity, listActivities, updateActivity, getActivity } from '../../src/main/services/activities'
+import {
+  cancelActivity,
+  createActivity,
+  deleteActivity,
+  listActivities,
+  updateActivity,
+  getActivity
+} from '../../src/main/services/activities'
 import { signUp } from '../../src/main/services/signups'
 import { logHours } from '../../src/main/services/hours'
 import { myNotifications } from '../../src/main/services/log'
@@ -46,7 +53,12 @@ describe('activity management', () => {
     signUp(w.as(w.volunteer()), id)
     const a = getActivity(w.as(w.admin), id)
     expect(() =>
-      updateActivity(w.as(w.admin), id, { ...valid, startAt: a.startAt, endAt: a.endAt, capacity: 1 })
+      updateActivity(w.as(w.admin), id, {
+        ...valid,
+        startAt: a.startAt,
+        endAt: a.endAt,
+        capacity: 1
+      })
     ).toThrow(/lower than the number of confirmed/)
   })
 
@@ -55,10 +67,28 @@ describe('activity management', () => {
     const id = w.activity()
     const v = w.volunteer()
     signUp(w.as(v), id)
-    updateActivity(w.as(w.admin), id, { ...valid, startAt: '2026-11-10T10:00', endAt: '2026-11-10T13:00' })
+    updateActivity(w.as(w.admin), id, {
+      ...valid,
+      startAt: '2026-11-10T10:00',
+      endAt: '2026-11-10T13:00'
+    })
     expect(myNotifications(w.as(v))[0].type).toBe('activity_changed')
     cancelActivity(w.as(w.admin), id)
     expect(myNotifications(w.as(v))[0].type).toBe('activity_cancelled')
+  })
+
+  it('refuses to move a shift into the past or onto a volunteer’s other shift', () => {
+    const w = makeWorld()
+    const id = w.activity({ startAt: '2026-11-10T09:00', endAt: '2026-11-10T12:00' })
+    const other = w.activity({ startAt: '2026-11-10T13:00', endAt: '2026-11-10T16:00' })
+    const v = w.volunteer()
+    signUp(w.as(v), id)
+    signUp(w.as(v), other)
+    const edit = (startAt: string, endAt: string) => () =>
+      updateActivity(w.as(w.admin), id, { ...valid, startAt, endAt })
+    expect(edit('2026-10-20T09:00', '2026-10-20T12:00')).toThrow(/future/)
+    expect(edit('2026-11-10T11:00', '2026-11-10T14:00')).toThrow(/double-book 1 volunteer/)
+    expect(edit('2026-11-10T08:00', '2026-11-10T12:00')).not.toThrow()
   })
 
   it('refuses to delete an activity once hours are logged', () => {
@@ -76,9 +106,21 @@ describe('search and filters', () => {
   it('filters activities by text, date range, type, and required skill', () => {
     const w = makeWorld()
     const spanish = w.skill('Spanish translator')
-    w.activity({ title: 'Food Pantry Sort', type: 'Food Bank', startAt: '2026-11-10T09:00', endAt: '2026-11-10T12:00' })
-    const clinic = w.activity({ title: 'Health Screening', type: 'Health', startAt: '2026-11-20T09:00', endAt: '2026-11-20T12:00' })
-    w.db.prepare('INSERT INTO activity_skills (activity_id, skill_id) VALUES (?, ?)').run(clinic, spanish)
+    w.activity({
+      title: 'Food Pantry Sort',
+      type: 'Food Bank',
+      startAt: '2026-11-10T09:00',
+      endAt: '2026-11-10T12:00'
+    })
+    const clinic = w.activity({
+      title: 'Health Screening',
+      type: 'Health',
+      startAt: '2026-11-20T09:00',
+      endAt: '2026-11-20T12:00'
+    })
+    w.db
+      .prepare('INSERT INTO activity_skills (activity_id, skill_id) VALUES (?, ?)')
+      .run(clinic, spanish)
     w.activity({ title: 'Past Cleanup', startAt: '2026-10-01T09:00', endAt: '2026-10-01T12:00' })
     const v = w.as(w.volunteer())
 
@@ -108,16 +150,34 @@ describe('search and filters', () => {
     })
     const admin = w.as(w.admin)
     expect(searchVolunteers(admin, { q: 'jordan' }).map((v) => v.fullName)).toEqual(['Jordan Kim'])
-    expect(searchVolunteers(admin, { q: 'spanish' }).map((v) => v.fullName)).toEqual(['Maria Lopez'])
-    expect(searchVolunteers(admin, { skillId: spanish }).map((v) => v.fullName)).toEqual(['Maria Lopez'])
+    expect(searchVolunteers(admin, { q: 'spanish' }).map((v) => v.fullName)).toEqual([
+      'Maria Lopez'
+    ])
+    expect(searchVolunteers(admin, { skillId: spanish }).map((v) => v.fullName)).toEqual([
+      'Maria Lopez'
+    ])
   })
 
   it('rejects overlapping availability blocks and bad phone numbers in a profile', () => {
     const w = makeWorld()
     const v = w.as(w.volunteer())
-    const base = { fullName: 'A Person', phone: '', bio: '', interests: [], skillIds: [], availability: [], hourGoal: 20 }
+    const base = {
+      fullName: 'A Person',
+      phone: '',
+      bio: '',
+      interests: [],
+      skillIds: [],
+      availability: [],
+      hourGoal: 20
+    }
     expect(() =>
-      updateMyProfile(v, { ...base, availability: [{ weekday: 6, start: '09:00', end: '12:00' }, { weekday: 6, start: '11:00', end: '14:00' }] })
+      updateMyProfile(v, {
+        ...base,
+        availability: [
+          { weekday: 6, start: '09:00', end: '12:00' },
+          { weekday: 6, start: '11:00', end: '14:00' }
+        ]
+      })
     ).toThrow(/fix the highlighted/)
     expect(() => updateMyProfile(v, { ...base, phone: 'call me' })).toThrow(/fix the highlighted/)
     expect(updateMyProfile(v, { ...base, phone: '(555) 123-4567' }).phone).toBe('(555) 123-4567')
