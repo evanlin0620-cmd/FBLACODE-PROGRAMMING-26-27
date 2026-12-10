@@ -109,7 +109,7 @@
 }
 
 @theme inline {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Allo', ui-sans-serif, system-ui, sans-serif;
   /* Strong ease-out for UI motion; the CSS keyword ease-out starts too softly. */
   --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
   /* Strong ease-in-out for things already on screen moving to a new spot (rows closing a gap). */
@@ -294,6 +294,8 @@
   }
   html {
     color-scheme: light;
+    /* One step up from 16px (rem-based sizes and spacing scale with it): Allo reads easier for volunteers at 17px. */
+    font-size: 106.25%;
   }
   html.dark {
     color-scheme: dark;

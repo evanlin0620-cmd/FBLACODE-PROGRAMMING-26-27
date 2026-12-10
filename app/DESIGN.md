@@ -27,14 +27,14 @@ colors:
   paper-ink-2: "#5e554a"
 typography:
   display:
-    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "56px"
     fontWeight: 500
     lineHeight: 1
     letterSpacing: "-0.03em"
     fontFeature: "'ss01', 'tnum'"
   headline:
-    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 500
     lineHeight: 1.4
@@ -46,26 +46,26 @@ typography:
     lineHeight: 1.04
     letterSpacing: "-0.02em"
   stat:
-    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "32px"
     fontWeight: 500
     lineHeight: 1
     letterSpacing: "-0.02em"
     fontFeature: "'ss01', 'tnum'"
   title:
-    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 500
     lineHeight: 1.5
     fontFeature: "'ss01'"
   body:
-    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.43
     fontFeature: "'ss01'"
   label:
-    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.33
@@ -142,7 +142,7 @@ The screens are calm and fairly dense, built for a 1280x800 laptop window, with 
 **Key Characteristics:**
 - Panels one surface step above the canvas, with hairline borders (7-8% ink) and 16px corners, flat at rest.
 - Green for the main button, approved hours and the Impact chart line. Activity types carry their own tint, only on card bands and type marks.
-- Headlines on the sign-in screen and the certificate in a system serif (Sitka, falling back to Georgia). No font packages beyond Geist.
+- Headlines on the sign-in screen and the certificate in a system serif (Sitka, falling back to Georgia). No font packages beyond Allo.
 - Medium (500) weight for titles and big numbers; no semibold headlines.
 - Every status has a word, not just a color.
 
@@ -180,7 +180,7 @@ Dark mode swaps each token in the `.dark` block of `src/renderer/src/assets/main
 
 ## Typography
 
-**Body and UI:** Geist Variable, stylistic set 1. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in and sign-up headlines, the clipboard title, the certificate title, and the volunteer's name and initials on My profile. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono for slot-mark counts ("18 of 20 spots left") and codes.
+**Body and UI:** Allo (a rounded sans built on Inter, OFL, bundled from @fontsource/allo, weights 400 to 700), stylistic set 1. The root size is 17px (106.25%), one step above the browser default, so every rem size and spacing in this file renders about 6% larger; check the 960x640 window after layout changes. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in and sign-up headlines, the clipboard title, the certificate title, and the volunteer's name and initials on My profile. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono for slot-mark counts ("18 of 20 spots left") and codes.
 
 ### Hierarchy
 - **Display** (500, 44px, -0.02em): the all-time approved hours on Impact, and the hours on a review card.
@@ -250,7 +250,7 @@ Cards, panels, empty states, deck cards: 16px. The shift sheet: 24px top corners
 - **Demo account buttons** on sign-in are outline toggles with `aria-pressed`; the picked one gets an ink ring and a check.
 
 ### Brand mark
-`components/brand-mark.tsx` (`BrandMark`), masters in `build/brand/` (`node build/brand/make.mjs`, then `npx electron build/brand/render.cjs` for the PNG/ICO/ICNS icons). **"Counted in"** (2026-12-10, replacing the cut-channel tally of 2026-11-25): four tally bars in the current text colour, and the fifth stroke drawn across them in primary green inside its own paper channel. Four counted; the fifth is you, completing the count, the same green stroke the Welcome clipboard draws. Geometry on 256: bars 28 wide with 18 gaps, centred, 3-unit corners; the stroke 24 wide with round caps from (30,181) to (226,75), in a 40-wide channel. The four bars stay at every size. In the dark theme the bars thin to 26 (light on dark reads heavier). One-colour use (stamps, single-ink print): the stroke takes the bar colour and the channel stays. The wordmark is "Turnout" in Geist 500 beside the mark (24 px mark: sidebar at 15px, sign-in at 17px). The app icon is the mark at 82% on a #fbf8f1 paper tile with 56/256 corners.
+`components/brand-mark.tsx` (`BrandMark`), masters in `build/brand/` (`node build/brand/make.mjs`, then `npx electron build/brand/render.cjs` for the PNG/ICO/ICNS icons). **"Counted in"** (2026-12-10, replacing the cut-channel tally of 2026-11-25): four tally bars in the current text colour, and the fifth stroke drawn across them in primary green inside its own paper channel. Four counted; the fifth is you, completing the count, the same green stroke the Welcome clipboard draws. Geometry on 256: bars 28 wide with 18 gaps, centred, 3-unit corners; the stroke 24 wide with round caps from (30,181) to (226,75), in a 40-wide channel. The four bars stay at every size. In the dark theme the bars thin to 26 (light on dark reads heavier). One-colour use (stamps, single-ink print): the stroke takes the bar colour and the channel stays. The wordmark is "Turnout" in Allo 500 beside the mark (24 px mark: sidebar at 15px, sign-in at 17px). The app icon is the mark at 82% on a #fbf8f1 paper tile with 56/256 corners.
 
 ### Slot marks (signature)
 `components/slots.tsx`. `Slots` draws one 6x12px mark per spot (filled = slot-filled, open = slot-open), up to 20 marks; bigger shifts scale and never look full or empty unless they are. `SpotsRow` adds the mono words. `CapacityBar` (status.tsx) wraps them with the words above, amber when full.
@@ -260,7 +260,7 @@ Cards, panels, empty states, deck cards: 16px. The shift sheet: 24px top corners
 
 ### Volunteer home
 The next shift leads with its title in serif, time, location, signup status and a single details button. Additional signups live in My shifts. The sidebar omits its upcoming list on this screen. Recommended shifts follow immediately. When there is one match, its card shares the row with service hours.
-- **Shift sheet** (`ShiftSheet`): rises from the bottom, 560px wide, a solid card with one soft neutral shadow (it floats over the page) and a grab handle; the title in Geist 500 beside the `TypeMark`. When and Where in a hairline list, then **Who's going**: one 44px tile per spot, "You" in primary, taken spots in slot-filled with a person mark, open spots dashed "Open"; over 40 spots it falls back to `SpotsRow`. Volunteers never see other volunteers' names. Add to calendar and Full details. Drag down, Escape or the scrim closes it; the app behind is inert while it's up and focus returns to the card.
+- **Shift sheet** (`ShiftSheet`): rises from the bottom, 560px wide, a solid card with one soft neutral shadow (it floats over the page) and a grab handle; the title in Allo 500 beside the `TypeMark`. When and Where in a hairline list, then **Who's going**: one 44px tile per spot, "You" in primary, taken spots in slot-filled with a person mark, open spots dashed "Open"; over 40 spots it falls back to `SpotsRow`. Volunteers never see other volunteers' names. Add to calendar and Full details. Drag down, Escape or the scrim closes it; the app behind is inert while it's up and focus returns to the card.
 - **Service hours** (`HoursTally`): the approved figure at Display size counting up, then approved hours as tally marks in fives, four strokes and the fifth across, the Turnout mark's gesture: approved in primary, waiting in pale green (`--pending-a`), the rest track. Whole marks only. The legend lists only what the headline doesn't: hours waiting and hours to go. Goals over 50 hours scale so a mark is several hours, and the legend says so. Green on the home is kept for approved things (the tally, approved checks, approved weeks) and the primary button; "Best match for you" is foreground, not green. At the goal, a button offers the certificate.
 - **Your season** (`SeasonGrid`): under the tally, 26 weeks (21 back, this week ringed, 4 ahead) as small squares: approved weeks primary, weeks waiting on hours pale green, weeks signed up for outlined in a neutral hairline, the rest track; month names under the first week of each month (the first column only when its month runs on, so names never collide). Only real shift dates.
 

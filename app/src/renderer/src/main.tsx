@@ -1,4 +1,7 @@
-import '@fontsource-variable/geist'
+import '@fontsource/allo/400.css'
+import '@fontsource/allo/500.css'
+import '@fontsource/allo/600.css'
+import '@fontsource/allo/700.css'
 import './assets/main.css'
 
 import { StrictMode } from 'react'

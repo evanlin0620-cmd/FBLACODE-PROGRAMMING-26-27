@@ -1,5 +1,9 @@
 # Turnout handoff (updated 2026-12-10)
 
+## Type: Allo at 17px (2026-12-10, shipped)
+
+The user tried five type systems in a throwaway prototype (Geist vs Allo, same and larger sizes, Allo replacing the serif) and picked C: Allo (@fontsource/allo, 400 to 700) for body and UI, with the root at 106.25% so every rem size and spacing is one step larger. The Sitka serif headlines stay. At 960x640 the recommendation card's score line wraps to two lines; acceptable. Also from a UI-principles pass: Log hours pre-fills the only finished shift and its length, and a new shift in the sidebar's Coming up arrives with the green flash (change blindness).
+
 ## Logo "Counted in" (2026-12-10, shipped)
 
 The tally is now four ink bars with the fifth stroke drawn in green (`--primary`) through a paper channel. Haiku, GPT-6 Astra and GPT-6 Sol critiques led here; the prototype is [counted-in.html](prototypes/turnout-refresh/rounds/counted-in.html). Geometry and rules are in DESIGN.md under Brand mark.

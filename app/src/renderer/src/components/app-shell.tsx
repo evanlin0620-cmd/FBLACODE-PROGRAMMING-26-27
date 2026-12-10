@@ -92,13 +92,21 @@ interface SidebarData {
   pending: number
   /** The volunteer's own next shifts, or for a coordinator the next open shifts. */
   soon: Activity[]
+  /** Ids in `soon` that weren't there on the previous load (none on the first load). */
+  fresh: ReadonlySet<number>
 }
 
 /** Counts and the "coming up" list, refreshed whenever the page changes or a screen asks (refreshNavCounts). */
 function useSidebarData(role: 'volunteer' | 'admin'): SidebarData {
   const location = useLocation()
-  const [data, setData] = useState<SidebarData>({ unread: 0, pending: 0, soon: [] })
+  const [data, setData] = useState<SidebarData>({
+    unread: 0,
+    pending: 0,
+    soon: [],
+    fresh: new Set()
+  })
   const [tick, setTick] = useState(0)
+  const seen = useRef<Set<number> | null>(null)
   useEffect(() => {
     const bump = (): void => setTick((t) => t + 1)
     window.addEventListener('servehub:counts', bump)
@@ -106,9 +114,12 @@ function useSidebarData(role: 'volunteer' | 'admin'): SidebarData {
   }, [])
   useEffect(() => {
     let alive = true
-    const load: Promise<SidebarData> =
+    const load: Promise<Omit<SidebarData, 'fresh'>> =
       role === 'admin'
-        ? Promise.all([api('hours.forReview', 'pending'), api('activities.list', { from: today() })]).then(([h, a]) => ({
+        ? Promise.all([
+            api('hours.forReview', 'pending'),
+            api('activities.list', { from: today() })
+          ]).then(([h, a]) => ({
             unread: 0,
             pending: h.length,
             soon: a.filter((x) => x.status === 'open').slice(0, 4)
@@ -118,7 +129,19 @@ function useSidebarData(role: 'volunteer' | 'admin'): SidebarData {
             pending: 0,
             soon: mine.slice(0, 4)
           }))
-    load.then((d) => alive && setData(d)).catch(() => undefined)
+    load
+      .then((d) => {
+        if (!alive) return
+        // Change blindness: a shift that joins this list after a sign-up would appear unnoticed in the corner,
+        // so it arrives with the green wash new rows use.
+        const before = seen.current
+        seen.current = new Set(d.soon.map((a) => a.id))
+        setData({
+          ...d,
+          fresh: new Set(before ? d.soon.filter((a) => !before.has(a.id)).map((a) => a.id) : [])
+        })
+      })
+      .catch(() => undefined)
     return () => {
       alive = false
     }
@@ -132,7 +155,13 @@ const count = (n: number): string => (n > 99 ? '99+' : String(n))
 const row =
   'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors duration-150 hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)]'
 
-function Section({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
+function Section({
+  label,
+  children
+}: {
+  label: string
+  children: React.ReactNode
+}): React.JSX.Element {
   return (
     <div className="mt-6 first:mt-0">
       <p className="mb-2 px-2.5 text-xs text-muted-foreground">{label}</p>
@@ -160,7 +189,13 @@ export function AppShell(): React.JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable="true"]') || e.ctrlKey || e.metaKey || e.altKey) return
+      if (
+        t.closest('input, textarea, select, [contenteditable="true"]') ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+      )
+        return
       if (e.key === '/') {
         const search = document.querySelector<HTMLInputElement>('[data-page-search]')
         if (search) {
@@ -176,8 +211,10 @@ export function AppShell(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [navigate])
 
-  const badgeFor = (to: string): number => (to === '/admin/approvals' ? side.pending : to === '/notifications' ? side.unread : 0)
-  const detailPath = (a: Activity): string => (user.role === 'admin' ? `/admin/activities/${a.id}` : `/activities/${a.id}`)
+  const badgeFor = (to: string): number =>
+    to === '/admin/approvals' ? side.pending : to === '/notifications' ? side.unread : 0
+  const detailPath = (a: Activity): string =>
+    user.role === 'admin' ? `/admin/activities/${a.id}` : `/activities/${a.id}`
 
   return (
     <div className="flex h-svh" data-app-frame>
@@ -186,7 +223,10 @@ export function AppShell(): React.JSX.Element {
           <BrandMark size={24} />
           <span className="min-w-0">
             <span className="block text-[15px] leading-tight font-medium">Turnout</span>
-            <span className="block truncate text-xs leading-tight text-muted-foreground" title={org}>
+            <span
+              className="block truncate text-xs leading-tight text-muted-foreground"
+              title={org}
+            >
               {org}
             </span>
           </span>
@@ -204,7 +244,11 @@ export function AppShell(): React.JSX.Element {
                         to={item.to}
                         end={item.end}
                         className={row}
-                        aria-label={item.to === '/notifications' && badge ? `Notifications, ${count(badge)} unread` : undefined}
+                        aria-label={
+                          item.to === '/notifications' && badge
+                            ? `Notifications, ${count(badge)} unread`
+                            : undefined
+                        }
                       >
                         <item.icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -213,7 +257,9 @@ export function AppShell(): React.JSX.Element {
                             {/* Rolls to the new count, so an approval or a read message is seen happening. */}
                             <Odometer value={badge} text={count(badge)} />
                             <span className="sr-only">{count(badge)}</span>
-                            {item.to === '/admin/approvals' && <span className="sr-only"> entries waiting</span>}
+                            {item.to === '/admin/approvals' && (
+                              <span className="sr-only"> entries waiting</span>
+                            )}
                           </span>
                         )}
                       </NavLink>
@@ -229,11 +275,21 @@ export function AppShell(): React.JSX.Element {
               <ul className="space-y-0.5">
                 {side.soon.map((a) => (
                   <li key={a.id}>
-                    <Link to={detailPath(a)} className={cn(row, 'gap-3')} title={`${a.title}, ${a.type}`}>
+                    <Link
+                      to={detailPath(a)}
+                      className={cn(row, 'gap-3', side.fresh.has(a.id) && 'animate-flash')}
+                      title={`${a.title}, ${a.type}`}
+                    >
                       {/* The signature: every shift carries its activity-type dot. */}
-                      <span className="size-2 shrink-0 rounded-full" style={{ background: TYPE_STYLE[a.type].tint }} aria-hidden />
+                      <span
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ background: TYPE_STYLE[a.type].tint }}
+                        aria-hidden
+                      />
                       <span className="min-w-0 flex-1 truncate">{a.title}</span>
-                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">{fmtDay(a.startAt).replace(/^\w+, /, '')}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                        {fmtDay(a.startAt).replace(/^\w+, /, '')}
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -246,29 +302,48 @@ export function AppShell(): React.JSX.Element {
           <NavLink to="/help" className={row}>
             <CircleHelp className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
             <span className="flex-1">Help &amp; questions</span>
-            <kbd className="rounded border bg-background px-1 font-mono text-[11px] leading-4 text-muted-foreground">?</kbd>
+            <kbd className="rounded border bg-background px-1 font-mono text-[11px] leading-4 text-muted-foreground">
+              ?
+            </kbd>
           </NavLink>
           <DropdownMenu>
             <DropdownMenuTrigger
               className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-foreground/[0.04] data-[state=open]:bg-foreground/[0.04]"
               aria-label={`Account menu for ${user.fullName}`}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-medium" aria-hidden>
+              <span
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-medium"
+                aria-hidden
+              >
                 {initials(user.fullName)}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm leading-tight">{user.fullName}</span>
-                <span className="block text-xs leading-tight text-muted-foreground">{user.role === 'admin' ? 'Coordinator' : 'Volunteer'}</span>
+                <span className="block text-xs leading-tight text-muted-foreground">
+                  {user.role === 'admin' ? 'Coordinator' : 'Volunteer'}
+                </span>
               </span>
-              <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+              <ChevronsUpDown
+                className="size-4 shrink-0 text-muted-foreground"
+                strokeWidth={1.5}
+                aria-hidden
+              />
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
+            <DropdownMenuContent
+              side="top"
+              align="start"
+              className="w-[var(--radix-dropdown-menu-trigger-width)]"
+            >
               <DropdownMenuLabel className="font-normal">
                 <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               {MENU[user.role].map((item) => (
-                <DropdownMenuItem key={item.to} onSelect={() => navigate(item.to)} className={cn(pathname.startsWith(item.to) && 'font-medium')}>
+                <DropdownMenuItem
+                  key={item.to}
+                  onSelect={() => navigate(item.to)}
+                  className={cn(pathname.startsWith(item.to) && 'font-medium')}
+                >
                   <item.icon aria-hidden /> {item.label}
                 </DropdownMenuItem>
               ))}
@@ -278,7 +353,10 @@ export function AppShell(): React.JSX.Element {
                   {theme === 'dark' ? <Moon aria-hidden /> : <Sun aria-hidden />} Theme
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup value={themePref} onValueChange={(v) => setThemePref(v as ThemePref)}>
+                  <DropdownMenuRadioGroup
+                    value={themePref}
+                    onValueChange={(v) => setThemePref(v as ThemePref)}
+                  >
                     <DropdownMenuRadioItem value="dark">
                       <Moon aria-hidden /> Dark
                     </DropdownMenuRadioItem>

@@ -34,10 +34,13 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
   const log = useMutation('hours.log', { success: 'Hours sent for approval.' })
   // "Log 3 h" on the home's journey rail links here with ?shift=<id>, so that shift is already picked.
   const [params] = useSearchParams()
-  const [activityId, setActivityId] = useState(params.get('shift') ?? '')
-  const [hours, setHours] = useState('')
+  const [chosen, setActivityId] = useState(params.get('shift') ?? '')
+  const [typed, setHours] = useState<string | null>(null) // null until they type: follow the shift's length
   const [note, setNote] = useState('')
+  // Fill in what the app already knows: the only finished shift, and that shift's full length (still editable).
+  const activityId = chosen || (shifts.data?.length === 1 ? String(shifts.data[0].activityId) : '')
   const picked = shifts.data?.find((s) => String(s.activityId) === activityId)
+  const hours = typed ?? (picked ? String(picked.maxHours) : '')
   const input = { activityId: Number(activityId) || 0, hours: numberValue(hours), note }
   // The shift's length is a meaning rule the backend checks too; checking it here says so while they type.
   const check = useLiveCheck(logHoursSchema, input, log.fieldErrors, {
@@ -54,7 +57,7 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
     if (r) {
       check.reset()
       setActivityId('')
-      setHours('')
+      setHours(null)
       setNote('')
       shifts.reload()
       onLogged(r.id)
@@ -79,6 +82,7 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
               value={activityId}
               onValueChange={(v) => {
                 setActivityId(v)
+                setHours(null)
                 log.clearField('activityId')
               }}
             >
