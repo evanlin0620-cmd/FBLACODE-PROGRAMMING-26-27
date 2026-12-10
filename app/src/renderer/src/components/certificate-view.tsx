@@ -1,68 +1,93 @@
 /**
  * The printable Community Service Certificate. Used by volunteers for themselves
  * and by admins (issue for a volunteer, or verify a code someone shows them).
+ * Like the sign-in clipboard it is an object, not a surface: paper and ink in both themes, so it prints as it looks.
  */
-import { Heart } from 'lucide-react'
 import type { Certificate } from '@shared/types'
+import { BrandMark } from '@/components/brand-mark'
 import { fmtDate, fmtHours } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function CertificateView({ cert, className }: { cert: Certificate; className?: string }): React.JSX.Element {
   return (
     <article
-      className={cn('mx-auto max-w-[760px] rounded-xl border-2 border-primary/70 bg-white p-10 text-zinc-950 print:border-primary', className)}
+      className={cn(
+        'mx-auto max-w-[760px] rounded-xl bg-[#fbf8f1] p-2.5 text-[#1f1b16] shadow-[0_1px_2px_rgb(0_0_0/0.08),0_18px_40px_-20px_rgb(0_0_0/0.35)] print:shadow-none',
+        className
+      )}
       aria-label="Community service certificate"
     >
-      <div className="flex items-center gap-2.5">
-        <span className="grid size-9 place-items-center rounded-lg bg-[#15803d] text-white">
-          <Heart className="size-[18px]" strokeWidth={2.4} aria-hidden />
-        </span>
-        <div className="leading-tight">
-          <p className="font-semibold">{cert.organization}</p>
-          <p className="text-xs text-zinc-600">via Turnout</p>
-        </div>
-      </div>
-      <h2 className="mt-8 font-serif text-4xl">Community Service Certificate</h2>
-      <p className="mt-4 text-zinc-600">This certifies that</p>
-      <p className="mt-1 text-2xl font-semibold">{cert.volunteerName}</p>
-      <p className="mt-3 text-zinc-700">
-        completed <strong className="tabular text-zinc-950">{fmtHours(cert.totalHours)} hours</strong> of approved volunteer service with {cert.organization}.
-      </p>
+      {/* A double rule, as on a printed certificate. */}
+      <div className="rounded-lg border border-[#1f1b16]/12 p-1">
+        <div className="relative rounded-md border border-[#1f1b16]/25">
+          <div className="px-12 pt-8">
+            <div className="flex items-start justify-between gap-6 text-sm">
+              <div className="flex items-center gap-2.5">
+                <BrandMark size={24} className="text-[#1f1b16]" stroke="#1d6a42" reversed={false} />
+                <div className="leading-tight">
+                  <p className="font-medium">{cert.organization}</p>
+                  <p className="text-xs text-[#5e554a]">via Turnout</p>
+                </div>
+              </div>
+              <div className="text-right leading-tight">
+                <p className="text-xs text-[#5e554a]">Issued</p>
+                <p className="font-medium tabular-nums">{fmtDate(cert.issuedAt)}</p>
+              </div>
+            </div>
 
-      <table className="mt-8 w-full text-sm">
-        <thead>
-          <tr className="border-b border-zinc-300 text-left text-zinc-600">
-            <th className="py-2 font-medium">Activity</th>
-            <th className="py-2 font-medium">Date</th>
-            <th className="py-2 text-right font-medium">Hours</th>
-          </tr>
-        </thead>
-        <tbody>
-          {cert.activities.map((a, i) => (
-            <tr key={i} className="border-b border-zinc-200">
-              <td className="py-2">{a.title}</td>
-              <td className="py-2 text-zinc-600">{fmtDate(a.date)}</td>
-              <td className="py-2 text-right">{fmtHours(a.hours)}</td>
-            </tr>
-          ))}
-          <tr>
-            <td className="pt-3 font-semibold" colSpan={2}>
-              Total
-            </td>
-            <td className="pt-3 text-right font-semibold">{fmtHours(cert.totalHours)}</td>
-          </tr>
-        </tbody>
-      </table>
+            <div className="mt-10 text-center">
+              <h2 className="font-serif text-2xl text-[#5e554a]">Community Service Certificate</h2>
+              <p className="mt-6 text-sm text-[#5e554a]">This certifies that</p>
+              <p className="mt-1 font-serif text-[44px] leading-[1.1] tracking-[-0.01em] text-balance">{cert.volunteerName}</p>
+              <div className="mx-auto mt-4 h-px w-24 bg-[#1f1b16]/25" aria-hidden />
+              <p className="mx-auto mt-4 max-w-[460px] text-[15px] text-[#3d362e] text-pretty">
+                completed <strong className="font-semibold text-[#1f1b16] tabular-nums">{fmtHours(cert.totalHours)} hours</strong> of approved volunteer
+                service with {cert.organization}.
+              </p>
+            </div>
 
-      <div className="mt-10 flex items-end justify-between gap-6 text-sm">
-        <div>
-          <p className="text-zinc-600">Issued</p>
-          <p className="font-medium">{fmtDate(cert.issuedAt)}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-zinc-600">Verification code</p>
-          <p className="font-mono text-lg font-semibold tracking-wider">{cert.code}</p>
-          <p className="text-xs text-zinc-600">Ask {cert.organization} to confirm this code.</p>
+            <table className="mt-8 w-full text-sm">
+              <thead>
+                <tr className="border-b border-[#1f1b16]/20 text-left text-[#5e554a]">
+                  <th className="py-2 font-medium">Activity</th>
+                  <th className="py-2 font-medium">Date</th>
+                  <th className="py-2 text-right font-medium">Hours</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cert.activities.map((a, i) => (
+                  <tr key={i} className="border-b border-[#1f1b16]/10">
+                    <td className="py-2">{a.title}</td>
+                    <td className="py-2 text-[#5e554a] tabular-nums">{fmtDate(a.date)}</td>
+                    <td className="py-2 text-right tabular-nums">{fmtHours(a.hours)}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="pt-3 font-semibold" colSpan={2}>
+                    Total
+                  </td>
+                  <td className="pt-3 text-right font-semibold tabular-nums">{fmtHours(cert.totalHours)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* The verification stub: a perforated strip anyone can read the code from. */}
+          <div className="relative mt-8 flex items-center justify-between gap-6 border-t border-dashed border-[#1f1b16]/30 px-12 py-5 text-sm">
+            {/* Notches centred on the paper's edge (16px outside this frame), punched in the page colour. */}
+            <span className="absolute -top-2 -left-6 size-4 rounded-full bg-background print:bg-white" aria-hidden />
+            <span className="absolute -top-2 -right-6 size-4 rounded-full bg-background print:bg-white" aria-hidden />
+            <div>
+              <p className="text-xs text-[#5e554a]">Verification code</p>
+              <p className="font-mono text-xl font-semibold tracking-[0.12em]">{cert.code}</p>
+              <p className="text-xs text-[#5e554a]">Ask {cert.organization} to confirm this code.</p>
+            </div>
+            {/* The seal: the approved total inside the Turnout mark's green. */}
+            <div className="grid size-[84px] shrink-0 place-content-center rounded-full border-2 border-[#1d6a42] text-center text-[#1d6a42] outline outline-1 outline-offset-[3px] outline-[#1d6a42]/40">
+              <span className="text-[26px] leading-none font-medium tabular-nums">{fmtHours(cert.totalHours)}</span>
+              <span className="mt-0.5 text-[11px]">hours served</span>
+            </div>
+          </div>
         </div>
       </div>
     </article>

@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Counted in</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;font-size:12px}.g{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}.c{border-radius:10px;padding:14px;display:grid;justify-items:center;align-content:center;gap:10px;text-align:center}
+.p{background:#f3eee4;color:#1f1b16}.d{background:#161412;color:#efe9df}.lock{display:flex;align-items:center;gap:8px;font:500 15px/1 system-ui;letter-spacing:-.01em}.row{display:flex;align-items:flex-end;gap:14px}svg{display:block}.cap{opacity:.7}</style>
+<div class="g" id="g"></div>
+<script>
+// "Counted in": four ink bars and a green fifth stroke riding in its own channel. Merged from three reviews:
+// Astra (concept, keep four bars at all sizes, paper icon at 0.82), Sol (equal gaps and channel, 3-unit corners, thinner reversed bars).
+const BARS = [45, 91, 137, 183], W = 28, TOP = 44, H = 168 // 18 gaps, 45 margins: centred
+const A = [30, 181], B = [226, 75]                          // the stroke, through (128,128), about 28 degrees
+let n = 0
+function mark(s, { stroke = '#1d6a42', bar = 'currentColor', w = W } = {}) {
+  const id = 'm' + n++, dw = (W - w) / 2
+  return `<svg width="${s}" height="${s}" viewBox="0 0 256 256"><defs><mask id="${id}" maskUnits="userSpaceOnUse"><rect width="256" height="256" fill="#fff"/>` +
+    `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#000" stroke-width="40" stroke-linecap="round"/></mask></defs>` +
+    `<g mask="url(#${id})" fill="${bar}">${BARS.map((x) => `<rect x="${x + dw}" y="${TOP}" width="${w}" height="${H}" rx="3"/>`).join('')}</g>` +
+    `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${stroke}" stroke-width="24" stroke-linecap="round"/></svg>`
+}
+const icon = (s) => `<div style="background:#fbf8f1;border-radius:22%;width:${s}px;height:${s}px;display:grid;place-items:center;box-shadow:0 0 0 1px rgb(31 27 22/.1)">${mark(s * 0.82, { bar: '#1f1b16' })}</div>`
+g.innerHTML = `<div class="c p" style="grid-row:span 2">${mark(200)}<div class="lock">${mark(24)}Turnout</div><div class="row">${[32, 20, 16].map((s) => mark(s)).join('')}</div><div class="cap">Four counted, the fifth is you</div></div>
+<div class="c d">${mark(110, { stroke: '#74cf98', w: 26 })}<div class="cap">Dark: bars 26 (rule 6)</div></div>
+<div class="c p">${mark(110, { stroke: 'currentColor' })}<div class="cap">One colour: the channel stays</div></div>
+<div class="c p">${icon(96)}${icon(32)}<div class="cap">App icon, paper tile</div></div>
+<div class="c d"><div class="lock">${mark(24, { stroke: '#74cf98', w: 26 })}Turnout</div><div class="cap">Sidebar, dark</div></div>`
+</script></html>
