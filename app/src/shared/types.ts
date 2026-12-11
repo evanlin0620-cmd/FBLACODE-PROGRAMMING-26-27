@@ -9,6 +9,9 @@ export type Role = 'volunteer' | 'admin'
 /** The made-up nonprofit behind the example data. Shown only while the example is loaded. */
 export const EXAMPLE_ORGANIZATION = 'Riverside Community Partners'
 
+/** The email outbox and audit log return only this many of the newest rows; the screens say so when it's reached. */
+export const RECENT_LIMIT = 500
+
 /** Shown only if no name was ever saved (first-run setup always saves one). */
 export const DEFAULT_ORGANIZATION = 'Your organization'
 
@@ -32,7 +35,15 @@ export const ACTIVITY_TYPES = [
 ] as const
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]
 
-export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
+export const WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday'
+] as const
 
 export type SignupStatus = 'confirmed' | 'waitlisted' | 'cancelled'
 export type HourStatus = 'pending' | 'approved' | 'rejected'
@@ -192,7 +203,12 @@ export interface ImpactStats {
   hoursByMonth: { month: string; hours: number }[]
   topActivities: { title: string; hours: number }[]
   hoursByType: { type: string; hours: number }[]
-  skillGaps: { activityId: number; activityTitle: string; startAt: string; missingSkills: string[] }[]
+  skillGaps: {
+    activityId: number
+    activityTitle: string
+    startAt: string
+    missingSkills: string[]
+  }[]
 }
 
 export interface ReportFilter {

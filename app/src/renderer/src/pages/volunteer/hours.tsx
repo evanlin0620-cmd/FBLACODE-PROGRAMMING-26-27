@@ -21,10 +21,10 @@ import {
   TableRow
 } from '@/components/ui/table'
 import { FieldGroup } from '@/components/ui/field'
-import { EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
+import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
 import { HourPill } from '@/components/status'
 import { FormField, numberValue } from '@/components/form'
-import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
+import { useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { logHoursSchema } from '@shared/schemas'
 import { fmtDate, fmtDay, fmtHours } from '@/lib/format'
 import { withViewTransition } from '@/lib/utils'
@@ -154,6 +154,7 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
 export function MyHours(): React.JSX.Element {
   const q = useQuery('hours.mine')
   const [fresh, setFresh] = useState<number | null>(null)
+  const page = useShowMore(q.data)
   const approved =
     q.data?.filter((h) => h.status === 'approved').reduce((s, h) => s + h.hours, 0) ?? 0
 
@@ -193,41 +194,46 @@ export function MyHours(): React.JSX.Element {
                     description="Your logged hours and their status will appear here."
                   />
                 ) : (
-                  // Fixed columns: a newly logged row can't re-flow the others, so rows slide without their text jumping.
-                  <Table className="table-fixed">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Activity</TableHead>
-                        <TableHead className="w-32">Date</TableHead>
-                        <TableHead className="w-16 text-right">Hours</TableHead>
-                        <TableHead className="w-32">Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rows.map((h) => (
-                        // The row just logged holds a faint wash for a moment, so the eye finds what changed.
-                        <TableRow
-                          key={h.id}
-                          className={h.id === fresh ? 'animate-flash' : undefined}
-                          style={{ viewTransitionName: `log-${h.id}` }}
-                        >
-                          <TableCell className="whitespace-normal">
-                            <p className="font-medium">{h.activityTitle}</p>
-                            {h.status === 'rejected' && h.reviewNote && (
-                              <p className="mt-0.5 text-sm text-destructive">
-                                Reason: {h.reviewNote}
-                              </p>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">{fmtDate(h.date)}</TableCell>
-                          <TableCell className="text-right">{fmtHours(h.hours)}</TableCell>
-                          <TableCell>
-                            <HourPill status={h.status} />
-                          </TableCell>
+                  <>
+                    {/* Fixed columns: a newly logged row can't re-flow the others, so rows slide without their text jumping. */}
+                    <Table className="table-fixed">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Activity</TableHead>
+                          <TableHead className="w-32">Date</TableHead>
+                          <TableHead className="w-16 text-right">Hours</TableHead>
+                          <TableHead className="w-32">Status</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {page.shown.map((h) => (
+                          // The row just logged holds a faint wash for a moment, so the eye finds what changed.
+                          <TableRow
+                            key={h.id}
+                            className={h.id === fresh ? 'animate-flash' : undefined}
+                            style={{ viewTransitionName: `log-${h.id}` }}
+                          >
+                            <TableCell className="whitespace-normal">
+                              <p className="font-medium">{h.activityTitle}</p>
+                              {h.status === 'rejected' && h.reviewNote && (
+                                <p className="mt-0.5 text-sm text-destructive">
+                                  Reason: {h.reviewNote}
+                                </p>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {fmtDate(h.date)}
+                            </TableCell>
+                            <TableCell className="text-right">{fmtHours(h.hours)}</TableCell>
+                            <TableCell>
+                              <HourPill status={h.status} />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    <ShowMore page={page} noun="entries" />
+                  </>
                 )
               }
             </Loader>

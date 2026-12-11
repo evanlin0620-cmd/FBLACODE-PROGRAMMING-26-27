@@ -34,7 +34,10 @@ describe('role-based access', () => {
       ['outbox', () => log.outbox(v)],
       ['listAudit', () => log.listAudit(v)],
       ['setOrgName', () => settings.setOrgName(v, { name: 'Hijacked' })],
-      ['createAdmin', () => createAdmin(v, { fullName: 'Sneaky', email: 'x@y.test', password: 'Password1' })]
+      [
+        'createAdmin',
+        () => createAdmin(v, { fullName: 'Sneaky', email: 'x@y.test', password: 'Password1' })
+      ]
     ]
     for (const [name, call] of adminOnly) {
       expect(call, name).toThrow(/Only administrators/)
@@ -45,24 +48,38 @@ describe('role-based access', () => {
     const w = makeWorld()
     const a = w.as(w.admin)
     expect(() => signups.signUp(a, w.activity())).toThrow(/Only volunteers/)
-    expect(() => hours.logHours(a, { activityId: 1, hours: 1, note: '' })).toThrow(/Only volunteers/)
+    expect(() => hours.logHours(a, { activityId: 1, hours: 1, note: '' })).toThrow(
+      /Only volunteers/
+    )
     expect(() => profiles.getMyProfile(a)).toThrow(/Only volunteers/)
   })
 
   it('stores the organization name an admin sets, for everyone', () => {
     const w = makeWorld()
     expect(settings.orgName(w.as(null))).toBe('Your organization') // nothing saved yet: setup always saves one
-    expect(settings.setOrgName(w.as(w.admin), { name: '  Hope Street Food Bank ' })).toBe('Hope Street Food Bank')
+    expect(settings.setOrgName(w.as(w.admin), { name: '  Hope Street Food Bank ' })).toBe(
+      'Hope Street Food Bank'
+    )
     expect(settings.orgName(w.as(null))).toBe('Hope Street Food Bank')
     expect(() => settings.setOrgName(w.as(w.admin), { name: 'x' })).toThrow(/fix the highlighted/)
   })
 
   it('keeps the sign-up answers as the starting profile', () => {
     const w = makeWorld()
-    const u = signup(w.as(null), { fullName: 'New Person', email: 'deck@test.test', password: 'abcdefg1', confirmPassword: 'abcdefg1', interests: ['Tutoring', 'Tutoring'], freeDays: [3, 6] })
+    const u = signup(w.as(null), {
+      fullName: 'New Person',
+      email: 'deck@test.test',
+      password: 'abcdefg1',
+      confirmPassword: 'abcdefg1',
+      interests: ['Tutoring', 'Tutoring'],
+      freeDays: [3, 6]
+    })
     const p = profiles.getMyProfile(w.as(u))
     expect(p.interests).toEqual(['Tutoring'])
-    expect(p.availability.map((b) => [b.weekday, b.start, b.end])).toEqual([[3, '08:00', '20:00'], [6, '08:00', '20:00']])
+    expect(p.availability.map((b) => [b.weekday, b.start, b.end])).toEqual([
+      [3, '08:00', '20:00'],
+      [6, '08:00', '20:00']
+    ])
   })
 
   it('shows the sign-up deck to logged-out visitors without anyone’s sign-up status', () => {
@@ -102,7 +119,12 @@ describe('role-based access', () => {
 describe('accounts', () => {
   it('always creates volunteers from public sign-up and logs them in', () => {
     const w = makeWorld()
-    const u = signup(w.as(null), { fullName: 'New Person', email: ' New@Example.com ', password: 'abcdefg1', confirmPassword: 'abcdefg1' })
+    const u = signup(w.as(null), {
+      fullName: 'New Person',
+      email: ' New@Example.com ',
+      password: 'abcdefg1',
+      confirmPassword: 'abcdefg1'
+    })
     expect(u.role).toBe('volunteer')
     expect(u.email).toBe('new@example.com')
     expect(login(w.as(null), { email: 'new@example.com', password: 'abcdefg1' }).id).toBe(u.id)
@@ -110,8 +132,16 @@ describe('accounts', () => {
 
   it('rejects a wrong password with a message that does not reveal which part was wrong', () => {
     const w = makeWorld()
-    expect(() => login(w.as(null), { email: 'admin@test.test', password: 'nope' })).toThrow(/don’t match/)
-    expect(() => login(w.as(null), { email: 'nobody@test.test', password: 'nope' })).toThrow(/don’t match/)
+    expect(() => login(w.as(null), { email: 'admin@test.test', password: 'nope' })).toThrow(
+      /don’t match/
+    )
+    expect(() => login(w.as(null), { email: 'nobody@test.test', password: 'nope' })).toThrow(
+      /don’t match/
+    )
+    // Shown under the Password field, not as a toast that fades.
+    expect(() => login(w.as(null), { email: 'admin@test.test', password: 'nope' })).toThrow(
+      expect.objectContaining({ fields: { password: expect.stringMatching(/don’t match/) } })
+    )
   })
 
   it('rejects bad emails, weak passwords, mismatched confirmations and duplicate emails', () => {
@@ -124,10 +154,45 @@ describe('accounts', () => {
       }
       return []
     }
-    expect(fieldsFor({ fullName: 'A Person', email: 'not-an-email', password: 'abcdefg1', confirmPassword: 'abcdefg1' })).toContain('email')
-    expect(fieldsFor({ fullName: 'A Person', email: 'a@b.test', password: 'short1', confirmPassword: 'short1' })).toContain('password')
-    expect(fieldsFor({ fullName: 'A Person', email: 'a@b.test', password: 'abcdefgh', confirmPassword: 'abcdefgh' })).toContain('password')
-    expect(fieldsFor({ fullName: 'A Person', email: 'a@b.test', password: 'abcdefg1', confirmPassword: 'abcdefg2' })).toContain('confirmPassword')
-    expect(fieldsFor({ fullName: 'A Person', email: 'ADMIN@test.test', password: 'abcdefg1', confirmPassword: 'abcdefg1' })).toContain('email')
+    expect(
+      fieldsFor({
+        fullName: 'A Person',
+        email: 'not-an-email',
+        password: 'abcdefg1',
+        confirmPassword: 'abcdefg1'
+      })
+    ).toContain('email')
+    expect(
+      fieldsFor({
+        fullName: 'A Person',
+        email: 'a@b.test',
+        password: 'short1',
+        confirmPassword: 'short1'
+      })
+    ).toContain('password')
+    expect(
+      fieldsFor({
+        fullName: 'A Person',
+        email: 'a@b.test',
+        password: 'abcdefgh',
+        confirmPassword: 'abcdefgh'
+      })
+    ).toContain('password')
+    expect(
+      fieldsFor({
+        fullName: 'A Person',
+        email: 'a@b.test',
+        password: 'abcdefg1',
+        confirmPassword: 'abcdefg2'
+      })
+    ).toContain('confirmPassword')
+    expect(
+      fieldsFor({
+        fullName: 'A Person',
+        email: 'ADMIN@test.test',
+        password: 'abcdefg1',
+        confirmPassword: 'abcdefg1'
+      })
+    ).toContain('email')
   })
 })

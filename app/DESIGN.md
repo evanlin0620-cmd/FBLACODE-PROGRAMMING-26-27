@@ -19,7 +19,7 @@ colors:
   surface-step: "#e9e1d2"
   track: "#e3dacb"
   line: "rgb(60 45 25 / 0.11)"
-  input-line: "rgb(60 45 25 / 0.2)"
+  input-line: "rgb(60 45 25 / 0.55)"
   slot-filled: "#3a322a"
   slot-open: "#dcd2c1"
   paper: "#f7f4ee"

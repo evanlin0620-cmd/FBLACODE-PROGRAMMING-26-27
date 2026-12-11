@@ -56,7 +56,9 @@ export function ActivityDetail(): React.JSX.Element {
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   {a.mySignup && <SignupPill status={a.mySignup} position={a.myWaitlistPosition} />}
                   {/* Only a held spot goes on the calendar; on the waitlist it would read as a reservation. */}
-                  {a.mySignup === 'confirmed' && <CalendarButton activityId={a.id} size="default" />}
+                  {a.mySignup === 'confirmed' && (
+                    <CalendarButton activityId={a.id} size="default" />
+                  )}
                   <SignupButton activity={a} onChange={q.reload} />
                 </div>
                 {a.mySignup === 'waitlisted' && (

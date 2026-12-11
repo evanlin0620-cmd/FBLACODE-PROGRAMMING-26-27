@@ -2,7 +2,8 @@
  * Reports: a customizable hours report (date range, activity type, volunteer)
  * with charts, CSV and PDF export, plus certificate verification.
  */
-import { useState, type FormEvent } from 'react'
+import { memo, useMemo, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Download, FileSpreadsheet, FileText, ShieldCheck } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from 'recharts'
@@ -24,11 +25,19 @@ import {
   type ChartConfig
 } from '@/components/ui/chart'
 import { CountUp } from '@/components/count-up'
-import { ChartTable, EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
+import {
+  ChartTable,
+  EmptyState,
+  Loader,
+  PageBody,
+  PageHeader,
+  Panel,
+  ShowMore
+} from '@/components/page'
 import { Meter } from '@/components/status'
 import { FormField } from '@/components/form'
 import { CertificateView } from '@/components/certificate-view'
-import { useMutation, useQuery } from '@/lib/hooks'
+import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { chunkCode, fmtCount, fmtDate, fmtDay, fmtHours, fmtMonth, today } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
@@ -36,12 +45,20 @@ import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } 
 /** "November 2026" groups, in the report's newest-first order, each with its total. */
 function byMonth(rows: ReportRow[]): { month: string; rows: ReportRow[]; hours: number }[] {
   const groups = new Map<string, ReportRow[]>()
+  const names = new Map<string, string>() // "2026-11" → "November 2026", formatted once per month, not per row
   for (const r of rows) {
-    const month = new Date(`${r.date.slice(0, 7)}-01T00:00`).toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric'
-    })
-    groups.set(month, [...(groups.get(month) ?? []), r])
+    const key = r.date.slice(0, 7)
+    let month = names.get(key)
+    if (!month) {
+      month = new Date(`${key}-01T00:00`).toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric'
+      })
+      names.set(key, month)
+    }
+    const list = groups.get(month)
+    if (list) list.push(r)
+    else groups.set(month, [r])
   }
   return [...groups].map(([month, rs]) => ({
     month,
@@ -54,49 +71,70 @@ function byMonth(rows: ReportRow[]): { month: string; rows: ReportRow[]; hours: 
  * Every approved entry as a ledger: grouped by month under its total, each row led by its activity type's mark,
  * so the column of colour shows what kind of work filled each month.
  */
-function EntryLedger({ rows }: { rows: ReportRow[] }): React.JSX.Element {
+// Memo: thousands of rows shouldn't redraw when only the page around them changes (a toast, a pending button).
+const EntryLedger = memo(function EntryLedger({
+  rows,
+  limit
+}: {
+  rows: ReportRow[]
+  limit: number
+}): React.JSX.Element {
+  // Month totals come from every row; only the rows drawn stop at the limit (Save as PDF lifts it).
+  const groups = byMonth(rows)
+  const before = groups.map((_, i) => groups.slice(0, i).reduce((n, g) => n + g.rows.length, 0))
+  const months = groups.map((m, i) => ({
+    ...m,
+    drawn: m.rows.slice(0, Math.max(0, limit - before[i]!))
+  }))
   return (
     <div className="space-y-6">
-      {byMonth(rows).map((m) => (
-        <section key={m.month} aria-label={`${m.month}, ${fmtHours(m.hours)} hours`}>
-          <header className="flex items-baseline justify-between border-b pb-2">
-            <h3 className="text-sm font-medium">{m.month}</h3>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {fmtCount(m.rows.length)} {m.rows.length === 1 ? 'entry' : 'entries'} ·{' '}
-              <span className="text-text-2">{fmtHours(m.hours)} h</span>
-            </p>
-          </header>
-          <ul>
-            {m.rows.map((r, i) => (
-              <li
-                key={i}
-                className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 transition-colors duration-150 hover:bg-foreground/[0.04] print:break-inside-avoid"
-              >
-                <TypeMark type={r.activityType} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm">{r.activityTitle}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {r.volunteerName} · {r.activityType}
-                  </p>
-                </div>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {fmtDay(r.date)}
-                </span>
-                <span className="text-right text-sm font-medium tabular-nums">
-                  {fmtHours(r.hours)}
-                  <span className="ml-0.5 font-normal text-muted-foreground" aria-hidden>
-                    h
+      {months
+        .filter((m) => m.drawn.length > 0)
+        .map((m) => (
+          <section key={m.month} aria-label={`${m.month}, ${fmtHours(m.hours)} hours`}>
+            <header className="flex items-baseline justify-between border-b pb-2">
+              <h3 className="text-sm font-medium">{m.month}</h3>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {fmtCount(m.rows.length)} {m.rows.length === 1 ? 'entry' : 'entries'} ·{' '}
+                <span className="text-text-2">{fmtHours(m.hours)} h</span>
+              </p>
+            </header>
+            <ul>
+              {m.drawn.map((r, i) => (
+                <li
+                  key={i}
+                  className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 transition-colors duration-150 hover:bg-foreground/[0.04] print:break-inside-avoid print:grid-cols-[minmax(0,1fr)_96px_56px] print:py-1.5"
+                >
+                  {/* Not printed: thousands of icons made a year’s PDF slow and 5x larger; the type is named in text. */}
+                  <span className="print:hidden">
+                    <TypeMark type={r.activityType} />
                   </span>
-                  <span className="sr-only"> hours</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm print:overflow-visible print:whitespace-normal">
+                      {r.activityTitle}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground print:overflow-visible print:whitespace-normal">
+                      {r.volunteerName} · {r.activityType}
+                    </p>
+                  </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {fmtDay(r.date)}
+                  </span>
+                  <span className="text-right text-sm font-medium tabular-nums">
+                    {fmtHours(r.hours)}
+                    <span className="ml-0.5 font-normal text-muted-foreground" aria-hidden>
+                      h
+                    </span>
+                    <span className="sr-only"> hours</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
     </div>
   )
-}
+})
 
 const chartConfig = { hours: { label: 'Hours', color: 'var(--chart-1)' } } satisfies ChartConfig
 
@@ -144,18 +182,23 @@ export function Reports(): React.JSX.Element {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState(today())
   const [type, setType] = useState('any')
-  const [volunteer, setVolunteer] = useState('any')
+  const [who, setWho] = useState('')
   const volunteers = useQuery('volunteers.search', {})
+  const volunteerId = useMemo(
+    () => new Map(volunteers.data?.map((v) => [`${v.fullName} (${v.email})`, v.userId])),
+    [volunteers.data]
+  ).get(who.trim())
   const filter: ReportFilter = {
     from: from || undefined,
     to: to || undefined,
     type: type === 'any' ? undefined : (type as ActivityType),
-    volunteerId: volunteer === 'any' ? undefined : Number(volunteer)
+    volunteerId
   }
   const { org } = useSession()
   const report = useQuery('reports.hours', filter)
   const csv = useMutation('reports.exportCsv')
   const pdf = useMutation('reports.savePdf')
+  const entries = useShowMore(report.data?.rows, filter)
   const rangeError = report.error?.fields?.to
 
   return (
@@ -167,7 +210,8 @@ export function Reports(): React.JSX.Element {
           <>
             <Button
               variant="outline"
-              disabled={!report.data || csv.pending}
+              disabled={!report.data}
+              pending={csv.pending}
               onClick={async () => {
                 const r = await csv.run(filter)
                 if (r?.saved) toast.success('CSV saved.', { description: r.path })
@@ -176,8 +220,10 @@ export function Reports(): React.JSX.Element {
               <FileSpreadsheet aria-hidden /> Export CSV
             </Button>
             <Button
-              disabled={!report.data || pdf.pending}
+              disabled={!report.data}
+              pending={pdf.pending}
               onClick={async () => {
+                flushSync(entries.showAll) // the PDF is this page, so it must hold every entry
                 const r = await pdf.run({ suggestedName: `hours-report-${today()}` })
                 if (r?.saved) toast.success('PDF saved.', { description: r.path })
               }}
@@ -224,21 +270,33 @@ export function Reports(): React.JSX.Element {
                   </Select>
                 )}
               </FormField>
-              <FormField label="Volunteer">
+              {/* A typed field with suggestions, not a menu: a big organization has thousands of volunteers,
+                  and a menu of them all is slow to open and can't be searched. Each suggestion carries the
+                  email, so two people with the same name stay apart. */}
+              <FormField
+                label="Volunteer"
+                error={
+                  who.trim() && volunteerId === undefined
+                    ? 'Pick a name from the suggestions.'
+                    : undefined
+                }
+              >
                 {(p) => (
-                  <Select value={volunteer} onValueChange={setVolunteer}>
-                    <SelectTrigger id={p.id} className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="any">All volunteers</SelectItem>
+                  <>
+                    <Input
+                      {...p}
+                      list="report-volunteers"
+                      placeholder="All volunteers"
+                      autoComplete="off"
+                      value={who}
+                      onChange={(e) => setWho(e.target.value)}
+                    />
+                    <datalist id="report-volunteers">
                       {volunteers.data?.map((v) => (
-                        <SelectItem key={v.userId} value={String(v.userId)}>
-                          {v.fullName}
-                        </SelectItem>
+                        <option key={v.userId} value={`${v.fullName} (${v.email})`} />
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </datalist>
+                  </>
                 )}
               </FormField>
             </div>
@@ -361,7 +419,8 @@ export function Reports(): React.JSX.Element {
                       title="All entries"
                       description={`${fmtCount(r.rows.length)} approved entries · ${fmtHours(r.totalHours)} hours`}
                     >
-                      <EntryLedger rows={r.rows} />
+                      <EntryLedger rows={r.rows} limit={entries.shown.length} />
+                      <ShowMore page={entries} noun="entries" />
                     </Panel>
                   </>
                 )}

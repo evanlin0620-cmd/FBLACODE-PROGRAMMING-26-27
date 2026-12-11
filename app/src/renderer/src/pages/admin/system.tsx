@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { History, MailX, Search } from 'lucide-react'
 import { toast } from 'sonner'
+import { RECENT_LIMIT } from '@shared/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -105,10 +106,20 @@ export function Outbox(): React.JSX.Element {
                       </button>
                     </li>
                   ))}
+                  {rows.length >= RECENT_LIMIT && (
+                    <li className="p-4 text-sm text-muted-foreground">
+                      Showing the newest {RECENT_LIMIT}. Search by recipient or subject to find
+                      older emails.
+                    </li>
+                  )}
                 </ul>
                 {open && (
                   // Keyed by email so each pick fades in rather than swapping text in place; same quick fade as Help answers.
-                  <article key={open.id} className="animate-in p-6 duration-150 ease-snappy fade-in-0" aria-label="Email preview">
+                  <article
+                    key={open.id}
+                    className="animate-in p-6 duration-150 ease-snappy fade-in-0"
+                    aria-label="Email preview"
+                  >
                     <dl className="grid grid-cols-[64px_1fr] gap-y-1 border-b pb-4 text-sm">
                       <dt className="text-muted-foreground">From</dt>
                       <dd>Turnout &lt;no-reply@turnout.test&gt;</dd>
@@ -190,6 +201,11 @@ export function AuditLog(): React.JSX.Element {
                     ))}
                   </TableBody>
                 </Table>
+                {rows.length >= RECENT_LIMIT && (
+                  <p className="border-t p-4 text-sm text-muted-foreground">
+                    Showing the newest {RECENT_LIMIT} changes.
+                  </p>
+                )}
               </div>
             )
           }
@@ -234,7 +250,12 @@ function OrgName(): React.JSX.Element {
               />
             )}
           </FormField>
-          <Button type="submit" className="w-fit" pending={save.pending} disabled={name.trim() === org}>
+          <Button
+            type="submit"
+            className="w-fit"
+            pending={save.pending}
+            disabled={name.trim() === org}
+          >
             Save name
           </Button>
         </FieldGroup>

@@ -34,7 +34,7 @@ export function useQuery<K extends ApiName>(name: K, ...args: Args<K>): Query<Ap
   useEffect(() => {
     let alive = true // ignore answers that arrive after the input changed
     setLoading(true)
-    api(name, ...(JSON.parse(key) === null ? [] : [JSON.parse(key)]) as Args<K>)
+    api(name, ...((JSON.parse(key) === null ? [] : [JSON.parse(key)]) as Args<K>))
       // flushSync commits to the DOM right away, so the reload promise below resolves after the screen updated.
       .then(
         (d) => {
@@ -46,10 +46,11 @@ export function useQuery<K extends ApiName>(name: K, ...args: Args<K>): Query<Ap
           })
         },
         (e: ApiError) => {
-          if (alive) flushSync(() => {
-            setError(e)
-            setLoading(false)
-          })
+          if (alive)
+            flushSync(() => {
+              setError(e)
+              setLoading(false)
+            })
         }
       )
       .finally(() => alive && waiting.current.splice(0).forEach((done) => done()))
@@ -67,6 +68,38 @@ export function useQuery<K extends ApiName>(name: K, ...args: Args<K>): Query<Ap
     []
   )
   return { data, error, loading, reload }
+}
+
+export interface Paged<T> {
+  shown: readonly T[]
+  total: number
+  step: number
+  showMore: () => void
+  showAll: () => void
+}
+
+/**
+ * Long lists draw a page at a time: a big organization has thousands of rows, and drawing them all makes a screen
+ * take seconds to open and lag while typing. `view` names what's being looked at (the search, filters, tab): a new
+ * view starts again at one page, while a reload of the same view (after approving, signing up, reading) keeps
+ * what's open, so the row someone just acted on never vanishes.
+ */
+export function useShowMore<T>(
+  items: readonly T[] | undefined,
+  view: unknown = '',
+  step = 100
+): Paged<T> {
+  const key = JSON.stringify(view)
+  const [state, setState] = useState({ key, count: step })
+  const count = state.key === key ? state.count : step // stored against its view, so no reset effect is needed
+  const list = items ?? []
+  return {
+    shown: count >= list.length ? list : list.slice(0, count),
+    total: list.length,
+    step,
+    showMore: () => setState({ key, count: count + step }),
+    showAll: () => setState({ key, count: Infinity })
+  }
 }
 
 /** Tells the sidebar to reload its badge counts (after approving hours in place, say). */
@@ -118,7 +151,8 @@ export function useLiveCheck(
     touch: (field) => () =>
       filled(values[field]) && setTouched((t) => (t.has(field) ? t : new Set(t).add(field))),
     touchAll: () => setTouched(new Set(Object.keys(values))),
-    error: (field) => server[field] ?? (touched.has(field) ? (extra[field] ?? local[field]) : undefined),
+    error: (field) =>
+      server[field] ?? (touched.has(field) ? (extra[field] ?? local[field]) : undefined),
     reset: () => setTouched(new Set())
   }
 }
@@ -134,7 +168,13 @@ export interface Mutation<I, O> {
  * Sends a change to the backend. Field errors come back for the form to show
  * under each input; other errors show as a toast. Returns undefined on failure.
  */
-export function useMutation<K extends ApiName>(name: K, opts: { success?: string } = {}): Mutation<ApiMap[K]['in'], ApiMap[K]['out']> {
+/** One id for every failed action's toast: a repeat replaces it, and App clears it when the page changes. */
+export const ACTION_ERROR = 'action-error'
+
+export function useMutation<K extends ApiName>(
+  name: K,
+  opts: { success?: string } = {}
+): Mutation<ApiMap[K]['in'], ApiMap[K]['out']> {
   const [pending, setPending] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const busy = useRef(false)
@@ -154,10 +194,13 @@ export function useMutation<K extends ApiName>(name: K, opts: { success?: string
         const fields = err.fields ?? {}
         setFieldErrors(fields)
         // Field errors already show under each input, so only other problems get a toast.
-        if (Object.keys(fields).length === 0) toast.error(err.message)
+        if (Object.keys(fields).length === 0) toast.error(err.message, { id: ACTION_ERROR })
         // The submit button is disabled while pending, which drops keyboard focus to the page.
         // Once the errors have rendered, put it on the first field that needs fixing.
-        else requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+        else
+          requestAnimationFrame(() =>
+            document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+          )
         return undefined
       } finally {
         busy.current = false

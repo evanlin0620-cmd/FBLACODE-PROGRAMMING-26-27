@@ -3,7 +3,8 @@
  * Opens the database, loads demo data on first run, registers the API,
  * and creates a locked-down window for the UI.
  */
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, screen, shell, type Rectangle } from 'electron'
+import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -16,10 +17,47 @@ import { registerIpc } from './ipc'
 // The app was called ServeHub; keep its data folder so renaming never strands an install's database.
 app.setPath('userData', process.env.SERVEHUB_DATA_DIR || join(app.getPath('appData'), 'ServeHub'))
 
+/** Where the window was last time: size, place and whether it was maximized. */
+interface WindowState {
+  bounds: Rectangle
+  maximized: boolean
+}
+const statePath = (): string => join(app.getPath('userData'), 'window-state.json')
+
+function readWindowState(): WindowState | null {
+  try {
+    const s = JSON.parse(readFileSync(statePath(), 'utf8')) as WindowState
+    const b = s.bounds
+    if (![b.x, b.y, b.width, b.height].every(Number.isFinite)) return null
+    // Only if most of it is still on a connected screen; an unplugged monitor would open it out of reach.
+    const area = screen.getDisplayMatching(b).workArea
+    const seenW = Math.min(b.x + b.width, area.x + area.width) - Math.max(b.x, area.x)
+    const seenH = Math.min(b.y + b.height, area.y + area.height) - Math.max(b.y, area.y)
+    return seenW >= Math.min(b.width, 200) && seenH >= 50 ? s : null
+  } catch {
+    return null // first launch, or an unreadable file: use the default size
+  }
+}
+
+function saveWindowState(win: BrowserWindow): void {
+  try {
+    // Normal bounds, so un-maximizing next time returns to the size the person dragged it to.
+    writeFileSync(
+      statePath(),
+      JSON.stringify({ bounds: win.getNormalBounds(), maximized: win.isMaximized() })
+    )
+  } catch {
+    /* a read-only data folder only costs the remembered size */
+  }
+}
+
 function createWindow(): void {
+  const saved = readWindowState()
   const mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
+    // The sizes are the page's, not the outer window's: the layout is built for at least 960x640 of content.
+    useContentSize: true,
     minWidth: 960,
     minHeight: 640,
     show: false,
@@ -34,6 +72,26 @@ function createWindow(): void {
       sandbox: true
     }
   })
+
+  if (saved) {
+    mainWindow.setBounds(saved.bounds)
+    if (saved.maximized) mainWindow.maximize()
+  } else {
+    // First launch: fit the screen it opens on (1280x820 is taller than a 1366x768 laptop's work area).
+    const area = screen.getDisplayMatching(mainWindow.getBounds()).workArea
+    const b = mainWindow.getBounds()
+    if (b.width > area.width || b.height > area.height) {
+      const width = Math.min(b.width, area.width)
+      const height = Math.min(b.height, area.height)
+      mainWindow.setBounds({
+        width,
+        height,
+        x: area.x + Math.round((area.width - width) / 2),
+        y: area.y + Math.round((area.height - height) / 2)
+      })
+    }
+  }
+  mainWindow.on('close', () => saveWindowState(mainWindow))
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
 
@@ -83,7 +141,10 @@ app.whenReady().then(() => {
     migrateLegacyInstall(db)
     registerIpc(db, isAppUrl)
   } catch (err) {
-    dialog.showErrorBox('Turnout could not start', `The database could not be opened.\n\n${String(err)}`)
+    dialog.showErrorBox(
+      'Turnout could not start',
+      `The database could not be opened.\n\n${String(err)}`
+    )
     app.quit()
     return
   }

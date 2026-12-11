@@ -6,25 +6,56 @@ import type { CSSProperties, ReactNode } from 'react'
 import { AlertTriangle, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty'
 import { cn } from '@/lib/utils'
 import type { ApiError } from '@/lib/api'
+import type { Paged } from '@/lib/hooks'
+import { fmtCount } from '@/lib/format'
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }): React.JSX.Element {
+export function PageHeader({
+  title,
+  subtitle,
+  actions
+}: {
+  title: string
+  subtitle?: ReactNode
+  actions?: ReactNode
+}): React.JSX.Element {
   // The actions never wrap; the subtitle drops under the title instead of truncating,
   // because many subtitles are instructions that must stay readable at 960px.
   return (
-    <header className="flex min-h-16 items-center justify-between gap-6 border-b px-8 py-3" data-print-hide>
+    <header
+      className="flex min-h-16 items-center justify-between gap-6 border-b px-8 py-3"
+      data-print-hide
+    >
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
         <h1 className="min-w-0 text-xl font-medium">{title}</h1>
         {subtitle && <p className="min-w-0 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {/* Buttons do nothing on paper (and a Save as PDF in progress would print as a spinner). */}
+      {actions && (
+        <div className="flex shrink-0 items-center gap-2" data-print-hide>
+          {actions}
+        </div>
+      )}
     </header>
   )
 }
 
-export function PageBody({ children, className }: { children: ReactNode; className?: string }): React.JSX.Element {
+export function PageBody({
+  children,
+  className
+}: {
+  children: ReactNode
+  className?: string
+}): React.JSX.Element {
   return <div className={cn('mx-auto w-full max-w-[1200px] px-8 py-8', className)}>{children}</div>
 }
 
@@ -38,7 +69,8 @@ export function Loader<T>({
   children: (data: T) => ReactNode
   skeleton?: Shape
 }): React.JSX.Element {
-  if (query.error && query.data === undefined) return <ErrorPanel message={query.error.message} onRetry={query.reload} />
+  if (query.error && query.data === undefined)
+    return <ErrorPanel message={query.error.message} onRetry={query.reload} />
   if (query.data === undefined) return <LoadingSkeleton kind={skeleton} />
   return <>{children(query.data)}</>
 }
@@ -59,14 +91,18 @@ export function LoadingSkeleton({ kind }: { kind: Shape }): React.JSX.Element {
           ))}
         </div>
       )}
-      {kind === 'table' && [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 rounded-md" />)}
-      {kind === 'form' && [0, 1, 2].map((i) => <Skeleton key={i} className="h-16 max-w-xl rounded-md" />)}
+      {kind === 'table' &&
+        [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 rounded-md" />)}
+      {kind === 'form' &&
+        [0, 1, 2].map((i) => <Skeleton key={i} className="h-16 max-w-xl rounded-md" />)}
       {kind === 'home' && (
         <div className="space-y-6">
           <Skeleton className="h-40 rounded-2xl" />
           <Skeleton className="h-6 w-44" />
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-56 rounded-2xl" />)}
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-56 rounded-2xl" />
+            ))}
           </div>
         </div>
       )}
@@ -74,9 +110,18 @@ export function LoadingSkeleton({ kind }: { kind: Shape }): React.JSX.Element {
   )
 }
 
-export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: () => void }): React.JSX.Element {
+export function ErrorPanel({
+  message,
+  onRetry
+}: {
+  message: string
+  onRetry?: () => void
+}): React.JSX.Element {
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5">
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5"
+    >
       <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />
       <div className="flex-1">
         <p className="font-medium">We couldn’t load this page.</p>
@@ -116,8 +161,51 @@ export function EmptyState({
   )
 }
 
+/** Under a paged list (useShowMore): how many are showing, and a button for the next page. Nothing once all show. */
+export function ShowMore<T>({
+  page,
+  noun,
+  count = true,
+  className
+}: {
+  page: Paged<T>
+  noun: string
+  /** false where the page already states the count above the list */
+  count?: boolean
+  className?: string
+}): React.JSX.Element | null {
+  const left = page.total - page.shown.length
+  if (left <= 0) return null
+  return (
+    <div
+      className={cn(
+        'flex items-center justify-center gap-3 py-4 text-sm text-muted-foreground',
+        className
+      )}
+      data-print-hide
+    >
+      {count && (
+        <span className="tabular-nums" aria-live="polite">
+          Showing {fmtCount(page.shown.length)} of {fmtCount(page.total)} {noun}
+        </span>
+      )}
+      <Button variant="outline" size="sm" onClick={page.showMore}>
+        Show {fmtCount(Math.min(left, page.step))} more
+      </Button>
+    </div>
+  )
+}
+
 /** The numbers behind a chart, for screen readers. The SVG chart itself is aria-hidden. */
-export function ChartTable({ caption, unit, rows }: { caption: string; unit: string; rows: { label: string; value: number }[] }): React.JSX.Element {
+export function ChartTable({
+  caption,
+  unit,
+  rows
+}: {
+  caption: string
+  unit: string
+  rows: { label: string; value: number }[]
+}): React.JSX.Element {
   return (
     <table className="sr-only">
       <caption>{caption}</caption>

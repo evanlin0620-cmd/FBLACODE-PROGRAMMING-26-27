@@ -53,19 +53,29 @@ export function HelpPage(): React.JSX.Element {
 
   return (
     <>
-      <PageHeader title="Help & questions" subtitle="Ask in your own words. Answers come from the built-in guide and work offline." />
+      <PageHeader
+        title="Help & questions"
+        subtitle="Ask in your own words. Answers come from the built-in guide and work offline."
+      />
       <PageBody>
         <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
           <div className="min-w-0 space-y-5">
             <form onSubmit={ask} className="flex gap-2" role="search">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
                 <Input
                   data-page-search
                   autoFocus
                   aria-label="Ask a question"
                   className="h-10 pl-9"
-                  placeholder={user.role === 'admin' ? 'e.g. how do I approve hours?' : 'e.g. how do I log my hours?'}
+                  placeholder={
+                    user.role === 'admin'
+                      ? 'e.g. how do I approve hours?'
+                      : 'e.g. how do I log my hours?'
+                  }
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                 />
@@ -78,7 +88,9 @@ export function HelpPage(): React.JSX.Element {
               {asked && !best && (
                 <div className="rounded-xl border border-dashed p-6">
                   <p className="font-medium">No answer matched “{asked}”.</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Try different words, or pick a topic from the list.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Try different words, or pick a topic from the list.
+                  </p>
                 </div>
               )}
               {best && <AnswerCard key={best.id} faq={best} best />}
@@ -87,7 +99,12 @@ export function HelpPage(): React.JSX.Element {
                   <h2 className="mb-2 text-sm font-semibold">Related questions</h2>
                   <div className="flex flex-wrap gap-2">
                     {related.map((f) => (
-                      <Button key={f.id} variant="outline" size="sm" onClick={() => ask(undefined, f.question)}>
+                      <Button
+                        key={f.id}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => ask(undefined, f.question)}
+                      >
                         {f.question}
                       </Button>
                     ))}
@@ -98,12 +115,20 @@ export function HelpPage(): React.JSX.Element {
                 <p className="text-sm text-muted-foreground">
                   Try:{' '}
                   {(user.role === 'admin'
-                    ? ['find a Spanish translator', 'why can’t I delete an activity', 'export a report']
+                    ? [
+                        'find a Spanish translator',
+                        'why can’t I delete an activity',
+                        'export a report'
+                      ]
                     : ['cancel a shift', 'how does the waitlist work', 'get a certificate']
                   ).map((s, i) => (
                     <span key={s}>
                       {i > 0 && ', '}
-                      <button type="button" className="text-primary underline underline-offset-3" onClick={() => ask(undefined, s)}>
+                      <button
+                        type="button"
+                        className="text-primary underline underline-offset-3"
+                        onClick={() => ask(undefined, s)}
+                      >
                         {s}
                       </button>
                     </span>
@@ -118,7 +143,11 @@ export function HelpPage(): React.JSX.Element {
               <ul className="-mx-2 space-y-0.5">
                 {mine.map((f) => (
                   <li key={f.id}>
-                    <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => ask(undefined, f.question)}>
+                    <button
+                      type="button"
+                      className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+                      onClick={() => ask(undefined, f.question)}
+                    >
                       {f.question}
                     </button>
                   </li>
@@ -131,7 +160,9 @@ export function HelpPage(): React.JSX.Element {
                   <div key={key} className="flex items-center justify-between">
                     <dt className="text-muted-foreground">{label}</dt>
                     <dd>
-                      <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">{key}</kbd>
+                      <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">
+                        {key}
+                      </kbd>
                     </dd>
                   </div>
                 ))}

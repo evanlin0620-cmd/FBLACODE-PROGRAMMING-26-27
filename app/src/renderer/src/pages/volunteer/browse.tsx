@@ -4,10 +4,16 @@ import { Link } from 'react-router'
 import { Search, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Loader, PageBody, PageHeader, EmptyState } from '@/components/page'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { Loader, PageBody, PageHeader, EmptyState, ShowMore } from '@/components/page'
 import { ActivityCard } from '@/components/activity'
-import { useQuery } from '@/lib/hooks'
+import { useQuery, useShowMore } from '@/lib/hooks'
 import { today } from '@/lib/format'
 import { ACTIVITY_TYPES, type ActivityType } from '@shared/types'
 import { toStamp } from '@shared/time'
@@ -44,9 +50,11 @@ export function BrowseActivities(): React.JSX.Element {
 
   const sorted = useMemo(() => {
     const items = [...(list.data ?? [])]
-    if (sort === 'spots') items.sort((a, b) => b.capacity - b.confirmed - (a.capacity - a.confirmed))
+    if (sort === 'spots')
+      items.sort((a, b) => b.capacity - b.confirmed - (a.capacity - a.confirmed))
     return items
   }, [list.data, sort])
+  const page = useShowMore(sorted, [filter, sort], 48) // cards are tall; 48 fill several screens
 
   const clear = (): void => {
     setQ('')
@@ -69,7 +77,10 @@ export function BrowseActivities(): React.JSX.Element {
       <PageBody>
         <div className="flex flex-wrap items-center gap-2" role="search">
           <div className="relative min-w-[260px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <Input
               data-page-search
               aria-label="Search activities"
@@ -125,7 +136,11 @@ export function BrowseActivities(): React.JSX.Element {
         </div>
 
         <div className="mt-5 mb-3 flex items-center justify-between text-sm text-muted-foreground">
-          <p aria-live="polite">{list.data ? `Showing ${list.data.length} ${list.data.length === 1 ? 'activity' : 'activities'}` : ' '}</p>
+          <p aria-live="polite">
+            {list.data
+              ? `Showing ${page.shown.length < page.total ? `${page.shown.length} of ` : ''}${page.total} ${page.total === 1 ? 'activity' : 'activities'}`
+              : ' '}
+          </p>
           <label className="flex items-center gap-2">
             Sort
             <Select value={sort} onValueChange={(v) => setSort(v as 'soonest' | 'spots')}>
@@ -146,14 +161,19 @@ export function BrowseActivities(): React.JSX.Element {
               <EmptyState
                 icon={<SearchX />}
                 title={filtered ? 'No activities match' : 'No upcoming activities'}
-                description={filtered ? 'Try a different search or clear the filters.' : 'Check back soon. New shifts are added every week.'}
+                description={
+                  filtered
+                    ? 'Try a different search or clear the filters.'
+                    : 'Check back soon. New shifts are added every week.'
+                }
                 action={filtered ? <Button onClick={clear}>Clear filters</Button> : undefined}
               />
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-4">
-                {sorted.map((a) => (
+                {page.shown.map((a) => (
                   <ActivityCard key={a.id} activity={a} onChange={list.reload} />
                 ))}
+                <ShowMore page={page} noun="activities" count={false} className="col-span-full" />
               </div>
             )
           }

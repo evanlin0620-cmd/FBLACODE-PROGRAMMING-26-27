@@ -4,13 +4,32 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Award, Search, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
 import { HourPill, Meter, Pill, SignupPill } from '@/components/status'
 import { CertificateView } from '@/components/certificate-view'
-import { useMutation, useQuery } from '@/lib/hooks'
+import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { fmtCount, fmtDate, fmtDay, fmtHours, fmtRange, initials } from '@/lib/format'
 import { WEEKDAYS, type Certificate } from '@shared/types'
 
@@ -18,17 +37,34 @@ export function VolunteerDirectory(): React.JSX.Element {
   const [q, setQ] = useState('')
   const [skill, setSkill] = useState('any')
   const skills = useQuery('skills.list')
-  const list = useQuery('volunteers.search', { q: q.trim() || undefined, skillId: skill === 'any' ? undefined : Number(skill) })
+  const list = useQuery('volunteers.search', {
+    q: q.trim() || undefined,
+    skillId: skill === 'any' ? undefined : Number(skill)
+  })
   const navigate = useNavigate()
+  const page = useShowMore(list.data, [q, skill])
 
   return (
     <>
-      <PageHeader title="Volunteers" subtitle="Find people by name, email, or skill, like “Spanish” or “Web designer”." />
+      <PageHeader
+        title="Volunteers"
+        subtitle="Find people by name, email, or skill, like “Spanish” or “Web designer”."
+      />
       <PageBody>
         <div className="mb-4 flex flex-wrap gap-2" role="search">
           <div className="relative w-[320px]">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input data-page-search aria-label="Search volunteers" className="pl-9" placeholder="Name, email, or skill" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              data-page-search
+              aria-label="Search volunteers"
+              className="pl-9"
+              placeholder="Name, email, or skill"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
           </div>
           <Select value={skill} onValueChange={setSkill}>
             <SelectTrigger aria-label="Filter by skill" className="w-[200px]">
@@ -47,7 +83,11 @@ export function VolunteerDirectory(): React.JSX.Element {
         <Loader query={list} skeleton="table">
           {(rows) =>
             rows.length === 0 ? (
-              <EmptyState icon={<UserX />} title="No volunteers match" description="Try another name or skill." />
+              <EmptyState
+                icon={<UserX />}
+                title="No volunteers match"
+                description="Try another name or skill."
+              />
             ) : (
               <div className="rounded-2xl border bg-card">
                 <Table>
@@ -60,30 +100,52 @@ export function VolunteerDirectory(): React.JSX.Element {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((v) => (
-                      <TableRow key={v.userId} className="cursor-pointer" onClick={() => navigate(`/admin/volunteers/${v.userId}`)}>
+                    {page.shown.map((v) => (
+                      <TableRow
+                        key={v.userId}
+                        className="cursor-pointer"
+                        onClick={() => navigate(`/admin/volunteers/${v.userId}`)}
+                      >
                         <TableCell className="max-w-72 min-w-48 pl-4 whitespace-normal">
-                          <Link to={`/admin/volunteers/${v.userId}`} className="flex items-center gap-2.5 hover:underline" onClick={(e) => e.stopPropagation()}>
-                            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground" aria-hidden>
+                          <Link
+                            to={`/admin/volunteers/${v.userId}`}
+                            className="flex items-center gap-2.5 hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span
+                              className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground"
+                              aria-hidden
+                            >
                               {initials(v.fullName)}
                             </span>
                             <span className="min-w-0">
                               <span className="block font-medium">{v.fullName}</span>
-                              <span className="block text-xs break-all text-muted-foreground">{v.email}</span>
+                              <span className="block text-xs break-all text-muted-foreground">
+                                {v.email}
+                              </span>
                             </span>
                           </Link>
                         </TableCell>
                         <TableCell className="min-w-48 whitespace-normal">
                           <div className="flex flex-wrap gap-1">
-                            {v.skills.length === 0 ? <span className="text-sm text-muted-foreground">None listed</span> : v.skills.map((s) => <Pill key={s}>{s}</Pill>)}
+                            {v.skills.length === 0 ? (
+                              <span className="text-sm text-muted-foreground">None listed</span>
+                            ) : (
+                              v.skills.map((s) => <Pill key={s}>{s}</Pill>)
+                            )}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-medium">{fmtHours(v.approvedHours)}</TableCell>
-                        <TableCell className="pr-4 text-right">{fmtCount(v.upcomingShifts)}</TableCell>
+                        <TableCell className="text-right font-medium">
+                          {fmtHours(v.approvedHours)}
+                        </TableCell>
+                        <TableCell className="pr-4 text-right">
+                          {fmtCount(v.upcomingShifts)}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+                <ShowMore page={page} noun="volunteers" className="border-t" />
               </div>
             )
           }
@@ -130,11 +192,19 @@ export function VolunteerRecord(): React.JSX.Element {
               <div className="space-y-5">
                 <Panel title="Hours">
                   <p className="flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold tabular">{fmtHours(approvedHours)}</span>
-                    <span className="text-sm text-muted-foreground">of {fmtHours(profile.hourGoal)} hour goal</span>
+                    <span className="text-3xl font-semibold tabular">
+                      {fmtHours(approvedHours)}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      of {fmtHours(profile.hourGoal)} hour goal
+                    </span>
                   </p>
                   <div className="mt-3">
-                    <Meter value={approvedHours} max={profile.hourGoal} label="Approved hours toward goal" />
+                    <Meter
+                      value={approvedHours}
+                      max={profile.hourGoal}
+                      label="Approved hours toward goal"
+                    />
                   </div>
                 </Panel>
                 <Panel title="Profile">
@@ -151,11 +221,23 @@ export function VolunteerRecord(): React.JSX.Element {
                     )}
                     <div>
                       <dt className="mb-1 text-muted-foreground">Skills</dt>
-                      <dd className="flex flex-wrap gap-1">{profile.skills.length ? profile.skills.map((s) => <Pill key={s.id}>{s.name}</Pill>) : 'None listed'}</dd>
+                      <dd className="flex flex-wrap gap-1">
+                        {profile.skills.length
+                          ? profile.skills.map((s) => <Pill key={s.id}>{s.name}</Pill>)
+                          : 'None listed'}
+                      </dd>
                     </div>
                     <div>
                       <dt className="mb-1 text-muted-foreground">Interests</dt>
-                      <dd className="flex flex-wrap gap-1">{profile.interests.length ? profile.interests.map((s) => <Pill key={s} tone="outline">{s}</Pill>) : 'None listed'}</dd>
+                      <dd className="flex flex-wrap gap-1">
+                        {profile.interests.length
+                          ? profile.interests.map((s) => (
+                              <Pill key={s} tone="outline">
+                                {s}
+                              </Pill>
+                            ))
+                          : 'None listed'}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Usually free</dt>
@@ -163,7 +245,8 @@ export function VolunteerRecord(): React.JSX.Element {
                         {profile.availability.length
                           ? profile.availability.map((b, i) => (
                               <span key={i} className="block tabular">
-                                {WEEKDAYS[b.weekday]} {fmtRange(`2000-01-01T${b.start}`, `2000-01-01T${b.end}`)}
+                                {WEEKDAYS[b.weekday]}{' '}
+                                {fmtRange(`2000-01-01T${b.start}`, `2000-01-01T${b.end}`)}
                               </span>
                             ))
                           : 'Not given'}
@@ -179,8 +262,14 @@ export function VolunteerRecord(): React.JSX.Element {
                   ) : (
                     <ul className="divide-y">
                       {signups.map(({ activity, status }) => (
-                        <li key={activity.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                          <Link to={`/admin/activities/${activity.id}`} className="font-medium hover:underline">
+                        <li
+                          key={activity.id}
+                          className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                        >
+                          <Link
+                            to={`/admin/activities/${activity.id}`}
+                            className="font-medium hover:underline"
+                          >
                             {activity.title}
                           </Link>
                           <span className="flex items-center gap-3 text-muted-foreground">
@@ -209,7 +298,9 @@ export function VolunteerRecord(): React.JSX.Element {
                         {hours.map((h) => (
                           <TableRow key={h.id}>
                             <TableCell>{h.activityTitle}</TableCell>
-                            <TableCell className="text-muted-foreground">{fmtDate(h.date)}</TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {fmtDate(h.date)}
+                            </TableCell>
                             <TableCell className="text-right">{fmtHours(h.hours)}</TableCell>
                             <TableCell>
                               <HourPill status={h.status} />
@@ -233,7 +324,9 @@ export function VolunteerRecord(): React.JSX.Element {
           </DialogHeader>
           {cert && <CertificateView cert={cert} />}
           <DialogFooter className="items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">To save a PDF later, enter the code in Reports under Verify a certificate.</p>
+            <p className="text-sm text-muted-foreground">
+              To save a PDF later, enter the code in Reports under Verify a certificate.
+            </p>
             <Button onClick={() => setCert(null)}>Done</Button>
           </DialogFooter>
         </DialogContent>

@@ -71,6 +71,8 @@ CREATE TABLE IF NOT EXISTS signups (
   UNIQUE (activity_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS signups_by_activity ON signups (activity_id, status);
+-- Per-person lookups (directory totals, dashboards, My shifts) would otherwise scan every sign-up per volunteer.
+CREATE INDEX IF NOT EXISTS signups_by_user ON signups (user_id, status);
 
 CREATE TABLE IF NOT EXISTS hour_logs (
   id          INTEGER PRIMARY KEY,
@@ -85,6 +87,7 @@ CREATE TABLE IF NOT EXISTS hour_logs (
   created_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS hour_logs_by_status ON hour_logs (status);
+CREATE INDEX IF NOT EXISTS hour_logs_by_user ON hour_logs (user_id, status);
 
 -- A coordinator inviting a well-matched volunteer to a shift; one invite per person per shift.
 CREATE TABLE IF NOT EXISTS invites (
@@ -105,6 +108,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TEXT NOT NULL,
   read_at    TEXT
 );
+CREATE INDEX IF NOT EXISTS notifications_by_user ON notifications (user_id);
 
 CREATE TABLE IF NOT EXISTS certificates (
   code        TEXT PRIMARY KEY,

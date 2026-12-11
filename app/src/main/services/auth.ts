@@ -35,7 +35,12 @@ interface UserRow {
   password_hash: string
 }
 
-const toSession = (u: UserRow): SessionUser => ({ id: u.id, email: u.email, role: u.role, fullName: u.full_name })
+const toSession = (u: UserRow): SessionUser => ({
+  id: u.id,
+  email: u.email,
+  role: u.role,
+  fullName: u.full_name
+})
 
 /** Creates a user row (and a profile for volunteers). Shared by sign-up, admin creation and the demo seed. */
 export function createUser(
@@ -68,9 +73,21 @@ export function signup(ctx: Ctx, input: unknown): SessionUser {
   const data = parse(signupSchema, input)
   const user = createUser(ctx, data, 'volunteer')
   // The sign-up answers become the starting profile, so recommendations work from the first visit.
-  run(ctx.db, 'UPDATE volunteer_profiles SET interests = ? WHERE user_id = ?', JSON.stringify([...new Set(data.interests)]), user.id)
+  run(
+    ctx.db,
+    'UPDATE volunteer_profiles SET interests = ? WHERE user_id = ?',
+    JSON.stringify([...new Set(data.interests)]),
+    user.id
+  )
   for (const day of new Set(data.freeDays)) {
-    run(ctx.db, 'INSERT INTO availability (user_id, weekday, start_time, end_time) VALUES (?, ?, ?, ?)', user.id, day, FREE_DAY.start, FREE_DAY.end)
+    run(
+      ctx.db,
+      'INSERT INTO availability (user_id, weekday, start_time, end_time) VALUES (?, ?, ?, ?)',
+      user.id,
+      day,
+      FREE_DAY.start,
+      FREE_DAY.end
+    )
   }
   notify(
     ctx.db,
@@ -88,9 +105,11 @@ export function login(ctx: Ctx, input: unknown): SessionUser {
   const data = parse(loginSchema, input)
   const user = one<UserRow>(ctx.db, 'SELECT * FROM users WHERE email = ?', data.email)
   // Same message whether the email or the password is wrong, so the form
-  // doesn't reveal which emails have accounts.
+  // doesn't reveal which emails have accounts. It sits under the Password field rather than in a toast:
+  // a toast fades in seconds, far from the field, and never marks what to fix.
   if (!user || !verifyPassword(data.password, user.password_hash)) {
-    throw new AppError('UNAUTHORIZED', 'That email and password don’t match an account.')
+    const message = 'That email and password don’t match an account.'
+    throw new AppError('UNAUTHORIZED', message, { password: message })
   }
   return toSession(user)
 }

@@ -4,27 +4,32 @@ import type { Activity } from '@shared/types'
 
 const asDate = (stamp: string): Date => new Date(stamp.length === 10 ? `${stamp}T00:00` : stamp)
 
-export const fmtDay = (s: string): string =>
-  asDate(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+// Built once: toLocaleDateString(locale, options) builds a new formatter on every call, which made a long list
+// (a year of report entries) take seconds to draw.
+const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
+const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short' })
+const HOURS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+const COUNT = new Intl.NumberFormat('en-US')
 
-export const fmtDate = (s: string): string =>
-  asDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+export const fmtDay = (s: string): string => DAY.format(asDate(s))
 
-export const fmtTime = (s: string): string =>
-  asDate(s).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+export const fmtDate = (s: string): string => DATE.format(asDate(s))
+
+export const fmtTime = (s: string): string => TIME.format(asDate(s))
 
 export const fmtRange = (start: string, end: string): string => `${fmtTime(start)} – ${fmtTime(end)}`
 
-export const fmtMonth = (ym: string): string =>
-  asDate(`${ym}-01`).toLocaleDateString('en-US', { month: 'short' })
+export const fmtMonth = (ym: string): string => MONTH.format(asDate(`${ym}-01`))
 
 export const fmtWhen = (s: string): string => `${fmtDate(s)}, ${fmtTime(s)}`
 
 /** 2 -> "2", 2.5 -> "2.5", 1284 -> "1,284" */
-export const fmtHours = (h: number): string => h.toLocaleString('en-US', { maximumFractionDigits: 2 })
+export const fmtHours = (h: number): string => HOURS.format(h)
 
 /** 1284 -> "1,284" */
-export const fmtCount = (n: number): string => n.toLocaleString('en-US')
+export const fmtCount = (n: number): string => COUNT.format(n)
 
 /** "3 of 20 spots left", "Last spot", or "Full · 12 on waitlist". */
 export function spotsLabel({ confirmed, capacity, waitlisted }: Pick<Activity, 'confirmed' | 'capacity' | 'waitlisted'>): string {

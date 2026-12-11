@@ -7,6 +7,8 @@ import { Component, type ReactNode } from 'react'
 import { createHashRouter, Navigate, Outlet, RouterProvider, useRouteError } from 'react-router'
 import { AlertTriangle } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
+import { toast } from 'sonner'
+import { ACTION_ERROR } from '@/lib/hooks'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { AppShell } from '@/components/app-shell'
@@ -182,6 +184,15 @@ const router = createHashRouter([
     ]
   }
 ])
+
+// A failed action's error is about the page it happened on. Left up, it followed people to the next page
+// ("email and password don't match" over the sign-up form) and covered fields in a small window.
+let shownPath = router.state.location.pathname
+router.subscribe(({ location }) => {
+  if (location.pathname === shownPath) return
+  shownPath = location.pathname
+  toast.dismiss(ACTION_ERROR)
+})
 
 function ThemedToaster(): React.JSX.Element {
   const { theme } = useSession()

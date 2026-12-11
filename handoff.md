@@ -1,5 +1,20 @@
 # Turnout handoff (updated 2026-12-10)
 
+## Production-scale QA pass (2026-12-10, uncommitted)
+
+`npm run test:qa` seeds a throwaway database: 2,009 users, 4,531 approved entries and odd names. It then runs the production build through a sweep of every route and API plus workflows W1–W12. Everything passes. The inventory, acceptance criteria and bug log (B1–B8) are in `docs/qa/inventory.md`.
+
+The fixes:
+- per-user indexes;
+- `useShowMore` paging on long lists;
+- cached Intl formatters;
+- approvals bulk actions limited to visible rows, plus a no-match state;
+- "newest 500" notices;
+- Reports volunteer filter changed to a typed field with suggestions;
+- PDF spinner, and buttons hidden in print.
+
+One decision is open: a full-year PDF takes about 14 s against a 10 s target. Meeting the target means printing a dedicated report document instead of the live page.
+
 ## Type: Allo at 17px (2026-12-10, shipped)
 
 The user tried five type systems in a throwaway prototype (Geist vs Allo, same and larger sizes, Allo replacing the serif) and picked C: Allo (@fontsource/allo, 400 to 700) for body and UI, with the root at 106.25% so every rem size and spacing is one step larger. The Sitka serif headlines stay. At 960x640 the recommendation card's score line wraps to two lines; acceptable. Also from a UI-principles pass: Log hours pre-fills the only finished shift and its length, and a new shift in the sidebar's Coming up arrives with the green flash (change blindness).

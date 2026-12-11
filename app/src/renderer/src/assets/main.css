@@ -31,7 +31,7 @@
   --success-bg: #dbead6;
   --success-fg: #18452b;
   --border: rgb(60 45 25 / 0.11);
-  --input: rgb(60 45 25 / 0.2);
+  --input: rgb(60 45 25 / 0.55); /* 3:1 against card and page (WCAG 1.4.11): a field's edge must be findable */
   --ring: #1d6a42;
   --chart-1: #1d6a42;
   --chart-2: #0284c7;
@@ -82,7 +82,7 @@
   --success-bg: #16271c;
   --success-fg: #b4e2c3;
   --border: rgb(255 240 220 / 0.08);
-  --input: rgb(255 240 220 / 0.14);
+  --input: rgb(255 240 220 / 0.38); /* 3:1 against the dark card and page (WCAG 1.4.11) */
   --ring: #74cf98;
   --chart-1: #74cf98;
   --chart-2: #6aa7d8;

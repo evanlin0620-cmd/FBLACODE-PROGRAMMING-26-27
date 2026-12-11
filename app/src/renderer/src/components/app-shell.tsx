@@ -240,16 +240,7 @@ export function AppShell(): React.JSX.Element {
                   const badge = badgeFor(item.to)
                   return (
                     <li key={item.to}>
-                      <NavLink
-                        to={item.to}
-                        end={item.end}
-                        className={row}
-                        aria-label={
-                          item.to === '/notifications' && badge
-                            ? `Notifications, ${count(badge)} unread`
-                            : undefined
-                        }
-                      >
+                      <NavLink to={item.to} end={item.end} className={row}>
                         <item.icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {badge > 0 && (
@@ -259,6 +250,9 @@ export function AppShell(): React.JSX.Element {
                             <span className="sr-only">{count(badge)}</span>
                             {item.to === '/admin/approvals' && (
                               <span className="sr-only"> entries waiting</span>
+                            )}
+                            {item.to === '/notifications' && (
+                              <span className="sr-only"> unread</span>
                             )}
                           </span>
                         )}
@@ -302,15 +296,13 @@ export function AppShell(): React.JSX.Element {
           <NavLink to="/help" className={row}>
             <CircleHelp className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
             <span className="flex-1">Help &amp; questions</span>
-            <kbd className="rounded border bg-background px-1 font-mono text-[11px] leading-4 text-muted-foreground">
+            <kbd className="rounded border bg-background px-1 font-mono text-xs leading-4 text-muted-foreground">
               ?
             </kbd>
           </NavLink>
           <DropdownMenu>
-            <DropdownMenuTrigger
-              className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-foreground/[0.04] data-[state=open]:bg-foreground/[0.04]"
-              aria-label={`Account menu for ${user.fullName}`}
-            >
+            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-foreground/[0.04] data-[state=open]:bg-foreground/[0.04]">
+              <span className="sr-only">Account menu for </span>
               <span
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-medium"
                 aria-hidden

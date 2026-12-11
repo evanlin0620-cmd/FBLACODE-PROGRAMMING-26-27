@@ -176,7 +176,7 @@ function ExampleRoles(): React.JSX.Element {
     <section aria-labelledby="example-org" className="grid gap-2">
       <p id="example-org" className="flex flex-wrap items-center gap-2 text-sm text-paper-ink-2">
         {EXAMPLE_ORGANIZATION}
-        <span className="rounded bg-warning-bg px-1.5 text-[11px] leading-5 font-medium text-warning">
+        <span className="rounded bg-warning-bg px-1.5 text-xs leading-5 font-medium text-warning">
           Example data
         </span>
       </p>
@@ -218,7 +218,8 @@ function AuthFrame({
   footer,
   hero,
   aside,
-  wide
+  wide,
+  anchored
 }: {
   title: string
   subtitle: ReactNode
@@ -229,6 +230,8 @@ function AuthFrame({
   /** Under the sheet on the left: the example organization's accounts, when they are on offer. */
   aside?: ReactNode
   wide?: boolean
+  /** Pin the form's top instead of centring it, so an error line grows downward and nothing jumps. */
+  anchored?: boolean
 }): React.JSX.Element {
   return (
     <main className="grid min-h-svh md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -257,7 +260,8 @@ function AuthFrame({
               className={cn(
                 'grid flex-1 place-items-center py-6 [@media(max-height:720px)]:py-4',
                 // At 1280x800 the sheet plus both example tiles ran ~30px past the window; the sheet shrinks first.
-                aside && '[@media(max-height:760px)]:hidden [@media(max-height:880px)]:py-3 [@media(max-height:880px)]:[zoom:0.84]'
+                aside &&
+                  '[@media(max-height:760px)]:hidden [@media(max-height:880px)]:py-3 [@media(max-height:880px)]:[zoom:0.84]'
               )}
             >
               <Clipboard />
@@ -268,7 +272,13 @@ function AuthFrame({
           </>
         )}
       </section>
-      <section className="flex flex-col justify-center bg-card px-6 py-10 md:px-12 lg:px-16">
+      <section
+        className={cn(
+          'flex flex-col bg-card px-6 py-10 md:px-12 lg:px-16',
+          // shortcut: 214px is half the sign-in block's height, so it sits where centring put it; retune if that form grows.
+          anchored ? 'justify-start pt-[max(40px,calc(50svh-214px))]' : 'justify-center'
+        )}
+      >
         <div className={cn('mx-auto w-full', wide ? 'max-w-[440px]' : 'max-w-[360px]')}>
           <Brand className="mb-8 md:hidden" />
           <h1 className="text-2xl font-medium">{title}</h1>
@@ -326,6 +336,7 @@ export function LoginPage(): React.JSX.Element {
         </>
       }
       aside={example ? <ExampleRoles /> : undefined}
+      anchored
       footer={
         <>
           New here?{' '}
@@ -418,6 +429,7 @@ export function WelcomePage(): React.JSX.Element {
       title="Set up your organization"
       subtitle="Create the first coordinator account. Volunteers make their own accounts later."
       aside={<ExampleRoles />}
+      wide
     >
       <form onSubmit={submit} noValidate>
         <FieldGroup className="gap-4">
@@ -434,30 +446,33 @@ export function WelcomePage(): React.JSX.Element {
               />
             )}
           </FormField>
-          <FormField label="Your name" error={check.error('fullName')}>
-            {(p) => (
-              <Input
-                {...p}
-                autoComplete="name"
-                value={form.fullName}
-                onChange={set('fullName')}
-                onBlur={check.touch('fullName')}
-              />
-            )}
-          </FormField>
-          <FormField label="Email" error={check.error('email')}>
-            {(p) => (
-              <Input
-                {...p}
-                type="email"
-                autoComplete="email"
-                value={form.email}
-                placeholder="you@example.org"
-                onChange={set('email')}
-                onBlur={check.touch('email')}
-              />
-            )}
-          </FormField>
+          {/* Name and email share a row, as on sign-up, so Create organization fits a 960x640 window. */}
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Your name" error={check.error('fullName')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  autoComplete="name"
+                  value={form.fullName}
+                  onChange={set('fullName')}
+                  onBlur={check.touch('fullName')}
+                />
+              )}
+            </FormField>
+            <FormField label="Email" error={check.error('email')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="email"
+                  autoComplete="email"
+                  value={form.email}
+                  placeholder="you@example.org"
+                  onChange={set('email')}
+                  onBlur={check.touch('email')}
+                />
+              )}
+            </FormField>
+          </div>
           <FormField
             label="Password"
             error={check.error('password')}

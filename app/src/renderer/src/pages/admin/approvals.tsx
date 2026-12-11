@@ -1,19 +1,33 @@
 /** Hour approvals: review logged hours one by one or in bulk. Rejections need a reason. */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ClipboardCheck, Search } from 'lucide-react'
+import { ClipboardCheck, Search, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { EmptyState, Loader, PageBody, PageHeader } from '@/components/page'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { EmptyState, Loader, PageBody, PageHeader, ShowMore } from '@/components/page'
 import { HourPill } from '@/components/status'
 import { FormField } from '@/components/form'
-import { refreshNavCounts, useMutation, useQuery } from '@/lib/hooks'
-import { fmtDate, fmtHours, initials } from '@/lib/format'
+import { refreshNavCounts, useMutation, useQuery, useShowMore } from '@/lib/hooks'
+import { fmtCount, fmtDate, fmtHours, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { HourStatus } from '@shared/types'
 
@@ -28,11 +42,25 @@ export function Approvals(): React.JSX.Element {
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
-    return (list.data ?? []).filter((h) => !term || h.volunteerName.toLowerCase().includes(term) || h.activityTitle.toLowerCase().includes(term))
+    return (list.data ?? []).filter(
+      (h) =>
+        !term ||
+        h.volunteerName.toLowerCase().includes(term) ||
+        h.activityTitle.toLowerCase().includes(term)
+    )
   }, [list.data, q])
-  const allChecked = rows.length > 0 && rows.every((r) => selected.includes(r.id))
+  const page = useShowMore(rows, [tab, q])
+  // Bulk actions only touch rows on screen: a selection hidden by a later search or a page not yet shown is never
+  // approved unseen.
+  const shownIds = new Set(page.shown.map((r) => r.id))
+  const picked = selected.filter((id) => shownIds.has(id))
+  const allChecked = page.shown.length > 0 && page.shown.every((r) => selected.includes(r.id))
 
-  const decide = async (ids: number[], decision: 'approved' | 'rejected', note = ''): Promise<boolean> => {
+  const decide = async (
+    ids: number[],
+    decision: 'approved' | 'rejected',
+    note = ''
+  ): Promise<boolean> => {
     const r = await review.run({ ids, decision, note })
     if (!r) return false
     setSelected((s) => s.filter((id) => !ids.includes(id)))
@@ -59,119 +87,185 @@ export function Approvals(): React.JSX.Element {
           }}
           className="gap-0"
         >
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <TabsList>
-            <TabsTrigger value="pending">Waiting</TabsTrigger>
-            <TabsTrigger value="approved">Approved</TabsTrigger>
-            <TabsTrigger value="rejected">Not approved</TabsTrigger>
-          </TabsList>
-          <div className="relative w-[280px]">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input data-page-search aria-label="Search by volunteer or activity" className="pl-9" placeholder="Search volunteer or activity" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          {tab === 'pending' && selected.length > 0 && (
-            <div className="ml-auto flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">{selected.length} selected</span>
-              <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => setRejecting(selected)}>
-                Send back selected
-              </Button>
-              <Button onClick={() => decide(selected, 'approved')} disabled={review.pending}>
-                Approve {selected.length} selected
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <TabsContent value={tab}>
-        <Loader query={list} skeleton="table">
-          {() =>
-            rows.length === 0 ? (
-              <EmptyState
-                icon={<ClipboardCheck />}
-                title={tab === 'pending' ? 'All caught up' : 'Nothing here yet'}
-                description={tab === 'pending' ? 'New hour logs will appear here for review.' : 'Reviewed entries will be listed here.'}
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <TabsList>
+              <TabsTrigger value="pending">Waiting</TabsTrigger>
+              <TabsTrigger value="approved">Approved</TabsTrigger>
+              <TabsTrigger value="rejected">Not approved</TabsTrigger>
+            </TabsList>
+            <div className="relative w-[280px]">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
               />
-            ) : (
-              <div className="rounded-2xl border bg-card">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {tab === 'pending' && (
-                        <TableHead className="w-10 pl-4">
-                          <Checkbox
-                            aria-label="Select all"
-                            checked={allChecked}
-                            onCheckedChange={(c) => setSelected(c ? rows.map((r) => r.id) : [])}
-                          />
-                        </TableHead>
-                      )}
-                      <TableHead className={tab === 'pending' ? '' : 'pl-4'}>Volunteer</TableHead>
-                      <TableHead>Activity</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Hours</TableHead>
-                      {/* Every Waiting row is "Pending", so that tab trades the status column for actions to fit 960px. */}
-                      {tab === 'pending' ? <TableHead className="pr-4 text-right">Actions</TableHead> : <TableHead>Status</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((h) => (
-                      <TableRow key={h.id} data-state={selected.includes(h.id) ? 'selected' : undefined}>
-                        {tab === 'pending' && (
-                          <TableCell className="pl-4">
-                            <Checkbox
-                              aria-label={`Select ${h.volunteerName}, ${h.activityTitle}`}
-                              checked={selected.includes(h.id)}
-                              onCheckedChange={(c) => setSelected(c ? [...selected, h.id] : selected.filter((x) => x !== h.id))}
-                            />
-                          </TableCell>
-                        )}
-                        <TableCell className={cn('min-w-32 whitespace-normal', tab !== 'pending' && 'pl-4')}>
-                          <Link to={`/admin/volunteers/${h.userId}`} className="flex items-center gap-2.5 font-medium hover:underline">
-                            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground" aria-hidden>
-                              {initials(h.volunteerName)}
-                            </span>
-                            {h.volunteerName}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="min-w-36 whitespace-normal">
-                          {h.activityTitle}
-                          {h.note && <p className="text-xs text-muted-foreground">“{h.note}”</p>}
-                          {h.status === 'rejected' && h.reviewNote && <p className="text-xs text-destructive">Reason: {h.reviewNote}</p>}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">{fmtDate(h.date)}</TableCell>
-                        <TableCell className="text-right font-medium">{fmtHours(h.hours)}</TableCell>
-                        {tab !== 'pending' && (
-                          <TableCell>
-                            <HourPill status={h.status} />
-                          </TableCell>
-                        )}
-                        {tab === 'pending' && (
-                          <TableCell className="pr-4 text-right">
-                            <div className="flex justify-end gap-1">
-                              <Button variant="ghost" size="sm" onClick={() => setRejecting([h.id])} aria-label={`Send back ${h.volunteerName}, ${h.activityTitle}`}>
-                                Send back
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => decide([h.id], 'approved')}
-                                disabled={review.pending}
-                                aria-label={`Approve ${h.volunteerName}, ${h.activityTitle}`}
-                              >
-                                Approve
-                              </Button>
-                            </div>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <Input
+                data-page-search
+                aria-label="Search by volunteer or activity"
+                className="pl-9"
+                placeholder="Search volunteer or activity"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+            {tab === 'pending' && picked.length > 0 && (
+              <div className="ml-auto flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">{picked.length} selected</span>
+                <Button
+                  variant="outline"
+                  className="border-destructive/40 text-destructive hover:bg-destructive/5"
+                  onClick={() => setRejecting(picked)}
+                >
+                  Send back selected
+                </Button>
+                <Button onClick={() => decide(picked, 'approved')} disabled={review.pending}>
+                  Approve {picked.length} selected
+                </Button>
               </div>
-            )
-          }
-        </Loader>
-        </TabsContent>
+            )}
+          </div>
+
+          <TabsContent value={tab}>
+            <Loader query={list} skeleton="table">
+              {() =>
+                rows.length === 0 && q.trim() && list.data?.length ? (
+                  // A search that matches nothing must not read as an empty queue while entries still wait.
+                  <EmptyState
+                    icon={<SearchX />}
+                    title="No entries match"
+                    description={`Nothing matches “${q.trim()}”. ${fmtCount(list.data.length)} ${list.data.length === 1 ? 'entry is' : 'entries are'} in this tab.`}
+                    action={<Button onClick={() => setQ('')}>Clear search</Button>}
+                  />
+                ) : rows.length === 0 ? (
+                  <EmptyState
+                    icon={<ClipboardCheck />}
+                    title={tab === 'pending' ? 'All caught up' : 'Nothing here yet'}
+                    description={
+                      tab === 'pending'
+                        ? 'New hour logs will appear here for review.'
+                        : 'Reviewed entries will be listed here.'
+                    }
+                  />
+                ) : (
+                  <div className="rounded-2xl border bg-card">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          {tab === 'pending' && (
+                            <TableHead className="w-10 pl-4">
+                              <Checkbox
+                                aria-label="Select all"
+                                checked={allChecked}
+                                onCheckedChange={(c) =>
+                                  setSelected(c ? page.shown.map((r) => r.id) : [])
+                                }
+                              />
+                            </TableHead>
+                          )}
+                          <TableHead className={tab === 'pending' ? '' : 'pl-4'}>
+                            Volunteer
+                          </TableHead>
+                          <TableHead>Activity</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead className="text-right">Hours</TableHead>
+                          {/* Every Waiting row is "Pending", so that tab trades the status column for actions to fit 960px. */}
+                          {tab === 'pending' ? (
+                            <TableHead className="pr-4 text-right">Actions</TableHead>
+                          ) : (
+                            <TableHead>Status</TableHead>
+                          )}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {page.shown.map((h) => (
+                          <TableRow
+                            key={h.id}
+                            data-state={selected.includes(h.id) ? 'selected' : undefined}
+                          >
+                            {tab === 'pending' && (
+                              <TableCell className="pl-4">
+                                <Checkbox
+                                  aria-label={`Select ${h.volunteerName}, ${h.activityTitle}`}
+                                  checked={selected.includes(h.id)}
+                                  onCheckedChange={(c) =>
+                                    setSelected(
+                                      c ? [...selected, h.id] : selected.filter((x) => x !== h.id)
+                                    )
+                                  }
+                                />
+                              </TableCell>
+                            )}
+                            <TableCell
+                              className={cn(
+                                'min-w-32 whitespace-normal',
+                                tab !== 'pending' && 'pl-4'
+                              )}
+                            >
+                              <Link
+                                to={`/admin/volunteers/${h.userId}`}
+                                className="flex items-center gap-2.5 font-medium hover:underline"
+                              >
+                                <span
+                                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground"
+                                  aria-hidden
+                                >
+                                  {initials(h.volunteerName)}
+                                </span>
+                                {h.volunteerName}
+                              </Link>
+                            </TableCell>
+                            <TableCell className="min-w-36 whitespace-normal">
+                              {h.activityTitle}
+                              {h.note && (
+                                <p className="text-xs text-muted-foreground">“{h.note}”</p>
+                              )}
+                              {h.status === 'rejected' && h.reviewNote && (
+                                <p className="text-xs text-destructive">Reason: {h.reviewNote}</p>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {fmtDate(h.date)}
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              {fmtHours(h.hours)}
+                            </TableCell>
+                            {tab !== 'pending' && (
+                              <TableCell>
+                                <HourPill status={h.status} />
+                              </TableCell>
+                            )}
+                            {tab === 'pending' && (
+                              <TableCell className="pr-4 text-right">
+                                <div className="flex justify-end gap-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setRejecting([h.id])}
+                                    aria-label={`Send back ${h.volunteerName}, ${h.activityTitle}`}
+                                  >
+                                    Send back
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => decide([h.id], 'approved')}
+                                    disabled={review.pending}
+                                    aria-label={`Approve ${h.volunteerName}, ${h.activityTitle}`}
+                                  >
+                                    Approve
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    <ShowMore page={page} noun="entries" className="border-t" />
+                  </div>
+                )
+              }
+            </Loader>
+          </TabsContent>
         </Tabs>
       </PageBody>
 
@@ -187,8 +281,14 @@ export function Approvals(): React.JSX.Element {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Send {rejecting && rejecting.length > 1 ? `${rejecting.length} entries` : 'this entry'} back?</DialogTitle>
-            <DialogDescription>The volunteer sees your reason and can log the hours again.</DialogDescription>
+            <DialogTitle>
+              Send{' '}
+              {rejecting && rejecting.length > 1 ? `${rejecting.length} entries` : 'this entry'}{' '}
+              back?
+            </DialogTitle>
+            <DialogDescription>
+              The volunteer sees your reason and can log the hours again.
+            </DialogDescription>
           </DialogHeader>
           <FormField label="Reason" error={review.fieldErrors.note}>
             {(p) => (

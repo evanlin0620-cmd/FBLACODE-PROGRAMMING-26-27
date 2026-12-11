@@ -43,10 +43,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
-import { EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
+import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
 import { CapacityBar, Pill } from '@/components/status'
 import { FormField, numberValue } from '@/components/form'
-import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
+import { useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { activitySchema } from '@shared/schemas'
 import { cn } from '@/lib/utils'
 import { fmtCount, fmtDay, fmtRange, nowStamp } from '@/lib/format'
@@ -56,6 +56,7 @@ export function AdminActivities(): React.JSX.Element {
   const [q, setQ] = useState('')
   const [includePast, setIncludePast] = useState(false)
   const list = useQuery('activities.list', { q: q.trim() || undefined, includePast })
+  const page = useShowMore(list.data, [q, includePast])
   const navigate = useNavigate()
 
   return (
@@ -121,7 +122,7 @@ export function AdminActivities(): React.JSX.Element {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((a) => (
+                    {page.shown.map((a) => (
                       <TableRow
                         key={a.id}
                         className="cursor-pointer"
@@ -158,6 +159,7 @@ export function AdminActivities(): React.JSX.Element {
                     ))}
                   </TableBody>
                 </Table>
+                <ShowMore page={page} noun="activities" className="border-t" />
               </div>
             )
           }

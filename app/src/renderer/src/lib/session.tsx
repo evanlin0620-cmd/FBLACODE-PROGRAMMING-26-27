@@ -14,6 +14,7 @@ import {
   type ReactNode
 } from 'react'
 import { DEFAULT_ORGANIZATION, type SessionUser, type SetupStatus } from '@shared/types'
+import { toast } from 'sonner'
 import { api } from './api'
 
 interface SessionValue {
@@ -100,6 +101,8 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
 
   const logout = useCallback(async () => {
     await api('auth.logout')
+    // Toasts belong to the session that raised them; one paused under the pointer outlived sign-out.
+    toast.dismiss()
     setUser(null)
   }, [])
 

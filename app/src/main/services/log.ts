@@ -4,11 +4,18 @@
  * who changed what, so admins can trace any approval or edit.
  */
 import { all, run, type Db } from '../db'
-import type { AuditEntry, Notification } from '@shared/types'
+import { RECENT_LIMIT, type AuditEntry, type Notification } from '@shared/types'
 import { type Ctx, parse, requireAdmin, requireUser } from './context'
 import { idsSchema } from '@shared/schemas'
 
-export function notify(db: Db, now: string, userId: number, type: string, subject: string, body: string): void {
+export function notify(
+  db: Db,
+  now: string,
+  userId: number,
+  type: string,
+  subject: string,
+  body: string
+): void {
   run(
     db,
     'INSERT INTO notifications (user_id, type, subject, body, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -70,9 +77,11 @@ const NOTIFICATION_SELECT = `
 /** The logged-in user's inbox, newest first. */
 export function myNotifications(ctx: Ctx): Notification[] {
   const user = requireUser(ctx)
-  return all<NotificationRow>(ctx.db, `${NOTIFICATION_SELECT} WHERE n.user_id = ? ORDER BY n.id DESC`, user.id).map(
-    toNotification
-  )
+  return all<NotificationRow>(
+    ctx.db,
+    `${NOTIFICATION_SELECT} WHERE n.user_id = ? ORDER BY n.id DESC`,
+    user.id
+  ).map(toNotification)
 }
 
 /** Marks some (or, with an empty list, all) of the user's own notifications as read. */
@@ -80,12 +89,23 @@ export function markRead(ctx: Ctx, ids: unknown): void {
   const user = requireUser(ctx)
   const list = parse(idsSchema, ids)
   if (list.length === 0) {
-    run(ctx.db, 'UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL', ctx.now(), user.id)
+    run(
+      ctx.db,
+      'UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL',
+      ctx.now(),
+      user.id
+    )
     return
   }
   for (const id of list) {
     // The user_id check stops anyone from marking someone else's messages.
-    run(ctx.db, 'UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL', ctx.now(), id, user.id)
+    run(
+      ctx.db,
+      'UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL',
+      ctx.now(),
+      id,
+      user.id
+    )
   }
 }
 
@@ -95,7 +115,7 @@ export function outbox(ctx: Ctx, q?: unknown): Notification[] {
   const search = typeof q === 'string' && q.trim() ? `%${q.trim()}%` : '%'
   return all<NotificationRow>(
     ctx.db,
-    `${NOTIFICATION_SELECT} WHERE u.email LIKE ? OR n.subject LIKE ? ORDER BY n.id DESC LIMIT 500`,
+    `${NOTIFICATION_SELECT} WHERE u.email LIKE ? OR n.subject LIKE ? ORDER BY n.id DESC LIMIT ${RECENT_LIMIT}`,
     search,
     search
   ).map(toNotification)
@@ -103,10 +123,18 @@ export function outbox(ctx: Ctx, q?: unknown): Notification[] {
 
 export function listAudit(ctx: Ctx): AuditEntry[] {
   requireAdmin(ctx)
-  return all<{ id: number; name: string | null; action: string; entity: string; entity_id: number | null; detail: string; at: string }>(
+  return all<{
+    id: number
+    name: string | null
+    action: string
+    entity: string
+    entity_id: number | null
+    detail: string
+    at: string
+  }>(
     ctx.db,
     `SELECT a.id, u.full_name AS name, a.action, a.entity, a.entity_id, a.detail, a.at
-     FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.id DESC LIMIT 500`
+     FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.id DESC LIMIT ${RECENT_LIMIT}`
   ).map((r) => ({
     id: r.id,
     actorName: r.name ?? 'System',
