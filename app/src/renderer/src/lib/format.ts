@@ -10,6 +10,7 @@ const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short',
 const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short' })
+const MONTH_YEAR = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
 const HOURS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 const COUNT = new Intl.NumberFormat('en-US')
 
@@ -22,6 +23,9 @@ export const fmtTime = (s: string): string => TIME.format(asDate(s))
 export const fmtRange = (start: string, end: string): string => `${fmtTime(start)} – ${fmtTime(end)}`
 
 export const fmtMonth = (ym: string): string => MONTH.format(asDate(`${ym}-01`))
+
+/** "2026-11" -> "November 2026" */
+export const fmtMonthYear = (ym: string): string => MONTH_YEAR.format(asDate(`${ym}-01`))
 
 export const fmtWhen = (s: string): string => `${fmtDate(s)}, ${fmtTime(s)}`
 

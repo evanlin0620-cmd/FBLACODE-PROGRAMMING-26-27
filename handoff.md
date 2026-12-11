@@ -1,6 +1,6 @@
 # Turnout handoff (updated 2026-12-10)
 
-## Production-scale QA pass (2026-12-10, uncommitted)
+## Production-scale QA pass (2026-12-10, shipped in 91f53e1)
 
 `npm run test:qa` seeds a throwaway database: 2,009 users, 4,531 approved entries and odd names. It then runs the production build through a sweep of every route and API plus workflows W1–W12. Everything passes. The inventory, acceptance criteria and bug log (B1–B8) are in `docs/qa/inventory.md`.
 
@@ -13,7 +13,12 @@ The fixes:
 - Reports volunteer filter changed to a typed field with suggestions;
 - PDF spinner, and buttons hidden in print.
 
-One decision is open: a full-year PDF takes about 14 s against a 10 s target. Meeting the target means printing a dedicated report document instead of the live page.
+The same pass covered the sign-in and sign-up loop: 7 passes, stopping on success with a 4/5 judge score in every category and 0 axe critical or serious findings. It also made the window keep the person's size: it's remembered between launches, fitted to the current screen, and saved after each resize. Details and scores are in `docs/qa/inventory.md`.
+
+Open decisions:
+- A full-year PDF takes about 14 s against a 10 s target. Meeting the target means printing a dedicated report document instead of the live page.
+- The 375px width in the request can't be tested, because the window's minimum is 960px. It would need a phone layout.
+- Low-severity UI items: the scrollbar shifts the sign-in form about 6px, the setup placeholder reads like a value, the single-letter weekday chips repeat T and S, and the strength bars and chip borders are faint in dark mode.
 
 ## Type: Allo at 17px (2026-12-10, shipped)
 

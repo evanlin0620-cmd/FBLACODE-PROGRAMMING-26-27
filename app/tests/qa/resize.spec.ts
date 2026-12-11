@@ -60,6 +60,28 @@ const resize = (app: ElectronApplication, w: number, h: number): Promise<void> =
     [w, h]
   )
 
+/** Waits for the page to finish loading and lay out: no loading skeleton, then two painted frames. */
+async function settle(page: Page): Promise<void> {
+  await page.waitForFunction(() => !document.querySelector('[role="status"][aria-label="Loading"]'))
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  )
+}
+
+/** Resizes, then waits until the page reports the new size and has laid out at it. */
+async function resizeAndSettle(
+  app: ElectronApplication,
+  page: Page,
+  w: number,
+  h: number
+): Promise<void> {
+  await resize(app, w, h)
+  await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h], {
+    timeout: 5000
+  })
+  await settle(page)
+}
+
 /** What doesn't fit the window right now. */
 function problems(page: Page, w: number, h: number): Promise<string[]> {
   return page.evaluate(
@@ -123,16 +145,10 @@ test('every screen reflows when the window is resized', async () => {
     await page.waitForURL(role === 'admin' ? /#\/admin$/ : /#\/dashboard$/)
     for (const route of ROUTES[role]) {
       await page.evaluate((r) => void (location.hash = '#' + r), route)
-      await page.waitForTimeout(400)
+      await settle(page)
       // Live: resize while the screen is open, as a person dragging the edge does.
       for (const [w, h] of SIZES) {
-        await resize(app, w, h)
-        await page
-          .waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h], {
-            timeout: 5000
-          })
-          .catch(() => {})
-        await page.waitForTimeout(120)
+        await resizeAndSettle(app, page, w, h)
         for (const p of await problems(page, w, h)) found.push(`${route} at ${w}x${h}: ${p}`)
       }
     }
@@ -141,8 +157,7 @@ test('every screen reflows when the window is resized', async () => {
   }
   // The sign-in screen too.
   for (const [w, h] of SIZES) {
-    await resize(app, w, h)
-    await page.waitForTimeout(120)
+    await resizeAndSettle(app, page, w, h)
     for (const p of await problems(page, w, h)) found.push(`/login at ${w}x${h}: ${p}`)
   }
   // The minimum size holds: the window can't be dragged smaller than the layout supports.

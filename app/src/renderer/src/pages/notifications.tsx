@@ -87,9 +87,11 @@ export function NotificationsPage(): React.JSX.Element {
                     </button>
                   </li>
                 ))}
-                <li>
-                  <ShowMore page={page} noun="notifications" />
-                </li>
+                {page.shown.length < page.total && (
+                  <li>
+                    <ShowMore page={page} noun="notifications" />
+                  </li>
+                )}
               </ul>
             )
           }

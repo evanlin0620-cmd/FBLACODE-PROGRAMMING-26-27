@@ -38,9 +38,22 @@ import { Meter } from '@/components/status'
 import { FormField } from '@/components/form'
 import { CertificateView } from '@/components/certificate-view'
 import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
-import { chunkCode, fmtCount, fmtDate, fmtDay, fmtHours, fmtMonth, today } from '@/lib/format'
+import {
+  chunkCode,
+  fmtCount,
+  fmtDate,
+  fmtDay,
+  fmtHours,
+  fmtMonth,
+  fmtMonthYear,
+  today
+} from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
+
+/** How a volunteer reads in the filter's suggestions; typing it exactly is what picks them. */
+const volunteerLabel = (v: { fullName: string; email: string }): string =>
+  `${v.fullName} (${v.email})`
 
 /** "November 2026" groups, in the report's newest-first order, each with its total. */
 function byMonth(rows: ReportRow[]): { month: string; rows: ReportRow[]; hours: number }[] {
@@ -50,10 +63,7 @@ function byMonth(rows: ReportRow[]): { month: string; rows: ReportRow[]; hours: 
     const key = r.date.slice(0, 7)
     let month = names.get(key)
     if (!month) {
-      month = new Date(`${key}-01T00:00`).toLocaleDateString('en-US', {
-        month: 'long',
-        year: 'numeric'
-      })
+      month = fmtMonthYear(key)
       names.set(key, month)
     }
     const list = groups.get(month)
@@ -185,7 +195,7 @@ export function Reports(): React.JSX.Element {
   const [who, setWho] = useState('')
   const volunteers = useQuery('volunteers.search', {})
   const volunteerId = useMemo(
-    () => new Map(volunteers.data?.map((v) => [`${v.fullName} (${v.email})`, v.userId])),
+    () => new Map(volunteers.data?.map((v) => [volunteerLabel(v), v.userId])),
     [volunteers.data]
   ).get(who.trim())
   const filter: ReportFilter = {
@@ -293,7 +303,7 @@ export function Reports(): React.JSX.Element {
                     />
                     <datalist id="report-volunteers">
                       {volunteers.data?.map((v) => (
-                        <option key={v.userId} value={`${v.fullName} (${v.email})`} />
+                        <option key={v.userId} value={volunteerLabel(v)} />
                       ))}
                     </datalist>
                   </>

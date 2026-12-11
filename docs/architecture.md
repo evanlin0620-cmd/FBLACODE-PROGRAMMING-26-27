@@ -23,6 +23,7 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 | File | Job |
 |------|-----|
 | `index.ts` | Entry point. Opens the DB in `userData/servehub.db`, seeds demo data on first run, registers IPC, creates a sandboxed window (`contextIsolation`, no Node, `sandbox: true`). Blocks navigation away from the app and opens only `https://` links externally. |
+| `window-state.ts` | Remembers the window's size, place and maximized state in `userData/window-state.json` (saved after each resize or move and on close). On launch it restores them, shrunk and pulled onto a screen that is connected now. |
 | `ipc.ts` | The single IPC channel `api`. Checks the sender is the app's own page, looks up the handler by name, builds a `Ctx`, and always returns `Result` (`{ ok, data }` or `{ ok: false, error }`). `AppError` becomes a friendly message; anything else is logged and returned as `INTERNAL`. Holds the logged-in `session` (main process only, the UI can't forge it). Also owns the two file-writing actions: CSV export and print-to-PDF via a save dialog. |
 | `db/index.ts` | `openDb` (foreign keys on, WAL for files), `tx` (`BEGIN IMMEDIATE` … `COMMIT`/`ROLLBACK`), and the `one` / `all` / `run` query helpers. |
 | `db/schema.ts` | `CREATE TABLE IF NOT EXISTS` for users, volunteer_profiles, skills, volunteer_skills, availability, activities, activity_skills, signups (with `reminded_at`, added by a guarded ALTER in `db/index.ts` for older databases), invites, hour_logs, notifications, certificates, audit_log. CHECK constraints repeat the key rules (hours 0–24, end after start, capacity > 0). |
@@ -56,7 +57,7 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 
 - `App.tsx`: route tree with role guards (`PublicOnly`, `RequireRole`), error boundary, toaster.
 - `lib/api.ts`: typed `api(name, input)`; unwraps `Result` or throws `ApiError(code, message, fields)`.
-- `lib/hooks.ts`: `useQuery` (load on mount and when input changes, ignores stale answers, `reload()`) and `useMutation` (double-click guard, field errors for forms, toast for other errors).
+- `lib/hooks.ts`: `useQuery` (load on mount and when input changes, ignores stale answers, `reload()`), `useMutation` (double-click guard, field errors for forms, toast for other errors; every error toast shares the id `ACTION_ERROR`, which `App` clears when the page changes) and `useShowMore` (shows a long list a page at a time; `ShowMore` in `components/page` draws its button).
 - `lib/session.tsx`: mirrors the main-process session (`auth.me`) and the light/dark theme.
 - `lib/format.ts`: display formatting (`fmtDay`, `fmtRange`, `fmtHours`, `nowStamp`, `today`, …).
 - `lib/utils.ts`: `cn` and `returnFocusOnClose` (focus restore for state-driven dialogs).
@@ -88,4 +89,5 @@ Failures follow the same path back: `AppError` → `{ ok: false, error: { code, 
 
 - `npm test` (vitest): `tests/unit/*` exercise the services against an in-memory DB (`openDb(':memory:')`, fixed `now`): access control, activities, sign-ups/waitlist, hours, recommendations, reports and CSV.
 - `npm run test:e2e` (Playwright + Electron): `tests/e2e/*` boot the built app with `SERVEHUB_DATA_DIR` pointed at a temp folder and walk the main flows, saving screenshots.
+- `npm run test:qa` (Playwright + Electron, `playwright.qa.config.ts`): `tests/qa/*` run the app against a production-scale throwaway database. Covers every route and API within budget, workflows W1–W12, the sign-in and sign-up loop (axe, overlap and focus checks) and live window resizing. The criteria and bug log are in `docs/qa/inventory.md`.
 - `npm run typecheck` checks the node (main/preload/shared) and web (renderer) projects separately.

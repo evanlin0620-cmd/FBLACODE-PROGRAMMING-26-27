@@ -198,7 +198,12 @@ test('auth flow passes the exit checklist at every size and mode, from a fresh i
     )
 
     const capture = async (screen: string, focus = false): Promise<void> => {
-      await page.waitForTimeout(300)
+      // Let entrance motion finish (endless ones, like a spinner, never do) before the picture.
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)
+      )
       await page.screenshot({ path: join(OUT, `${c.name}-${screen}.png`) })
       const broken = await page.evaluate(() =>
         [...document.images]
@@ -286,7 +291,9 @@ test('auth flow passes the exit checklist at every size and mode, from a fresh i
     if (c.scheme === 'dark')
       await step('choose the dark theme', async () => {
         await page.getByRole('button', { name: /^Account menu/ }).click()
-        await page.getByRole('menuitem', { name: 'Theme' }).click()
+        // A click on a submenu trigger can race its hover-open; ArrowRight opens it every time.
+        await page.getByRole('menuitem', { name: 'Theme' }).focus()
+        await page.keyboard.press('ArrowRight')
         await page.getByRole('menuitemradio', { name: 'Dark' }).click()
         await page.keyboard.press('Escape')
         await expect.poll(isDark).toBe(true)

@@ -4,6 +4,7 @@
 
 ```bash
 npm run test:e2e     # builds, then Playwright drives the real app; refreshes tests/e2e/screenshots
+npm run test:qa      # builds, then runs tests/qa against a production-scale throwaway database (see docs/qa/inventory.md)
 ```
 
 Before calling UI or service work done: typecheck, `npm test`, and `npm run test:e2e` for anything a user can see. Four lint errors predate this work (`ipc.ts` return type, `session.tsx` exports, `profile.tsx` effect); don't count them as yours.

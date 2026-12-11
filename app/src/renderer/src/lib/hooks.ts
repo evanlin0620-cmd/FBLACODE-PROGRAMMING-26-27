@@ -164,12 +164,13 @@ export interface Mutation<I, O> {
   clearField: (name: string) => void
 }
 
+/** One id for every failed action's toast: a repeat replaces it, and App clears it when the page changes. */
+export const ACTION_ERROR = 'action-error'
+
 /**
  * Sends a change to the backend. Field errors come back for the form to show
  * under each input; other errors show as a toast. Returns undefined on failure.
  */
-/** One id for every failed action's toast: a repeat replaces it, and App clears it when the page changes. */
-export const ACTION_ERROR = 'action-error'
 
 export function useMutation<K extends ApiName>(
   name: K,

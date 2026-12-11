@@ -91,7 +91,9 @@ The sweep visits every route for its role, at both sizes, against all the budget
 
 This test covers first-run setup, then sign in (a wrong password, then the right one), then volunteer sign-up, then the dashboard.
 
-**Fresh start.** Every config starts from an empty data folder and a new Electron profile. The configs are 960×640 and 1440×900, each in light and dark. Dark is chosen in the account menu after setup, because a new install is always light.
+**Fresh start.** Every config starts from an empty data folder and a new Electron profile. The configs are 960×640 and 1440×900, each in light and dark.
+
+**375px is blocked, not tested.** The request named 375px and 1440px. Turnout is a desktop app whose window can't be made narrower than 960px of content (`minWidth` in `src/main/index.ts`), so no person can see it at 375px. 960×640, the smallest size the window allows, stands in for it. Testing 375px would mean building a phone layout, which is a product decision. Dark is chosen in the account menu after setup, because a new install is always light.
 
 **Every screen must pass:**
 - no console, page or request errors, and no broken images;
@@ -104,6 +106,7 @@ This test covers first-run setup, then sign in (a wrong password, then the right
 
 | Pass | Change | Hierarchy | Spacing | Alignment | Type | Color/dark | Feedback | Responsive |
 |---|---|---|---|---|---|---|---|---|
+| 1 | Baseline: the machine checks only, before any change; the judge wasn't run yet. They found the issues fixed in pass 2 | – | – | – | – | – | – | – |
 | 2 | Accessible names; 12px minimum; action error toasts close when the page changes | 4 | 3 | 4 | 4 | 1* | 3 | 3 |
 | 3 | Wrong password shown under the Password field (not a fading toast); sign-out closes all toasts | 4 | 3 | 3 | 4 | 2* | 4 | 3 |
 | 4 | Dark mode actually tested (the harness picks it in the account menu) | 3 | 4 | 4 | 4 | 4 | 4 | 3 |
@@ -112,6 +115,10 @@ This test covers first-run setup, then sign in (a wrong password, then the right
 | 7 | The sign-in form's top is pinned instead of centered, so the error no longer pushes it up by 27px | **4** | **4** | **4** | **4** | **4** | **4** | **4** |
 
 † Judge noise: the screen it cited didn't change from pass 5.
+
+**Stop reason: success at pass 7.** Every screen had 0 errors, 0 overlap or overflow and 0 critical or serious axe findings, the flow passed end to end, and the judge scored 4 in every category with no high-severity bugs. That was also within the 3–5 change-pass brake.
+
+**Rollbacks: none needed.** Every pass reran the whole flow plus the unit, e2e and QA suites, and no change made any of them worse. The one experiment that gave no gain, sending report rows over the bridge as one JSON string, was reverted.
 
 Still open (low or medium):
 - When an error makes the page tall enough to scroll, the scrollbar appears and shifts the form about 6px. Reserving the gutter would leave a strip of the wrong background color beside the panel.
@@ -136,6 +143,7 @@ This test resizes the real window, not Playwright's emulated viewport, while eac
 | R1 | The window could be dragged down to 944×601 of content, below the layout's 960×640 minimum. The minimum counted the title bar and border. | `useContentSize: true`, so the minimum and default size apply to the page |
 | R2 | The window always reopened at 1280×820, centered, forgetting the size, place and maximized state the person left it in. | Saved to `window-state.json` in the data folder on close and restored on launch. Ignored if that monitor is gone. |
 | R3 | On first launch, 1280×820 is taller than a 1366×768 laptop's work area. | On first launch, the window shrinks to fit the work area and is centered |
+| R4 | A size saved on a big monitor came back unchanged on a smaller one, larger than the screen. A crash lost the size, because it was saved only on close. | Every restore shrinks the window to the work area and pulls it fully on screen (`fitToArea` in `src/main/window-state.ts`, unit-tested). The size is also saved after each resize, move, maximize and unmaximize |
 
 ## Open item (handoff)
 
