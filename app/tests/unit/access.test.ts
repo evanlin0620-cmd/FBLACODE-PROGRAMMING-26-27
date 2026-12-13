@@ -130,6 +130,28 @@ describe('accounts', () => {
     expect(login(w.as(null), { email: 'new@example.com', password: 'abcdefg1' }).id).toBe(u.id)
   })
 
+  it('leaves no half-made account when a later sign-up write fails', () => {
+    const w = makeWorld()
+    w.db.exec(
+      `CREATE TRIGGER fail_audit BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'boom'); END`
+    )
+    const input = {
+      fullName: 'Half Made',
+      email: 'half@example.com',
+      password: 'abcdefg1',
+      confirmPassword: 'abcdefg1',
+      freeDays: [1]
+    }
+    expect(() => signup(w.as(null), input)).toThrow(/boom/)
+    expect(
+      w.db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'half@example.com'").get()
+    ).toEqual({ n: 0 })
+    expect(w.db.prepare('SELECT COUNT(*) AS n FROM availability').get()).toEqual({ n: 0 })
+    // The email is free again, so the person can retry
+    w.db.exec('DROP TRIGGER fail_audit')
+    expect(signup(w.as(null), input).fullName).toBe('Half Made')
+  })
+
   it('rejects a wrong password with a message that does not reveal which part was wrong', () => {
     const w = makeWorld()
     expect(() => login(w.as(null), { email: 'admin@test.test', password: 'nope' })).toThrow(

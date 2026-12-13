@@ -1,0 +1,221 @@
+[
+ {
+  "file": "shots/A-p1-light.png",
+  "label": "A · P0 · light",
+  "variant": "A",
+  "palette": 1,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p2-light.png",
+  "label": "A · P1 · light",
+  "variant": "A",
+  "palette": 2,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p3-light.png",
+  "label": "A · P2 · light",
+  "variant": "A",
+  "palette": 3,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p4-light.png",
+  "label": "A · P3 · light",
+  "variant": "A",
+  "palette": 4,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p5-light.png",
+  "label": "A · P4 · light",
+  "variant": "A",
+  "palette": 5,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/B-p1-light.png",
+  "label": "B · P0 · light",
+  "variant": "B",
+  "palette": 1,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/B-p2-light.png",
+  "label": "B · P1 · light",
+  "variant": "B",
+  "palette": 2,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/B-p3-light.png",
+  "label": "B · P2 · light",
+  "variant": "B",
+  "palette": 3,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/B-p4-light.png",
+  "label": "B · P3 · light",
+  "variant": "B",
+  "palette": 4,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/B-p5-light.png",
+  "label": "B · P4 · light",
+  "variant": "B",
+  "palette": 5,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/C-p1-light.png",
+  "label": "C · P0 · light",
+  "variant": "C",
+  "palette": 1,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/C-p2-light.png",
+  "label": "C · P1 · light",
+  "variant": "C",
+  "palette": 2,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/C-p3-light.png",
+  "label": "C · P2 · light",
+  "variant": "C",
+  "palette": 3,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/C-p4-light.png",
+  "label": "C · P3 · light",
+  "variant": "C",
+  "palette": 4,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/C-p5-light.png",
+  "label": "C · P4 · light",
+  "variant": "C",
+  "palette": 5,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p1-dark.png",
+  "label": "A · P0 · dark",
+  "variant": "A",
+  "palette": 1,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p2-dark.png",
+  "label": "A · P1 · dark",
+  "variant": "A",
+  "palette": 2,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p3-dark.png",
+  "label": "A · P2 · dark",
+  "variant": "A",
+  "palette": 3,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p4-dark.png",
+  "label": "A · P3 · dark",
+  "variant": "A",
+  "palette": 4,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/A-p5-dark.png",
+  "label": "A · P4 · dark",
+  "variant": "A",
+  "palette": 5,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/B-p1-dark.png",
+  "label": "B · P0 · dark",
+  "variant": "B",
+  "palette": 1,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/B-p3-dark.png",
+  "label": "B · P2 · dark",
+  "variant": "B",
+  "palette": 3,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/C-p1-dark.png",
+  "label": "C · P0 · dark",
+  "variant": "C",
+  "palette": 1,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/C-p3-dark.png",
+  "label": "C · P2 · dark",
+  "variant": "C",
+  "palette": 3,
+  "dark": true,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/960-B-p1-light.png",
+  "label": "B · P0 · light · 960x640",
+  "variant": "B",
+  "palette": 1,
+  "size": "960x640"
+ },
+ {
+  "file": "shots/960-B-p3-light.png",
+  "label": "B · P2 · light · 960x640",
+  "variant": "B",
+  "palette": 3,
+  "size": "960x640"
+ },
+ {
+  "file": "shots/960-C-p1-light.png",
+  "label": "C · P0 · light · 960x640",
+  "variant": "C",
+  "palette": 1,
+  "size": "960x640"
+ },
+ {
+  "file": "shots/960-C-p3-light.png",
+  "label": "C · P2 · light · 960x640",
+  "variant": "C",
+  "palette": 3,
+  "size": "960x640"
+ },
+ {
+  "file": "shots/scrolled-B-p1-light.png",
+  "label": "B · P0 · light · scrolled to the bottom",
+  "variant": "B",
+  "palette": 1,
+  "size": "1280x800"
+ },
+ {
+  "file": "shots/scrolled-C-p1-light.png",
+  "label": "C · P0 · light · scrolled to the bottom",
+  "variant": "C",
+  "palette": 1,
+  "size": "1280x800"
+ }
+]

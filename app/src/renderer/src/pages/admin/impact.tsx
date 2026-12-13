@@ -259,7 +259,7 @@ function SendBack({
             <Button type="button" variant="outline" onClick={close}>
               Keep reviewing
             </Button>
-            <Button type="submit" variant="destructive" disabled={review.pending}>
+            <Button type="submit" variant="destructive" pending={review.pending}>
               Send back
             </Button>
           </DialogFooter>
@@ -408,14 +408,15 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         <div className="mt-6 flex items-center justify-center gap-2">
           <Button
             variant="outline"
-            disabled={!top || !!leaving}
+            disabled={!top || !!leaving || review.pending}
             onClick={() => top && setSendingBack(top)}
             aria-label={top ? `Send back ${top.volunteerName}’s hours` : 'Send back'}
           >
             <X aria-hidden /> Send back
           </Button>
           <Button
-            disabled={!top || !!leaving || review.pending}
+            disabled={!top || !!leaving}
+            pending={review.pending}
             onClick={() => void approve()}
             aria-label={
               top ? `Approve ${fmtHours(top.hours)} hours for ${top.volunteerName}` : 'Approve'

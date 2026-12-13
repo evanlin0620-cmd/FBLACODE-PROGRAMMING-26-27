@@ -1,237 +1,307 @@
-/** Volunteer home, ordered by next shift, recommended activities, and service history. */
+/**
+ * Volunteer home, "Agenda" (picked 2026-12-13 from the dashboard prototype, pattern C): one column, time first.
+ * Approved hours as a one-line tally, any finished shifts still owed hours, a 7-day strip that jumps to a day,
+ * then one list of your shifts and the suggested ones, grouped by day, each row with its own action.
+ */
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Info, SearchX } from 'lucide-react'
+import { CalendarX, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Loader, PageBody, PageHeader, EmptyState } from '@/components/page'
-import { SignupButton, TypeBand } from '@/components/activity'
-import { HoursTally, SeasonGrid, ShiftSheet, When } from '@/components/journey'
-import { Slots } from '@/components/slots'
+import { SignupButton } from '@/components/activity'
+import { CountUp } from '@/components/count-up'
+import { ShiftSheet, TallyMarks, When } from '@/components/journey'
+import { TYPE_STYLE } from '@/lib/activity-style'
 import { useQuery, useWelcome } from '@/lib/hooks'
-import { fmtDay, fmtRange, spotsLabel } from '@/lib/format'
+import { fmtDay, fmtHours, fmtTime, spotsLabel } from '@/lib/format'
 import { cn, entrance } from '@/lib/utils'
 import type { Activity, Recommendation } from '@shared/types'
 
-/** One recommended shift: its type band and score, the reason it fits, and the points behind the score. */
-function Dealt({
-  rec,
-  best,
-  onChange
-}: {
-  rec: Recommendation
-  best: boolean
-  onChange: () => Promise<unknown>
-}): React.JSX.Element {
-  const a = rec.activity
-  const top = [...rec.factors].sort((x, y) => y.points / y.max - x.points / x.max)[0]
-  return (
-    <article
-      className="flex flex-col overflow-hidden rounded-2xl border bg-card transition-colors duration-150 hover:border-foreground/15"
-      style={{ viewTransitionName: `rec-${a.id}` }}
-    >
-      <TypeBand type={a.type} badge={`${rec.score}% match`} shared={a.id} />
-      <div className="flex flex-1 flex-col p-4">
-        <p className={cn('text-xs', best ? 'text-foreground' : 'text-muted-foreground')}>
-          {best ? 'Best match for you' : a.type}
-        </p>
-        <h3 className="mt-0.5 font-medium">
-          <Link
-            to={`/activities/${a.id}`}
-            state={{ preview: a }}
-            viewTransition
-            className="hover:underline"
-          >
-            {a.title}
-          </Link>
-        </h3>
-        <p className="mt-0.5 text-xs text-text-2 tabular-nums">
-          {fmtDay(a.startAt)} · {fmtRange(a.startAt, a.endAt)}
-        </p>
-        {top && <p className="mt-3 text-sm text-text-2">{top.note}</p>}
-        {/* The whole score, so the match is never a black box. */}
-        <dl className="mt-2 flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
-          {rec.factors.map((f) => (
-            <div key={f.label} className="flex gap-1">
-              <dt>{f.label}</dt>
-              <dd className="text-text-2">
-                {f.points}/{f.max}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-          <Slots filled={a.confirmed} total={a.capacity} label={spotsLabel(a)} />
-          <SignupButton activity={a} onChange={onChange} size="sm" />
-        </div>
-      </div>
-    </article>
-  )
-}
+const dayKey = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+type Row = { a: Activity; rec?: Recommendation }
 
 export function VolunteerDashboard(): React.JSX.Element {
   const q = useQuery('dashboard.volunteer')
   const welcome = useWelcome()
-  const lead = entrance(welcome, 0, 12)
-  const hours = entrance(welcome, 90, 6)
-  const recs = entrance(welcome, 50, 8)
+  // Once per login the page settles in top to bottom; rows stagger 45 ms apart, capped so a long list doesn't wait.
+  const enter = (i: number): ReturnType<typeof entrance> => entrance(welcome, Math.min(i, 8) * 45, 6)
   const [open, setOpen] = useState<Activity | null>(null)
   const opener = useRef<HTMLElement | null>(null)
 
   return (
     <>
       <PageHeader
-        title={new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+        title="Your week"
         subtitle={new Date().toLocaleDateString('en-US', {
           weekday: 'long',
           month: 'long',
           day: 'numeric'
         })}
         actions={
-          <>
-            <Button variant="outline" asChild>
-              <Link to="/activities">Find activities</Link>
-            </Button>
-            <Button asChild>
-              <Link to="/hours">Log hours</Link>
-            </Button>
-          </>
+          <Button variant="outline" asChild>
+            <Link to="/activities">Find activities</Link>
+          </Button>
         }
       />
-      <PageBody>
+      <PageBody className="max-w-[760px]">
         <Loader query={q} skeleton="home">
           {(d) => {
-            const shift = d.upcoming[0]
-            const singleMatch = d.recommendations.length === 1
+            const mine = new Set(d.upcoming.map((a) => a.id))
+            const rows: Row[] = [
+              ...d.upcoming.map((a) => ({ a })),
+              ...d.recommendations
+                .filter((r) => !mine.has(r.activity.id))
+                .map((r) => ({ a: r.activity, rec: r }))
+            ].sort((x, y) => x.a.startAt.localeCompare(y.a.startAt))
+            const days = [...new Set(rows.map((r) => r.a.startAt.slice(0, 10)))]
+            const todayKey = dayKey(new Date())
+            const tomorrowKey = dayKey(new Date(new Date().setDate(new Date().getDate() + 1)))
+            const strip = Array.from({ length: 7 }, (_, i) => {
+              const dt = new Date()
+              dt.setDate(dt.getDate() + i)
+              const k = dayKey(dt)
+              const on = rows.filter((r) => r.a.startAt.startsWith(k))
+              return { dt, k, mine: on.filter((r) => !r.rec).length, sug: on.filter((r) => r.rec).length }
+            })
+            const left = Math.max(0, d.hourGoal - d.approvedHours)
+            const jump = (k: string): void =>
+              document.getElementById(`agenda-${k}`)?.scrollIntoView({
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                block: 'start'
+              })
+            let n = 3
             return (
               <div className="space-y-6">
+                {/* Hours, as one line: the number, the tally, what's left. */}
                 <section
-                  aria-labelledby="next-shift"
-                  className={cn('rounded-2xl border bg-card px-6 py-5', lead.className)}
-                  style={lead.style}
-                >
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h2 id="next-shift" className="text-sm font-medium text-text-2">
-                      Your next shift
-                    </h2>
-                    {d.upcoming.length > 1 && (
-                      <Link className="text-sm underline underline-offset-4" to="/shifts">
-                        All my shifts ({d.upcoming.length})
-                      </Link>
-                    )}
-                  </div>
-                  {shift ? (
-                    <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-                      <div className="min-w-0 flex-1 basis-72">
-                        <h3 className="break-words font-serif text-3xl leading-tight">
-                          {shift.title}
-                        </h3>
-                        <p className="mt-2 text-sm">
-                          {fmtDay(shift.startAt)} · {fmtRange(shift.startAt, shift.endAt)}
-                        </p>
-                        <p className="mt-1 break-words text-sm text-text-2">{shift.location}</p>
-                      </div>
-                      <div className="flex flex-col items-start gap-2">
-                        <p className="text-xs text-text-2">
-                          {shift.mySignup === 'waitlisted'
-                            ? `Waitlisted${shift.myWaitlistPosition ? ' #' + shift.myWaitlistPosition : ''}`
-                            : 'Confirmed'}{' '}
-                          · Starts <When stamp={shift.startAt} />
-                        </p>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(event) => {
-                            opener.current = event.currentTarget
-                            setOpen(shift)
-                          }}
-                        >
-                          View shift details
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="mt-2 font-serif text-2xl">No upcoming shifts</p>
+                  aria-label="Service hours"
+                  {...enter(0)}
+                  className={cn(
+                    'flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border bg-card px-5 py-4',
+                    enter(0).className
                   )}
+                >
+                  <div className="shrink-0 tabular-nums">
+                    <p>
+                      <span className="text-3xl font-medium tracking-[-0.02em]">
+                        <CountUp value={d.approvedHours} format={fmtHours} intro={welcome} delay={200} />
+                      </span>
+                      <span className="ml-1.5 text-sm text-text-2">of {fmtHours(d.hourGoal)} h approved</span>
+                    </p>
+                    {/* Under the number, not after the tally, so the row never wraps at 960. */}
+                    <p className="mt-0.5 text-xs text-text-2">
+                      {d.pendingHours > 0 && <>{fmtHours(d.pendingHours)} waiting · </>}
+                      {left > 0 ? (
+                        `${fmtHours(left)} to go`
+                      ) : (
+                        <Link to="/certificate" className="font-medium text-foreground underline underline-offset-4">
+                          Goal reached: get my certificate
+                        </Link>
+                      )}
+                    </p>
+                  </div>
+                  <TallyMarks
+                    approved={d.approvedHours}
+                    pending={d.pendingHours}
+                    goal={d.hourGoal}
+                    intro={welcome}
+                  />
                 </section>
 
-                <div className={cn('grid items-start gap-6', singleMatch && 'md:grid-cols-2')}>
+                {/* Hours to log: the one loud thing on the page. */}
+                {d.toLog.length > 0 && (
                   <section
-                    aria-labelledby="recs"
-                    className={recs.className}
-                    style={{ ...recs.style, viewTransitionName: 'recs' }}
+                    aria-label="Needs your hours"
+                    {...enter(1)}
+                    className={cn('space-y-2', enter(1).className)}
                   >
-                    <div className="mb-4 flex items-baseline justify-between gap-4">
-                      <div className="flex items-center gap-2">
-                        <h2 id="recs" className="text-[15px] font-medium">
-                          Recommended shifts
-                        </h2>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              className="grid size-6 place-items-center rounded-md text-muted-foreground hover:text-foreground"
-                              aria-label="How matches work"
-                            >
-                              <Info className="size-4" strokeWidth={1.5} aria-hidden />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent side="right" className="max-w-[260px]">
-                            A match adds up to 100 points: up to 50 for your skills, 30 for your
-                            free times and 20 for your interests. Only 50% or better is shown.
-                          </TooltipContent>
-                        </Tooltip>
-                      </div>
-                      <Link to="/profile" className="text-sm text-text-2 hover:text-foreground">
-                        Edit my skills
-                      </Link>
-                    </div>
-                    {d.recommendations.length === 0 ? (
-                      <EmptyState
-                        icon={<SearchX />}
-                        title="Nothing fits you well right now"
-                        description="No open shift is a 50% match or better. Browse all activities, or add skills and free times to your profile."
-                      />
-                    ) : (
+                    {d.toLog.slice(0, 3).map((s) => (
                       <div
-                        className={cn(
-                          'grid gap-4',
-                          !singleMatch && 'md:grid-cols-2 xl:grid-cols-3'
-                        )}
+                        key={s.activityId}
+                        className="flex items-center justify-between gap-4 rounded-xl border bg-card py-3 pr-3 pl-4"
                       >
-                        {d.recommendations.map((r, i) => (
-                          <Dealt key={r.activity.id} rec={r} best={i === 0} onChange={q.reload} />
-                        ))}
+                        <p className="min-w-0 text-sm">
+                          <span className="font-medium">{s.title}</span>{' '}
+                          <span className="text-text-2">finished {fmtDay(s.startAt)}, hours not logged</span>
+                        </p>
+                        <Button size="sm" asChild>
+                          <Link to={`/hours?shift=${s.activityId}`}>Log hours</Link>
+                        </Button>
                       </div>
+                    ))}
+                    {d.toLog.length > 3 && (
+                      <Link to="/hours" className="text-sm underline underline-offset-4">
+                        and {d.toLog.length - 3} more to log
+                      </Link>
                     )}
                   </section>
-                  <div className={hours.className} style={hours.style}>
-                    <HoursTally
-                      approved={d.approvedHours}
-                      pending={d.pendingHours}
-                      goal={d.hourGoal}
-                      intro={welcome}
-                      season={
-                        <>
-                          {d.toLog.length > 0 && (
-                            <Link
-                              className="mt-3 self-start text-sm underline underline-offset-4"
-                              to={
-                                d.toLog.length === 1
-                                  ? `/hours?shift=${d.toLog[0].activityId}`
-                                  : '/hours'
-                              }
-                            >
-                              Log hours for {d.toLog.length} finished{' '}
-                              {d.toLog.length === 1 ? 'shift' : 'shifts'}
-                            </Link>
-                          )}
-                          <SeasonGrid upcoming={d.upcoming} toLog={d.toLog} logs={d.logs} />
-                        </>
-                      }
-                    />
+                )}
+
+                {/* The next seven days. */}
+                <nav
+                  aria-label="Next seven days"
+                  {...enter(2)}
+                  className={cn('grid grid-cols-7 gap-1.5', enter(2).className)}
+                >
+                  {strip.map(({ dt, k, mine: m, sug }, i) => {
+                    const has = m + sug > 0
+                    const today = i === 0
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        disabled={!has}
+                        onClick={() => jump(days.find((x) => x >= k) ?? k)}
+                        aria-label={`${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}: ${m} of your shifts, ${sug} suggested`}
+                        className={cn(
+                          'flex flex-col items-center gap-0.5 rounded-xl border py-2 transition-transform duration-150 ease-snappy',
+                          today ? 'border-transparent bg-primary text-primary-foreground' : 'bg-card',
+                          has ? 'hover:-translate-y-0.5 active:scale-[0.97]' : !today && 'text-muted-foreground'
+                        )}
+                      >
+                        <span className="text-xs">
+                          {today ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' })}
+                        </span>
+                        <span className="text-lg font-medium tabular-nums">{dt.getDate()}</span>
+                        <span className="flex h-2 items-center gap-1" aria-hidden>
+                          {m > 0 && <span className="size-2 rounded-full bg-current" />}
+                          {sug > 0 && <span className="size-2 rounded-full border-[1.5px] border-current" />}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </nav>
+                <p className="-mt-3 flex gap-4 text-xs text-text-2" aria-hidden>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-foreground" /> your shift
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full border-[1.5px] border-foreground" /> suggested
+                  </span>
+                </p>
+
+                {/* The agenda. */}
+                {rows.length === 0 ? (
+                  <EmptyState
+                    icon={<CalendarX />}
+                    title="Nothing on your calendar"
+                    description="Browse activities, or add skills and free times to your profile for suggestions."
+                  />
+                ) : (
+                  <div aria-label="Your agenda" role="region" className="space-y-6">
+                    {days.map((k) => {
+                      const dayRows = rows.filter((r) => r.a.startAt.startsWith(k))
+                      const h = enter(n++)
+                      return (
+                        <section key={k} id={`agenda-${k}`} aria-label={fmtDay(dayRows[0]!.a.startAt)} className="scroll-mt-4">
+                          <h2 {...h} className={cn('mb-2 flex items-baseline gap-2 text-sm font-medium', h.className)}>
+                            {fmtDay(dayRows[0]!.a.startAt)}
+                            {(k === todayKey || k === tomorrowKey) && (
+                              <span className="font-normal text-text-2">
+                                {k === todayKey ? 'Today' : 'Tomorrow'}
+                              </span>
+                            )}
+                          </h2>
+                          <ul className="space-y-2">
+                            {dayRows.map(({ a, rec }) => {
+                              const r = enter(n++)
+                              return (
+                                <li
+                                  key={a.id}
+                                  {...r}
+                                  className={cn('flex items-stretch overflow-hidden rounded-xl border bg-card', r.className)}
+                                >
+                                  <span className="w-1 shrink-0" style={{ background: TYPE_STYLE[a.type].tint }} aria-hidden />
+                                  <span className="w-24 shrink-0 py-3 pl-3 text-sm tabular-nums">
+                                    <span className="block font-medium">{fmtTime(a.startAt)}</span>
+                                    <span className="block text-xs text-text-2">to {fmtTime(a.endAt)}</span>
+                                  </span>
+                                  <div className="min-w-0 flex-1 py-3 pr-2">
+                                    <h3 className="font-medium break-words">
+                                      {rec ? (
+                                        <Link to={`/activities/${a.id}`} state={{ preview: a }} className="hover:underline">
+                                          {a.title}
+                                        </Link>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          className="text-left hover:underline"
+                                          aria-label={`${a.title}, shift details`}
+                                          onClick={(e) => {
+                                            opener.current = e.currentTarget
+                                            setOpen(a)
+                                          }}
+                                        >
+                                          {a.title}
+                                          <ChevronRight aria-hidden className="ml-0.5 inline size-4 align-[-3px] text-text-2" />
+                                        </button>
+                                      )}
+                                    </h3>
+                                    <p className="mt-0.5 truncate text-xs text-text-2">
+                                      {a.location}
+                                      {!rec && a === d.upcoming[0] && (
+                                        <>
+                                          {' '}
+                                          · starts <When stamp={a.startAt} />
+                                        </>
+                                      )}
+                                      {rec && <> · {spotsLabel(a)}</>}
+                                    </p>
+                                    {/* Why it was suggested: the strongest reason and the whole score, so the match is never a black box. */}
+                                    {rec && (
+                                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                                        {[...rec.factors].sort((x, y) => y.points / y.max - x.points / x.max)[0]?.note}
+                                        {rec.factors.map((f) => (
+                                          <span key={f.label}>
+                                            {' · '}
+                                            {f.label} {f.points}/{f.max}
+                                          </span>
+                                        ))}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-2 py-3 pr-3">
+                                    {rec ? (
+                                      <>
+                                        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground tabular-nums">
+                                          Suggested · {rec.score}%
+                                        </span>
+                                        <SignupButton activity={a} onChange={q.reload} size="sm" />
+                                      </>
+                                    ) : (
+                                      <span
+                                        className={cn(
+                                          'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                                          a.mySignup === 'waitlisted'
+                                            ? 'bg-warning-bg text-warning'
+                                            : 'bg-success-bg text-success-fg'
+                                        )}
+                                      >
+                                        {a.mySignup === 'waitlisted'
+                                          ? `Waitlisted${a.myWaitlistPosition ? ' #' + a.myWaitlistPosition : ''}`
+                                          : 'Confirmed'}
+                                      </span>
+                                    )}
+                                  </div>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        </section>
+                      )
+                    })}
                   </div>
-                </div>
+                )}
+                <p className="flex justify-between text-sm text-text-2">
+                  <Link to="/shifts" className="underline underline-offset-4">
+                    All my shifts ({d.upcoming.length})
+                  </Link>
+                  <Link to="/profile" className="hover:text-foreground">
+                    Edit my skills
+                  </Link>
+                </p>
               </div>
             )
           }}
@@ -241,7 +311,7 @@ export function VolunteerDashboard(): React.JSX.Element {
         activity={open}
         onClose={() => {
           setOpen(null)
-          opener.current?.focus() // back to the card that opened it
+          opener.current?.focus()
         }}
       />
     </>

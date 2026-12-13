@@ -46,7 +46,9 @@ const toSession = (u: UserRow): SessionUser => ({
 export function createUser(
   ctx: Ctx,
   input: { fullName: string; email: string; password: string },
-  role: 'volunteer' | 'admin'
+  role: 'volunteer' | 'admin',
+  /** Runs inside the same transaction, so the account and its first rows commit together. */
+  andThen?: (user: SessionUser) => void
 ): SessionUser {
   if (one(ctx.db, 'SELECT 1 FROM users WHERE email = ?', input.email)) {
     throw new AppError('CONFLICT', 'An account with that email already exists.', {
@@ -64,41 +66,43 @@ export function createUser(
       ctx.now()
     )
     if (role === 'volunteer') run(ctx.db, 'INSERT INTO volunteer_profiles (user_id) VALUES (?)', id)
-    return { id, email: input.email, role, fullName: input.fullName }
+    const user: SessionUser = { id, email: input.email, role, fullName: input.fullName }
+    andThen?.(user)
+    return user
   })
 }
 
 /** Public sign-up. Always creates a volunteer, so nobody can make themselves an admin. */
 export function signup(ctx: Ctx, input: unknown): SessionUser {
   const data = parse(signupSchema, input)
-  const user = createUser(ctx, data, 'volunteer')
-  // The sign-up answers become the starting profile, so recommendations work from the first visit.
-  run(
-    ctx.db,
-    'UPDATE volunteer_profiles SET interests = ? WHERE user_id = ?',
-    JSON.stringify([...new Set(data.interests)]),
-    user.id
-  )
-  for (const day of new Set(data.freeDays)) {
+  return createUser(ctx, data, 'volunteer', (user) => {
+    // The sign-up answers become the starting profile, so recommendations work from the first visit.
     run(
       ctx.db,
-      'INSERT INTO availability (user_id, weekday, start_time, end_time) VALUES (?, ?, ?, ?)',
-      user.id,
-      day,
-      FREE_DAY.start,
-      FREE_DAY.end
+      'UPDATE volunteer_profiles SET interests = ? WHERE user_id = ?',
+      JSON.stringify([...new Set(data.interests)]),
+      user.id
     )
-  }
-  notify(
-    ctx.db,
-    ctx.now(),
-    user.id,
-    'welcome',
-    'Welcome to Turnout!',
-    `Hi ${user.fullName},\n\nThanks for joining. Add your skills and availability on your profile so we can recommend shifts that fit you.`
-  )
-  audit(ctx.db, ctx.now(), user.id, 'signup', 'user', user.id)
-  return user
+    for (const day of new Set(data.freeDays)) {
+      run(
+        ctx.db,
+        'INSERT INTO availability (user_id, weekday, start_time, end_time) VALUES (?, ?, ?, ?)',
+        user.id,
+        day,
+        FREE_DAY.start,
+        FREE_DAY.end
+      )
+    }
+    notify(
+      ctx.db,
+      ctx.now(),
+      user.id,
+      'welcome',
+      'Welcome to Turnout!',
+      `Hi ${user.fullName},\n\nThanks for joining. Add your skills and availability on your profile so we can recommend shifts that fit you.`
+    )
+    audit(ctx.db, ctx.now(), user.id, 'signup', 'user', user.id)
+  })
 }
 
 export function login(ctx: Ctx, input: unknown): SessionUser {

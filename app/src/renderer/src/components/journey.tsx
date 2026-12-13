@@ -1,7 +1,7 @@
 /**
  * The volunteer home's journey (direction "The journey", chosen 2026-11-28 from prototypes/journey.html):
  * a status line, the journey rail (Signed up → Shift done → Hours logged → Approved), the shift deck you can flick,
- * the shift sheet you can drag away, and hours drawn as tally marks with the season's weeks beneath.
+ * the shift sheet you can drag away, and hours drawn as tally marks (TallyMarks, in the Agenda home's hours line).
  * Gestures use the spring in lib/spring.ts, so anything moving can be grabbed and reversed mid-flight.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -20,7 +20,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { CalendarButton, TypeMark } from '@/components/activity'
 import { Slots, SpotsRow } from '@/components/slots'
-import { CountUp } from '@/components/count-up'
 import { TYPE_STYLE } from '@/lib/activity-style'
 import { fmtDay, fmtHours, fmtRange, spotsLabel } from '@/lib/format'
 import { Spring, project, rubberband, velocityTracker } from '@/lib/spring'
@@ -791,29 +790,28 @@ function WhoIsGoing({ a }: { a: Activity }): React.JSX.Element {
   )
 }
 
-// ---------- 3. Hours tally and the season ----------
+// ---------- 3. Hours tally ----------
 
 type Mark = 'approved' | 'pending' | 'open'
 
 /**
  * Approved hours as tally marks in fives, the gesture the Turnout mark leaves open: four strokes and the fifth across.
  * Big goals scale so the tally never runs past ten groups (each mark is then several hours, and it says so).
+ * Drawn small, in the home's hours line; approved marks draw in with the pen once per login (`intro`).
  */
-export function HoursTally({
+export function TallyMarks({
   approved,
   pending,
   goal,
-  intro,
-  season
+  intro
 }: {
   approved: number
   pending: number
   goal: number
   intro: boolean
-  season: React.ReactNode
 }): React.JSX.Element {
   const unit = goal <= 50 ? 1 : Math.ceil(goal / 50)
-  const total = Math.ceil(goal / unit / 5) * 5
+  const total = Math.max(5, Math.ceil(goal / unit / 5) * 5)
   // Whole marks only: 10.5 approved hours draws 10, never 11.
   const a = Math.floor(approved / unit)
   const p = Math.floor((approved + pending) / unit)
@@ -823,7 +821,6 @@ export function HoursTally({
   const groups = Array.from({ length: total / 5 }, (_, g) => marks.slice(g * 5, g * 5 + 5))
   const color = (m: Mark): string =>
     m === 'approved' ? 'var(--primary)' : m === 'pending' ? 'var(--pending-a)' : 'var(--track)'
-  // Once per login the approved marks draw in with the pen, in step with the count.
   const draw = (i: number, m: Mark): { className?: string; style?: React.CSSProperties } =>
     intro && m === 'approved'
       ? {
@@ -834,170 +831,49 @@ export function HoursTally({
   const left = Math.max(0, goal - approved)
 
   return (
-    <section aria-labelledby="hours-title" className="flex flex-col rounded-2xl border bg-card p-5">
-      <h2 id="hours-title" className="text-[15px] font-medium">
-        Service hours
-      </h2>
-      <p className="mt-4 flex items-baseline gap-2">
-        <span className="text-[44px] leading-none font-medium tracking-[-0.02em] tabular-nums">
-          <CountUp value={approved} format={fmtHours} intro={intro} delay={200} />
-        </span>
-        <span className="text-sm text-text-2">of {fmtHours(goal)} approved</span>
-      </p>
-      <div
-        className="mt-5 flex flex-wrap gap-x-5 gap-y-3"
-        role="img"
-        aria-label={`Tally: ${fmtHours(approved)} hours approved, ${fmtHours(pending)} waiting, ${fmtHours(left)} to go${unit > 1 ? `. Each mark is ${unit} hours` : ''}`}
-      >
-        {groups.map((g, gi) => (
-          <svg
-            key={gi}
-            width="58"
-            height="40"
-            viewBox="0 0 58 40"
-            className="overflow-visible"
-            aria-hidden
-          >
-            {g.slice(0, 4).map((m, i) => (
-              <line
-                key={i}
-                x1={8 + i * 12}
-                x2={8 + i * 12}
-                y1={4}
-                y2={36}
-                stroke={color(m)}
-                strokeWidth={5}
-                strokeLinecap="round"
-                pathLength={1}
-                {...draw(gi * 5 + i, m)}
-              />
-            ))}
-            {g[4] !== 'open' && (
-              <line
-                x1={2}
-                y1={32}
-                x2={52}
-                y2={8}
-                stroke={color(g[4]!)}
-                strokeWidth={4}
-                strokeLinecap="round"
-                pathLength={1}
-                {...draw(gi * 5 + 4, g[4]!)}
-              />
-            )}
-          </svg>
-        ))}
-      </div>
-      {/* The headline already says how many are approved, so the legend covers only the rest. */}
-      <ul className="mt-5 space-y-1.5 text-sm text-text-2 tabular-nums">
-        {pending > 0 && (
-          <li className="flex items-center gap-2">
-            <span className="h-3 w-1 rounded-full bg-[var(--pending-a)]" aria-hidden />{' '}
-            {fmtHours(pending)} waiting for approval
-          </li>
-        )}
-        <li className="flex items-center gap-2">
-          <span className="h-3 w-1 rounded-full bg-track" aria-hidden />{' '}
-          {left > 0 ? `${fmtHours(left)} to go` : 'Goal reached'}
-          {unit > 1 && <span className="text-muted-foreground"> · each mark is {unit} hours</span>}
-        </li>
-      </ul>
-      {left === 0 && (
-        <Button size="sm" className="mt-3 self-start" asChild>
-          <Link to="/certificate">Get my certificate</Link>
-        </Button>
-      )}
-      {season}
-    </section>
-  )
-}
-
-/**
- * The last 26 weeks, borrowed from habit trackers: a filled week is a week you served. Approved weeks are green,
- * weeks waiting on hours are pale, weeks you're signed up for are outlined. Only real shift dates.
- */
-export function SeasonGrid({
-  upcoming,
-  toLog,
-  logs
-}: {
-  upcoming: Activity[]
-  toLog: LoggableShift[]
-  logs: HourLog[]
-}): React.JSX.Element {
-  const WEEK = 7 * 86_400_000
-  const today = new Date()
-  const monday = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - ((today.getDay() + 6) % 7)
-  )
-  const first = monday.getTime() - 21 * WEEK // 21 weeks back, this week, and 4 ahead
-  const at = (stamp: string): number =>
-    Math.floor((new Date(stamp.length === 10 ? `${stamp}T12:00` : stamp).getTime() - first) / WEEK)
-  const state = Array.from(
-    { length: 26 },
-    () => 'none' as 'none' | 'upcoming' | 'waiting' | 'approved'
-  )
-  const rank = { none: 0, upcoming: 1, waiting: 2, approved: 3 }
-  const mark = (w: number, s: keyof typeof rank): void => {
-    if (w >= 0 && w < 26 && rank[s] > rank[state[w]!]) state[w] = s
-  }
-  upcoming.forEach((a) => mark(at(a.startAt), 'upcoming'))
-  toLog.forEach((s) => mark(at(s.startAt), 'waiting'))
-  logs.forEach((l) =>
-    mark(
-      at(l.date),
-      l.status === 'approved' ? 'approved' : l.status === 'pending' ? 'waiting' : 'none'
-    )
-  )
-  const served = state.filter((s) => s === 'approved' || s === 'waiting').length
-  const label = (w: number): string => {
-    const d = new Date(first + w * WEEK)
-    const prev = new Date(first + (w - 1) * WEEK)
-    const nextWeek = new Date(first + (w + 1) * WEEK)
-    // The first column is labelled only if its month lasts another week, so two names never collide.
-    return w === 0
-      ? d.getMonth() === nextWeek.getMonth()
-        ? d.toLocaleDateString('en-US', { month: 'short' })
-        : ''
-      : d.getMonth() !== prev.getMonth()
-        ? d.toLocaleDateString('en-US', { month: 'short' })
-        : ''
-  }
-
-  return (
-    <div className="mt-6 border-t pt-4">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-medium">Your season</h3>
-        <span className="text-xs text-text-2 tabular-nums">
-          {served} {served === 1 ? 'week' : 'weeks'} served in 6 months
-        </span>
-      </div>
-      {/* role="img" can't sit on a list, so the weeks are plain boxes inside one labelled picture. */}
-      <div
-        className="flex gap-1"
-        role="img"
-        aria-label={`${served} weeks served in the last 6 months`}
-      >
-        {state.map((s, w) => (
-          <div key={w} aria-hidden className="flex min-w-0 flex-1 flex-col items-start gap-1">
-            <span
-              className={cn(
-                'block aspect-square w-full rounded-xs',
-                s === 'approved' && 'bg-primary',
-                s === 'waiting' && 'bg-[var(--pending-a)]',
-                s === 'upcoming' && 'border border-foreground/40',
-                s === 'none' && 'bg-track',
-                w === 21 && 'ring-1 ring-foreground ring-offset-1 ring-offset-card'
-              )}
+    <div
+      className="flex flex-wrap gap-x-3 gap-y-2"
+      role="img"
+      aria-label={`Tally: ${fmtHours(approved)} hours approved, ${fmtHours(pending)} waiting, ${fmtHours(left)} to go${unit > 1 ? `. Each mark is ${unit} hours` : ''}`}
+    >
+      {groups.map((g, gi) => (
+        <svg
+          key={gi}
+          width="35"
+          height="24"
+          viewBox="0 0 58 40"
+          className="overflow-visible"
+          aria-hidden
+        >
+          {g.slice(0, 4).map((m, i) => (
+            <line
+              key={i}
+              x1={8 + i * 12}
+              x2={8 + i * 12}
+              y1={4}
+              y2={36}
+              stroke={color(m)}
+              strokeWidth={6}
+              strokeLinecap="round"
+              pathLength={1}
+              {...draw(gi * 5 + i, m)}
             />
-            <span className="h-3 text-xs leading-none whitespace-nowrap text-muted-foreground">
-              {label(w)}
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+          {g[4] !== 'open' && (
+            <line
+              x1={2}
+              y1={32}
+              x2={52}
+              y2={8}
+              stroke={color(g[4]!)}
+              strokeWidth={5}
+              strokeLinecap="round"
+              pathLength={1}
+              {...draw(gi * 5 + 4, g[4]!)}
+            />
+          )}
+        </svg>
+      ))}
     </div>
   )
 }

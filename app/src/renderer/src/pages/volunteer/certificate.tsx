@@ -34,7 +34,7 @@ export function CertificatePage(): React.JSX.Element {
               </Link>
             </Button>
             {cert && (
-              <Button onClick={savePdf} disabled={save.pending}>
+              <Button onClick={savePdf} pending={save.pending}>
                 <Download aria-hidden /> Save as PDF
               </Button>
             )}

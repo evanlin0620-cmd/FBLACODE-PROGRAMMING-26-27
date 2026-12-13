@@ -47,17 +47,20 @@ test('volunteer and admin flows', async () => {
 
   // Volunteer dashboard
   await loginAs(page, 'Volunteer')
-  await expect(page.getByRole('heading', { level: 1, name: /^\w+ \d{4}$/ })).toBeVisible()
-  await expect(page.getByText('Best match for you')).toBeVisible()
-  const nextShift = page.getByRole('region', { name: 'Your next shift' })
-  const title = await nextShift.getByRole('heading', { level: 3 }).innerText()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Tally: / })).toBeVisible()
+  const agenda = page.getByRole('region', { name: 'Your agenda' })
+  await expect(agenda.getByText(/^Suggested · \d+%$/).first()).toBeVisible()
+  // Yours and the suggested shifts share one list, so each title appears once
+  const nextShift = agenda.getByRole('button', { name: /, shift details$/ }).first()
+  const title = await nextShift.innerText()
   await expect(page.getByText(title, { exact: true })).toHaveCount(1)
   await shot(page, '02-volunteer-dashboard')
-  // The smallest supported window: the first recommendation must be visible without scrolling.
+  // The smallest supported window: the agenda's first shift must be visible without scrolling.
   const size = page.viewportSize()
   await page.setViewportSize({ width: 960, height: 640 })
   await page.waitForTimeout(300)
-  await expect(page.getByText('Best match for you')).toBeInViewport()
+  await expect(nextShift).toBeInViewport()
   await shot(page, '02c-volunteer-dashboard-960')
   if (size) await page.setViewportSize(size)
   await page.waitForTimeout(300)
@@ -70,7 +73,7 @@ test('volunteer and admin flows', async () => {
       filePath: path
     })) as typeof dialog.showSaveDialog
   }, icsPath)
-  await nextShift.getByRole('button', { name: 'View shift details' }).click()
+  await nextShift.click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByText('Who’s going')).toBeVisible()
   await shot(page, '02b-shift-sheet')
@@ -130,6 +133,18 @@ test('volunteer and admin flows', async () => {
   await menu(page, 'My profile')
   await expect(page.getByRole('heading', { name: 'When you’re free' })).toBeVisible()
   await shot(page, '09-profile')
+  // A renamed volunteer sees the new name at once and after a reload (auth.me), not after sign-out
+  const nameField = page.getByLabel('Full name')
+  const oldName = await nameField.inputValue()
+  const rename = async (to: string): Promise<void> => {
+    await nameField.fill(to)
+    await page.getByRole('button', { name: 'Save profile' }).click()
+    await expect(page.getByRole('button', { name: /^Account menu/ })).toContainText(to)
+  }
+  await rename('Renamed Volunteer')
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Account menu/ })).toContainText('Renamed Volunteer')
+  await rename(oldName)
   await page.getByRole('link', { name: 'Notifications' }).click()
   await expect(page.getByText('You’re on the waitlist: Website Refresh Sprint')).toBeVisible()
   await expect(page.getByText(/^Coming up: /).first()).toBeVisible() // reminder created at sign-in
@@ -142,7 +157,7 @@ test('volunteer and admin flows', async () => {
 
   // Volunteers can't open admin pages: they're sent home
   await page.evaluate(() => (window.location.hash = '#/admin/approvals'))
-  await expect(page.getByRole('heading', { level: 1, name: /^\w+ \d{4}$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()
 
   // Admin
   await logout(page)

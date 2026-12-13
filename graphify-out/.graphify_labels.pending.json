@@ -6,7 +6,7 @@
   "4": "journey.tsx",
   "7": "seed-scale.mjs",
   "8": "App.tsx",
-  "9": "auth.tsx",
+  "9": "schemas.ts",
   "10": "app-shell.tsx",
   "15": "main/index.ts",
   "16": "scale-app.ts",
@@ -27,10 +27,13 @@
   "64": "hooks.ts",
   "65": "app/ — the Turnout Electron app",
   "66": "worst-case.ts",
-  "67": "useWelcome",
+  "67": "build-palettes.mjs",
   "68": "@playwright/test",
   "69": "help.ts",
-  "70": "spotsLabel",
-  "71": "ActivityType",
-  "72": "brand-mark.tsx"
+  "70": "Button",
+  "71": "recommendations.ts",
+  "72": "page.tsx",
+  "73": "shoot.mjs",
+  "74": "shadcn-registry.md",
+  "75": "smoothPath"
 }

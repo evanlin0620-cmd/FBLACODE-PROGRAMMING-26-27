@@ -115,7 +115,7 @@
   /* Strong ease-in-out for things already on screen moving to a new spot (rows closing a gap). */
   --ease-glide: cubic-bezier(0.77, 0, 0.175, 1);
   /* Once-per-login entrance for dashboard panels; --rise varies per panel so the group isn't uniform. */
-  --animate-enter: enter 320ms var(--ease-snappy) backwards;
+  --animate-enter: panel-enter 240ms var(--ease-snappy) backwards;
   /* Skeletons wait 150ms before showing, so a fast local load never flashes one. */
   --animate-appear: appear 200ms var(--ease-snappy) 150ms backwards;
   /* The certificate prints top to bottom the moment it is created. */
@@ -160,7 +160,7 @@
       clip-path: inset(0 0 0 0);
     }
   }
-  @keyframes enter {
+  @keyframes panel-enter {
     from {
       opacity: 0;
       translate: 0 var(--rise, 8px);
@@ -197,7 +197,7 @@
     }
   }
   /* The spots in the shift sheet's "Who's going" grid settling in as the sheet arrives. */
-  --animate-tile: tile 320ms var(--ease-snappy) backwards;
+  --animate-tile: tile 220ms var(--ease-snappy) backwards;
   @keyframes tile {
     from {
       opacity: 0;
@@ -206,8 +206,8 @@
     }
   }
   /* Odometer digits (components/count-up.tsx): the old digit leaves and the new one arrives along --roll. */
-  --animate-roll-in: roll-in 360ms var(--ease-snappy) both;
-  --animate-roll-out: roll-out 360ms var(--ease-snappy) both;
+  --animate-roll-in: roll-in 240ms var(--ease-snappy) both;
+  --animate-roll-out: roll-out 240ms var(--ease-snappy) both;
   @keyframes roll-in {
     from {
       translate: 0 var(--roll);
@@ -345,6 +345,8 @@
     *::after {
       animation-duration: 0.01ms !important;
       animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-delay: 0s !important;
       transition-duration: 0.01ms !important;
     }
     /* View transitions (lists, card-to-page) animate pseudo-elements that `*` doesn't reach: swap instantly. */
@@ -374,7 +376,7 @@
     animation: none;
   }
   ::view-transition-group(*.shared) {
-    animation-duration: 340ms;
+    animation-duration: 260ms;
     animation-timing-function: var(--ease-snappy);
   }
   ::view-transition-old(*):only-child {

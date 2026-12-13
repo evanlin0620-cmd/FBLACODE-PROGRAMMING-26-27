@@ -1,17 +1,17 @@
-# Graph Report - fblacode26-27  (2026-12-10)
+# Graph Report - fblacode26-27  (2026-12-13)
 
 ## Corpus Check
-- 152 files · ~107,124 words
+- 157 files · ~112,377 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 5, .css 1)
 
 ## Summary
-- 1227 nodes · 3949 edges · 73 communities (55 shown, 18 thin omitted)
+- 1267 nodes · 4000 edges · 76 communities (57 shown, 19 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 147 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `91f53e1e`
+- Built from commit: `8700d696`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -25,7 +25,7 @@
 - Installer Config
 - seed-scale.mjs
 - App.tsx
-- auth.tsx
+- schemas.ts
 - app-shell.tsx
 - shadcn Config
 - Matching and Fill-a-Shift
@@ -77,16 +77,19 @@
 - hooks.ts
 - app/ — the Turnout Electron app
 - worst-case.ts
-- useWelcome
+- build-palettes.mjs
 - @playwright/test
 - help.ts
-- spotsLabel
-- ActivityType
-- brand-mark.tsx
+- Button
+- recommendations.ts
+- page.tsx
+- shoot.mjs
+- shadcn-registry.md
+- smoothPath
 
 ## God Nodes (most connected - your core abstractions)
-1. `cn()` - 140 edges
-2. `Button()` - 67 edges
+1. `cn()` - 138 edges
+2. `Button()` - 66 edges
 3. `react` - 44 edges
 4. `useQuery()` - 41 edges
 5. `PageBody()` - 39 edges
@@ -101,12 +104,12 @@
   docs/architecture.md → app/src/main/db/index.ts
 - `Could be an automatic check` --references--> `fmtCount()`  [INFERRED]
   docs/design-taste.md → app/src/renderer/src/lib/format.ts
+- ``src/renderer` (React 19 + react-router hash routes + Tailwind 4 + shadcn/ui)` --references--> `activity()`  [INFERRED]
+  docs/architecture.md → app/tests/unit/smart.test.ts
 - ``src/shared`` --references--> `Handlers`  [INFERRED]
   docs/architecture.md → app/src/main/ipc.ts
 - `4. Changes made` --references--> `checkSkillsExist()`  [INFERRED]
   handoff.md → app/src/main/services/activities.ts
-- `Window resizing (`tests/qa/resize.spec.ts`)` --references--> `fitToArea()`  [INFERRED]
-  docs/qa/inventory.md → app/src/main/window-state.ts
 
 ## Import Cycles
 - 2-file cycle: `app/src/main/services/activities.ts -> app/src/main/services/signups.ts -> app/src/main/services/activities.ts`
@@ -118,11 +121,11 @@
 - **The deck: shifts as handled card objects** — app_design_the_deck_direction, app_design_type_band, app_design_signup_deck, app_design_next_shift_ticket, app_design_review_stack, app_design_dealt_for_you [INFERRED 0.85]
 - **ServeHub motion system and its rationale** — app_design_motion, app_design_sign_in_hero, docs_design_taste_emil_kowalski_motion_rules, docs_design_taste_calm_working_screens [INFERRED 0.85]
 
-## Communities (73 total, 18 thin omitted)
+## Communities (76 total, 19 thin omitted)
 
 ### Community 0 - "profiles.ts"
-Cohesion: 0.07
-Nodes (120): Shape of the code, addColumn(), all(), Db, one(), openDb(), run(), tx() (+112 more)
+Cohesion: 0.06
+Nodes (124): Shape of the code, addColumn(), all(), Db, one(), openDb(), run(), tx() (+116 more)
 
 ### Community 1 - "app/package.json"
 Cohesion: 0.07
@@ -133,16 +136,16 @@ Cohesion: 0.16
 Nodes (13): card(), f(), HEAD, inl(), keys, marks, n, P() (+5 more)
 
 ### Community 3 - "types.ts"
-Cohesion: 0.06
-Nodes (61): Handlers, ApiMap, ApiName, FREE_DAY, MIN_MATCH, minutes(), scoreActivity(), ActivityFilter (+53 more)
+Cohesion: 0.17
+Nodes (26): ApiMap, ActivityFilter, ActivityInput, CreateAdminInput, LogHoursInput, LoginInput, ReviewHoursInput, SetupInput (+18 more)
 
 ### Community 4 - "journey.tsx"
-Cohesion: 0.17
-Nodes (19): Badge(), Countdown(), DeckCard(), JourneyRail(), lastRects, Mark, RailChip(), ShiftDeck() (+11 more)
+Cohesion: 0.12
+Nodes (25): TypeMark(), Badge(), Countdown(), DeckCard(), JourneyRail(), lastRects, Mark, RailChip() (+17 more)
 
 ### Community 5 - "Design System Components"
 Cohesion: 0.06
-Nodes (28): Buttons, Capacity Bar (signature), Cards / Containers, Chips (Pills), Colors, Components, Date Tile, Design System: ServeHub (+20 more)
+Nodes (31): Buttons, Capacity Bar (signature), Cards / Containers, Chips (Pills), Colors, Components, Figures tween, never jump (count-up.tsx), Date Tile (+23 more)
 
 ### Community 6 - "Installer Config"
 Cohesion: 0.06
@@ -153,16 +156,16 @@ Cohesion: 0.06
 Nodes (31): addAct, addASkill, addAudit, addAvail, addLog, addNote, addProfile, addSignup (+23 more)
 
 ### Community 8 - "App.tsx"
-Cohesion: 0.18
-Nodes (15): App(), ErrorBoundary, FriendlyError(), home(), PublicOnly(), RequireRole(), RouteError(), router (+7 more)
+Cohesion: 0.16
+Nodes (17): App(), ErrorBoundary, FriendlyError(), home(), PublicOnly(), RequireRole(), RouteError(), router (+9 more)
 
-### Community 9 - "auth.tsx"
-Cohesion: 0.18
-Nodes (20): FanDeck(), AuthFrame(), Brand(), Clipboard(), DEMO, ExampleRoles(), LoginPage(), NAMES (+12 more)
+### Community 9 - "schemas.ts"
+Cohesion: 0.10
+Nodes (20): activityFilterSchema, activitySchema, availabilitySchema, certificateCodeSchema, createAdminSchema, email, idsSchema, inviteSchema (+12 more)
 
 ### Community 10 - "app-shell.tsx"
-Cohesion: 0.14
-Nodes (23): AppShell(), count(), MENU, NAV, NavItem, Section(), SidebarData, decimals() (+15 more)
+Cohesion: 0.13
+Nodes (25): AppShell(), count(), MENU, NAV, NavItem, Section(), SidebarData, useSidebarData() (+17 more)
 
 ### Community 11 - "shadcn Config"
 Cohesion: 0.11
@@ -181,16 +184,16 @@ Cohesion: 0.12
 Nodes (17): scripts, build, build:linux, build:mac, build:unpack, build:win, dev, format (+9 more)
 
 ### Community 15 - "main/index.ts"
-Cohesion: 0.13
-Nodes (14): electron@^44.7.2, APP_PAGE, createWindow(), isAppUrl(), norm(), fitToArea(), read(), rememberWindowState() (+6 more)
+Cohesion: 0.12
+Nodes (16): electron@^44.7.2, APP_PAGE, createWindow(), isAppUrl(), norm(), registerIpc(), fitToArea(), read() (+8 more)
 
 ### Community 16 - "scale-app.ts"
 Cohesion: 0.14
 Nodes (14): Api, call(), MAIN, seededDir(), Session, signIn(), signOut(), start() (+6 more)
 
 ### Community 17 - "Turnout mark: critique log"
-Cohesion: 0.18
-Nodes (9): Round 0 (a, b, c in the folder above), Round 1 (r1-*), Round 2 (r2-*), Round 3 (r3-*), Round 4 (r4-*): current lead, "Raise a hand", Round 5 (r5-*): the foot that read as a leg, Round 6 (r6-*): production-shaped, Round 7 (r7-here-cut): borrow the tally's cut for distinctiveness (+1 more)
+Cohesion: 0.12
+Nodes (14): 1. Goal, 2. Current state, 4. Changes made, 6. Specific next steps, ServeHub handoff (2026-11-15), Round 0 (a, b, c in the folder above), Round 1 (r1-*), Round 2 (r2-*) (+6 more)
 
 ### Community 18 - "README and FBLA Criteria"
 Cohesion: 0.18
@@ -209,8 +212,8 @@ Cohesion: 0.27
 Nodes (8): Brand mark (BrandMark, tally bars with fifth stroke cut), Sign-up-sheet clipboard animation (animate-write, animate-tick, animate-strike), Slot marks (signature capacity display), Welcome (first-run setup) and sign-in, direction C, Riverside Community Partners (example organization), Demo accounts, seedDemo (demo nonprofit seed), First-run setup (setupStatus, createOrganization, loadExample, migrateLegacyInstall)
 
 ### Community 22 - "impact.tsx"
-Cohesion: 0.22
-Nodes (16): CountUp(), HoursTally(), SeasonGrid(), ChartTable(), Tooltip(), TooltipContent(), TooltipTrigger(), smoothPath() (+8 more)
+Cohesion: 0.17
+Nodes (27): CountUp(), StateLine(), TallyMarks(), When(), Panel(), Tooltip(), TooltipContent(), TooltipTrigger() (+19 more)
 
 ### Community 23 - "Claude Tooling and Handoff"
 Cohesion: 0.14
@@ -241,8 +244,8 @@ Cohesion: 0.25
 Nodes (13): big, brandRow(), column(), f(), file(), mark(), P, shape() (+5 more)
 
 ### Community 30 - "QA inventory at production scale"
-Cohesion: 0.20
-Nodes (9): Budgets: the pass/fail judge, Every route must, Features, acceptance criteria and edge cases, How to run, Open item (handoff), QA inventory at production scale, Roles and routes, Sign-in and sign-up loop (`tests/qa/auth-loop.spec.ts`) (+1 more)
+Cohesion: 0.22
+Nodes (8): Budgets: the pass/fail judge, Every route must, Features, acceptance criteria and edge cases, How to run, Open item (handoff), QA inventory at production scale, Roles and routes, Sign-in and sign-up loop (`tests/qa/auth-loop.spec.ts`)
 
 ### Community 31 - "Build Tooling Config"
 Cohesion: 0.29
@@ -261,7 +264,7 @@ Cohesion: 0.25
 Nodes (5): Add to calendar (CalendarButton), Month chart (smoothPath line), Next-shift ticket (volunteer home), Review stack (admin Impact), Sign-up page with fanned deck of shifts
 
 ### Community 35 - "flows.spec.ts"
-Cohesion: 0.27
+Cohesion: 0.29
 Nodes (5): launch(), shot(), Bridge, logout(), menu()
 
 ### Community 36 - "UI conventions (useQuery/useMutation, FormField, PageHeader, tokens)"
@@ -278,15 +281,15 @@ Nodes (5): compilerOptions, baseUrl, paths, files, references
 
 ### Community 40 - "activity.tsx"
 Cohesion: 0.22
-Nodes (20): ActivityCard(), CalendarButton(), DateTile(), sharedBand(), SignupButton(), TypeBand(), unsent, WhenWhere() (+12 more)
+Nodes (30): UI, ActivityCard(), CalendarButton(), DateTile(), sharedBand(), SignupButton(), TypeBand(), unsent (+22 more)
 
 ### Community 41 - "session.tsx"
 Cohesion: 0.25
-Nodes (10): useSidebarData(), api(), onWindowsTheme(), readTheme(), SessionContext, SessionProvider(), SessionValue, ThemePref (+2 more)
+Nodes (10): api(), onWindowsTheme(), readTheme(), SessionContext, SessionProvider(), SessionValue, ThemePref, windowsDark() (+2 more)
 
 ### Community 42 - "ServeHub design taste"
-Cohesion: 0.18
-Nodes (10): Could be an automatic check, Data and layout (from the worst-case test, `?data=worst`), Learned in testing, Motion, Needs your answer, Automatic check: no transition-all, ServeHub design taste, Tooling (+2 more)
+Cohesion: 0.20
+Nodes (9): Could be an automatic check, Data and layout (from the worst-case test, `?data=worst`), Learned in testing, Needs your answer, Automatic check: no transition-all, ServeHub design taste, Tooling, Worst-case data lessons (?data=worst) (+1 more)
 
 ### Community 44 - "figma.md"
 Cohesion: 0.50
@@ -298,7 +301,7 @@ Nodes (6): dependencies, allo-font@^1.2.4, devDependencies, shadcn@^4.23.0, allo
 
 ### Community 60 - "format.ts"
 Cohesion: 0.15
-Nodes (17): asDate(), chunkCode(), COUNT, DATE, DAY, fmtMonth(), fmtMonthYear(), fmtRange() (+9 more)
+Nodes (20): ChartTable(), chunkCode(), COUNT, DATE, DAY, fmtCount(), fmtMonthYear(), HOURS (+12 more)
 
 ### Community 61 - "auth-loop.spec.ts"
 Cohesion: 0.29
@@ -310,35 +313,43 @@ Nodes (6): MAIN, resize(), resizeAndSettle(), ROUTES, settle(), SIZES
 
 ### Community 63 - "activities.tsx"
 Cohesion: 0.06
-Nodes (149): UI, TypeMark(), CertificateView(), DeckItem, FieldProps, FormField(), numberValue(), EmptyState() (+141 more)
+Nodes (122): BARS, Bars(), BrandMark(), LINE, CertificateView(), DeckItem, FanDeck(), FieldProps (+114 more)
 
 ### Community 64 - "hooks.ts"
-Cohesion: 0.21
-Nodes (10): ApiError, ACTION_ERROR, Args, filled(), LiveCheck, Mutation, Paged, Query (+2 more)
+Cohesion: 0.18
+Nodes (11): ApiError, ACTION_ERROR, Args, filled(), LiveCheck, Mutation, Paged, Query (+3 more)
 
 ### Community 66 - "worst-case.ts"
-Cohesion: 0.12
-Nodes (19): MODES, applyDataMode(), COUNTS, DataMode, dataMode(), empty(), Obj, TEN_SKILLS (+11 more)
+Cohesion: 0.22
+Nodes (12): DataToggle(), MODES, applyDataMode(), COUNTS, DataMode, dataMode(), empty(), Obj (+4 more)
 
-### Community 67 - "useWelcome"
-Cohesion: 0.20
-Nodes (11): Figures tween, never jump (count-up.tsx), Hours ring, Motion, useWelcome(), 1. Goal, 2. Current state, 3. Active files, 4. Changes made (+3 more)
+### Community 67 - "build-palettes.mjs"
+Cohesion: 0.13
+Nodes (21): alpha(), build(), css, defs, edge(), ensure(), fromHsl(), here (+13 more)
 
 ### Community 69 - "help.ts"
-Cohesion: 0.26
-Nodes (11): useUser(), AnswerCard(), HelpPage(), SHORTCUTS, answer(), Faq, FAQS, normalize() (+3 more)
+Cohesion: 0.32
+Nodes (7): answer(), Faq, FAQS, normalize(), STOP_WORDS, SYNONYMS, Role
 
-### Community 70 - "spotsLabel"
-Cohesion: 0.60
-Nodes (5): Slots(), SpotsRow(), spotsLabel(), ShiftCard(), Dealt()
+### Community 70 - "Button"
+Cohesion: 0.21
+Nodes (16): ShowMore(), Button(), buttonVariants, spinnerTone, fmtWhen(), useShowMore(), AnswerCard(), HelpPage() (+8 more)
 
-### Community 71 - "ActivityType"
-Cohesion: 0.40
-Nodes (5): ActivityRow, HourRow, Chip, ActivityType, HourStatus
+### Community 71 - "recommendations.ts"
+Cohesion: 0.19
+Nodes (14): Handlers, FREE_DAY, MIN_MATCH, minutes(), scoreActivity(), fieldErrors(), timeOf(), weekdayOf() (+6 more)
 
-### Community 72 - "brand-mark.tsx"
-Cohesion: 0.50
-Nodes (4): BARS, Bars(), BrandMark(), LINE
+### Community 72 - "page.tsx"
+Cohesion: 0.28
+Nodes (12): EmptyState(), ErrorPanel(), LoadingSkeleton(), Shape, Empty(), EmptyContent(), EmptyDescription(), EmptyHeader() (+4 more)
+
+### Community 73 - "shoot.mjs"
+Cohesion: 0.14
+Nodes (7): app$, { _electron: electron }, here, list, OUT, { _electron: electron }, errs
+
+### Community 74 - "shadcn-registry.md"
+Cohesion: 0.22
+Nodes (8): block (97), example (239), font (52), hook (1), internal (13), lib (1), style (2), theme (5)
 
 ## Ambiguous Edges - Review These
 - `Demo accounts` → `First-run setup (setupStatus, createOrganization, loadExample, migrateLegacyInstall)`  [AMBIGUOUS]
@@ -346,22 +357,22 @@ Nodes (4): BARS, Bars(), BrandMark(), LINE
 
 ## Knowledge Gaps
 - **21 isolated node(s):** `@electron-toolkit/tsconfig/tsconfig.node.json`, `@electron-toolkit/tsconfig/tsconfig.web.json`, `codebase-memory symbol and call graph`, `prototype skill (side-by-side variants)`, `Turnout README` (+16 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 374 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 395 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Motion` connect `useWelcome` to `activity.tsx`, `UI conventions (useQuery/useMutation, FormField, PageHeader, tokens)`, `Design System Components`?**
-  _High betweenness centrality (0.128) - this node is a cross-community bridge._
+- **Why does `Motion` connect `Design System Components` to `activity.tsx`, `UI conventions (useQuery/useMutation, FormField, PageHeader, tokens)`, `impact.tsx`?**
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useQuery()` (e.g. with `UI` and ``src/renderer` (React 19 + react-router hash routes + Tailwind 4 + shadcn/ui)`) actually correct?**
   _`useQuery()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `@electron-toolkit/tsconfig/tsconfig.node.json`, `@electron-toolkit/tsconfig/tsconfig.web.json`, `codebase-memory symbol and call graph` to the rest of the system?**
   _21 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `profiles.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06613686534216336 - nodes in this community are weakly interconnected._
-- **Why does `Accessibility: WCAG 2.2 AA, reduced motion` connect `UI conventions (useQuery/useMutation, FormField, PageHeader, tokens)` to `useWelcome`, `Matching and Fill-a-Shift`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+  _Cohesion score 0.06325932132383745 - nodes in this community are weakly interconnected._
+- **Why does `Accessibility: WCAG 2.2 AA, reduced motion` connect `UI conventions (useQuery/useMutation, FormField, PageHeader, tokens)` to `Matching and Fill-a-Shift`, `Design System Components`?**
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Should `app/package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
 

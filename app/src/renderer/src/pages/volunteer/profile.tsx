@@ -22,6 +22,7 @@ import { TypeMark } from '@/components/activity'
 import { Meter } from '@/components/status'
 import { CountUp } from '@/components/count-up'
 import { useMutation, useQuery } from '@/lib/hooks'
+import { useSession } from '@/lib/session'
 import { fmtCount, fmtHours, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
@@ -516,6 +517,7 @@ export function ProfilePage(): React.JSX.Element {
   const profile = useQuery('profile.get')
   const skills = useQuery('skills.list')
   const dash = useQuery('dashboard.volunteer')
+  const { user, setUser } = useSession()
   const [version, setVersion] = useState(0)
   useEffect(() => setVersion((v) => v + 1), [profile.data])
   const all = {
@@ -545,7 +547,8 @@ export function ProfilePage(): React.JSX.Element {
               profile={d.profile}
               skills={d.skills}
               dash={d.dash}
-              onSaved={() => {
+              onSaved={(p) => {
+                if (user) setUser({ ...user, fullName: p.fullName }) // the menu and sidebar show the new name at once
                 profile.reload()
                 dash.reload()
               }}

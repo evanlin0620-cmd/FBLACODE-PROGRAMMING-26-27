@@ -518,6 +518,7 @@ function DangerZone({
 function SuggestedVolunteers({ activityId }: { activityId: number }): React.JSX.Element {
   const q = useQuery('volunteers.suggest', activityId)
   const invite = useMutation('volunteers.invite')
+  const [inviting, setInviting] = useState<number | null>(null)
   return (
     <Panel
       title="Suggested volunteers"
@@ -553,10 +554,13 @@ function SuggestedVolunteers({ activityId }: { activityId: number }): React.JSX.
                       size="sm"
                       variant="outline"
                       disabled={invite.pending}
+                      pending={inviting === v.userId}
                       aria-label={`Invite ${v.fullName}`}
                       onClick={async () => {
-                        if ((await invite.run({ activityId, userId: v.userId })) === undefined)
-                          return
+                        setInviting(v.userId)
+                        const result = await invite.run({ activityId, userId: v.userId })
+                        setInviting(null)
+                        if (result === undefined) return
                         toast.success(`Invite sent to ${v.fullName}.`, {
                           description: 'It’s in their notifications and the email outbox.'
                         })
