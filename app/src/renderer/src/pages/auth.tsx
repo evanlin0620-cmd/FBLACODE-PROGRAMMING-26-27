@@ -1130,7 +1130,7 @@ export function SignupPage(): React.JSX.Element {
           <main
             className={cn(
               'mt-5 animate-page grid items-start gap-6',
-              picked && 'lg:grid-cols-[20rem_1fr]'
+              picked && 'md:grid-cols-[20rem_1fr]'
             )}
           >
             {picked && <PickedCard a={picked} onChange={change} />}

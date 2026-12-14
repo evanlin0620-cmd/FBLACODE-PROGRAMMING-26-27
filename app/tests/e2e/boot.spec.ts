@@ -90,6 +90,8 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await page.getByLabel('Full name').fill('Test Person')
   await page.getByLabel('Email').fill('test.person@example.com')
   await page.getByLabel('Password', { exact: true }).fill('abcdefg1')
+  // At the smallest window the card sits beside the form, so the submit button is on screen without scrolling.
+  await expect(page.getByRole('button', { name: /^Create account/ })).toBeInViewport({ ratio: 1 })
   await shot(page, '00c-signup-account-960')
   await page.getByRole('button', { name: /^Create account/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()

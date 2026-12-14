@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "app/src/renderer/src/pages/auth.tsx": {
-    "mtime": 1797215197.7822871,
-    "seen": 1797215350.3935292,
-    "ast_hash": "72a7076f505c4c7d9dd9467b4b8561a9",
+    "mtime": 1797215591.474096,
+    "seen": 1797215642.1335268,
+    "ast_hash": "3f307707202770cd9db915c14b19f8bd",
     "semantic_hash": ""
   },
   "app/src/renderer/src/pages/help.tsx": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "app/tests/e2e/boot.spec.ts": {
-    "mtime": 1797214724.0958648,
-    "seen": 1797214832.1698995,
-    "ast_hash": "0400c0ad3868d336a15d2973b91c9f72",
+    "mtime": 1797215591.4750981,
+    "seen": 1797215642.1335616,
+    "ast_hash": "6438b80b7fe5da9daae48c11a274fb81",
     "semantic_hash": ""
   },
   "app/tests/e2e/flows.spec.ts": {
@@ -1272,9 +1272,9 @@
     "semantic_hash": ""
   },
   "plans/README.md": {
-    "mtime": 1797215340.117669,
-    "seen": 1797215350.393699,
-    "ast_hash": "3b6a30333b532964b62914b82e31571f",
+    "mtime": 1797215623.0751283,
+    "seen": 1797215642.1336775,
+    "ast_hash": "70f29627ebba9c98bf37c6d5d3129021",
     "semantic_hash": ""
   },
   "app/package-lock.json": {
