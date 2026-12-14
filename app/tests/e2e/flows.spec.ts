@@ -104,7 +104,12 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByText('You’re #1 in line')).toBeVisible()
   // Closing the message sends the cancel for real
   await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
-  await page.getByRole('button', { name: 'Close toast' }).first().click()
+  // Close this message, not the "still on the waitlist" one that may still be open
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Left the waitlist for Website Refresh Sprint' })
+    .getByRole('button', { name: 'Close toast' })
+    .click()
   await expect(page.getByRole('button', { name: 'Join waitlist for Website Refresh Sprint' })).toBeVisible()
 
   // Log hours: meaning check (more than the shift) then success

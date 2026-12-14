@@ -24,7 +24,8 @@ export interface Session {
 
 export async function start(dataDir: string): Promise<Session> {
   const app = await electron.launch({
-    args: [MAIN],
+    // Linux CI containers have no GPU; without this flag Chromium logs GPU start-up errors that the error check counts.
+    args: [MAIN, ...(process.platform === 'linux' ? ['--disable-gpu'] : [])],
     env: { ...process.env, SERVEHUB_DATA_DIR: dataDir, NODE_ENV: 'production' }
   })
   const page = await app.firstWindow()
