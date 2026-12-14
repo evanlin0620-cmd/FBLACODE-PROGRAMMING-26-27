@@ -378,7 +378,8 @@ export function AppShell(): React.JSX.Element {
         </div>
       </aside>
 
-      <main id="main" className="min-w-0 flex-1 overflow-y-auto">
+      {/* relative: absolutely placed content (sr-only text included) scrolls inside main instead of stretching the page */}
+      <main id="main" className="relative min-w-0 flex-1 overflow-y-auto">
         {/* Keyed by page so each page change gets the short fade-and-rise; reduced motion turns it off. */}
         <div key={pathname} className={calm ? undefined : 'animate-page'}>
           <Outlet />
