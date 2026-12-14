@@ -377,32 +377,42 @@ function ActivityForm({
               <span className="text-muted-foreground"> · {d.skillIds.length} skills picked</span>
             )}
           </button>
-          {more && (
-            <div id="more-options" className="mt-3 animate-appear [animation-delay:0ms]">
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium">Skills that help (optional)</legend>
-                <div className="flex flex-wrap gap-2">
-                  {skills.map((s) => (
-                    <label
-                      key={s.id}
-                      className="flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
-                    >
-                      <Checkbox
-                        checked={d.skillIds.includes(s.id)}
-                        onCheckedChange={(c) =>
-                          set(
-                            'skillIds',
-                            c ? [...d.skillIds, s.id] : d.skillIds.filter((x) => x !== s.id)
-                          )
-                        }
-                      />
-                      {s.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+          {/* Always mounted: the row height animates open and closed (and reverses mid-way); inert while closed. */}
+          <div
+            id="more-options"
+            inert={!more}
+            className={cn(
+              'grid transition-[grid-template-rows,opacity] duration-200 ease-snappy',
+              more ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+            )}
+          >
+            <div className="overflow-hidden">
+              <div className="pt-3">
+                <fieldset>
+                  <legend className="mb-2 text-sm font-medium">Skills that help (optional)</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {skills.map((s) => (
+                      <label
+                        key={s.id}
+                        className="flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
+                      >
+                        <Checkbox
+                          checked={d.skillIds.includes(s.id)}
+                          onCheckedChange={(c) =>
+                            set(
+                              'skillIds',
+                              c ? [...d.skillIds, s.id] : d.skillIds.filter((x) => x !== s.id)
+                            )
+                          }
+                        />
+                        {s.name}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
             </div>
-          )}
+          </div>
         </div>
         <div className="flex gap-2">
           <Button type="submit" pending={m.pending}>

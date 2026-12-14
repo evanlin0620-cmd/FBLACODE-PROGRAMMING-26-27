@@ -40,7 +40,9 @@ export const signupSchema = z
     confirmPassword: z.string(),
     // The two sign-up questions. Optional, so an account never depends on them.
     interests: z.array(z.enum(ACTIVITY_TYPES)).max(ACTIVITY_TYPES.length).default([]),
-    freeDays: z.array(z.number().int().min(0).max(6)).max(7).default([])
+    freeDays: z.array(z.number().int().min(0).max(6)).max(7).default([]),
+    // The season goal picked during sign-up; the profile's own default when left out.
+    hourGoal: z.number().int().min(1).max(1000).default(20)
   })
   .refine((v) => v.password === v.confirmPassword, {
     message: 'Passwords do not match',

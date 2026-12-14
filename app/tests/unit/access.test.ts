@@ -72,10 +72,12 @@ describe('role-based access', () => {
       password: 'abcdefg1',
       confirmPassword: 'abcdefg1',
       interests: ['Tutoring', 'Tutoring'],
-      freeDays: [3, 6]
+      freeDays: [3, 6],
+      hourGoal: 40
     })
     const p = profiles.getMyProfile(w.as(u))
     expect(p.interests).toEqual(['Tutoring'])
+    expect(p.hourGoal).toBe(40)
     expect(p.availability.map((b) => [b.weekday, b.start, b.end])).toEqual([
       [3, '08:00', '20:00'],
       [6, '08:00', '20:00']

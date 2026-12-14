@@ -190,7 +190,7 @@ function InterestTiles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== t) : [...selected, t])}
             className={cn(
-              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-[transform,background-color,border-color,color] duration-150 ease-snappy active:scale-[0.97]',
+              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-[scale,background-color,border-color,color] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
               on
                 ? 'border-foreground/25 bg-foreground/[0.04] text-foreground'
                 : 'text-muted-foreground hover:border-foreground/15 hover:text-text-2'
@@ -239,7 +239,7 @@ function SkillToggles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== s.id) : [...selected, s.id])}
             className={cn(
-              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-[transform,background-color,border-color,color] duration-150 ease-snappy active:scale-[0.97]',
+              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-[scale,background-color,border-color,color] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
               on
                 ? 'border-foreground/25 bg-foreground/[0.06] text-foreground'
                 : 'text-text-2 hover:border-foreground/15'
@@ -350,7 +350,7 @@ function ProfileForm({
       <div className="min-w-0 space-y-5">
         <Panel
           title="What you like doing"
-          description="Shifts of these types rank higher in Dealt for you."
+          description="Shifts of these types rank higher in your suggestions."
         >
           <InterestTiles selected={interests} onChange={setInterests} />
         </Panel>
@@ -537,7 +537,7 @@ export function ProfilePage(): React.JSX.Element {
     <>
       <PageHeader
         title="My profile"
-        subtitle="What you share here decides which shifts are dealt to you."
+        subtitle="What you share here decides which shifts are suggested to you."
       />
       <PageBody>
         <Loader query={all} skeleton="form">

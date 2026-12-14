@@ -1,0 +1,174 @@
+{
+ "C@1280": {
+  "ok": true,
+  "inputsToShift": 4,
+  "inputsToDone": 9,
+  "steps": 5,
+  "state": {
+   "variant": "C",
+   "pledge": {
+    "why": "my school service hours",
+    "goalHours": 40,
+    "hoursPerWeek": 2,
+    "freeDays": [
+     6
+    ],
+    "interests": [
+     "Food Bank"
+    ]
+   },
+   "projectedGoalDate": "2027-05-02",
+   "firstShift": {
+    "id": 15,
+    "title": "Creek Cleanup",
+    "match": 80
+   },
+   "account": {
+    "fullName": "Jordan Rivera",
+    "email": "jordan@example.com",
+    "password": "(redacted)"
+   }
+  }
+ },
+ "C@960": {
+  "ok": true,
+  "inputsToShift": 4,
+  "inputsToDone": 9,
+  "steps": 5,
+  "state": {
+   "variant": "C",
+   "pledge": {
+    "why": "my school service hours",
+    "goalHours": 40,
+    "hoursPerWeek": 2,
+    "freeDays": [
+     6
+    ],
+    "interests": [
+     "Food Bank"
+    ]
+   },
+   "projectedGoalDate": "2027-05-02",
+   "firstShift": {
+    "id": 15,
+    "title": "Creek Cleanup",
+    "match": 80
+   },
+   "account": {
+    "fullName": "Jordan Rivera",
+    "email": "jordan@example.com",
+    "password": "(redacted)"
+   }
+  }
+ },
+ "B@1280": {
+  "ok": true,
+  "inputsToShift": 1,
+  "inputsToDone": 9,
+  "steps": 6,
+  "state": {
+   "heldShift": {
+    "id": 9,
+    "title": "Homework Help Hour"
+   },
+   "plan": {
+    "how": "bus",
+    "who": "friend",
+    "addedToCalendar": false,
+    "said": "Wednesday, Dec 16 · 3:00 PM at Eastside Library, Room B"
+   },
+   "account": {
+    "fullName": "Jordan Rivera",
+    "email": "jordan@example.com",
+    "password": "[redacted]"
+   },
+   "tuning": {
+    "skipped": true
+   }
+  }
+ },
+ "B@960": {
+  "ok": true,
+  "inputsToShift": 1,
+  "inputsToDone": 9,
+  "steps": 6,
+  "state": {
+   "heldShift": {
+    "id": 9,
+    "title": "Homework Help Hour"
+   },
+   "plan": {
+    "how": "bus",
+    "who": "friend",
+    "addedToCalendar": false,
+    "said": "Wednesday, Dec 16 · 3:00 PM at Eastside Library, Room B"
+   },
+   "account": {
+    "fullName": "Jordan Rivera",
+    "email": "jordan@example.com",
+    "password": "[redacted]"
+   },
+   "tuning": {
+    "skipped": true
+   }
+  }
+ },
+ "A@1280": {
+  "ok": true,
+  "inputsToShift": 9,
+  "inputsToDone": 16,
+  "steps": 8,
+  "state": {
+   "motivation": "Earn school service hours",
+   "interests": [
+    "Food Bank"
+   ],
+   "freeDays": [
+    6
+   ],
+   "availability": [
+    {
+     "weekday": 6,
+     "start": "08:00",
+     "end": "20:00"
+    }
+   ],
+   "weeklyHours": 2,
+   "shiftId": 15,
+   "shiftTitle": "Creek Cleanup",
+   "reminder": true,
+   "fullName": "Jordan Rivera",
+   "email": "jordan@example.com",
+   "passwordProvided": true
+  }
+ },
+ "A@960": {
+  "ok": true,
+  "inputsToShift": 9,
+  "inputsToDone": 16,
+  "steps": 8,
+  "state": {
+   "motivation": "Earn school service hours",
+   "interests": [
+    "Food Bank"
+   ],
+   "freeDays": [
+    6
+   ],
+   "availability": [
+    {
+     "weekday": 6,
+     "start": "08:00",
+     "end": "20:00"
+    }
+   ],
+   "weeklyHours": 2,
+   "shiftId": 15,
+   "shiftTitle": "Creek Cleanup",
+   "reminder": true,
+   "fullName": "Jordan Rivera",
+   "email": "jordan@example.com",
+   "passwordProvided": true
+  }
+ }
+}

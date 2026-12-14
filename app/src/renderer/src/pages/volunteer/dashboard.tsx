@@ -66,11 +66,14 @@ export function VolunteerDashboard(): React.JSX.Element {
               return { dt, k, mine: on.filter((r) => !r.rec).length, sug: on.filter((r) => r.rec).length }
             })
             const left = Math.max(0, d.hourGoal - d.approvedHours)
-            const jump = (k: string): void =>
-              document.getElementById(`agenda-${k}`)?.scrollIntoView({
+            const jump = (k: string): void => {
+              const day = document.getElementById(`agenda-${k}`)
+              day?.scrollIntoView({
                 behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
                 block: 'start'
               })
+              day?.querySelector('h2')?.focus({ preventScroll: true })
+            }
             let n = 3
             return (
               <div className="space-y-6">
@@ -154,17 +157,20 @@ export function VolunteerDashboard(): React.JSX.Element {
                         type="button"
                         disabled={!has}
                         onClick={() => jump(days.find((x) => x >= k) ?? k)}
-                        aria-label={`${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}: ${m} of your shifts, ${sug} suggested`}
                         className={cn(
-                          'flex flex-col items-center gap-0.5 rounded-xl border py-2 transition-transform duration-150 ease-snappy',
-                          today ? 'border-transparent bg-primary text-primary-foreground' : 'bg-card',
-                          has ? 'hover:-translate-y-0.5 active:scale-[0.97]' : !today && 'text-muted-foreground'
+                          'flex flex-col items-center gap-0.5 rounded-xl border bg-card py-2 transition-[scale,border-color] duration-150 ease-snappy',
+                          today && 'border-foreground font-semibold ring-1 ring-foreground ring-inset',
+                          has ? 'hover:border-input not-focus-visible:active:scale-[0.97]' : !today && 'text-muted-foreground'
                         )}
                       >
                         <span className="text-xs">
                           {today ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' })}
                         </span>
                         <span className="text-lg font-medium tabular-nums">{dt.getDate()}</span>
+                        {/* The full date and counts for screen readers, after the visible text so the name contains it. */}
+                        <span className="sr-only">
+                          {`, ${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}: ${m} of your shifts, ${sug} suggested`}
+                        </span>
                         <span className="flex h-2 items-center gap-1" aria-hidden>
                           {m > 0 && <span className="size-2 rounded-full bg-current" />}
                           {sug > 0 && <span className="size-2 rounded-full border-[1.5px] border-current" />}
@@ -173,7 +179,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                     )
                   })}
                 </nav>
-                <p className="-mt-3 flex gap-4 text-xs text-text-2" aria-hidden>
+                <p {...enter(2)} className={cn('-mt-3 flex gap-4 text-xs text-text-2', enter(2).className)} aria-hidden>
                   <span className="flex items-center gap-1.5">
                     <span className="size-2 rounded-full bg-foreground" /> your shift
                   </span>
@@ -196,7 +202,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                       const h = enter(n++)
                       return (
                         <section key={k} id={`agenda-${k}`} aria-label={fmtDay(dayRows[0]!.a.startAt)} className="scroll-mt-4">
-                          <h2 {...h} className={cn('mb-2 flex items-baseline gap-2 text-sm font-medium', h.className)}>
+                          <h2 {...h} tabIndex={-1} className={cn('mb-2 flex items-baseline gap-2 text-sm font-medium outline-none', h.className)}>
                             {fmtDay(dayRows[0]!.a.startAt)}
                             {(k === todayKey || k === tomorrowKey) && (
                               <span className="font-normal text-text-2">
@@ -294,7 +300,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                     })}
                   </div>
                 )}
-                <p className="flex justify-between text-sm text-text-2">
+                <p {...enter(n)} className={cn('flex justify-between text-sm text-text-2', enter(n).className)}>
                   <Link to="/shifts" className="underline underline-offset-4">
                     All my shifts ({d.upcoming.length})
                   </Link>

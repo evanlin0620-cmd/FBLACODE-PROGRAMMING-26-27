@@ -50,7 +50,7 @@ export function CapacityBar({ activity, className }: { activity: Activity; class
   const label = spotsLabel({ confirmed, capacity, waitlisted })
   return (
     <div className={cn('min-w-0', className)}>
-      <p className={cn('font-mono text-xs tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>{label}</p>
+      <p className={cn('font-mono text-xs whitespace-nowrap tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>{label}</p>
       <div className="mt-1.5">
         <Slots filled={confirmed} total={capacity} label={`${activity.title}: ${label}`} />
       </div>

@@ -371,9 +371,9 @@
   ::view-transition-new(root) {
     animation: none;
   }
-  /* A card opening its page (shared element): the band flies over, so the page's own fade would be a second motion. */
-  :root:active-view-transition .animate-page {
-    animation: none;
+  /* The overlay is only a picture: clicks go straight through to the live page (fast chip taps during a re-rank). */
+  ::view-transition {
+    pointer-events: none;
   }
   ::view-transition-group(*.shared) {
     animation-duration: 260ms;

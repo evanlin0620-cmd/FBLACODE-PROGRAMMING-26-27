@@ -7,3 +7,5 @@ out
 test-results
 *.tsbuildinfo
 tests/qa/out/
+
+out-proto

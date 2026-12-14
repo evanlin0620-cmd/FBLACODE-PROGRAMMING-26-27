@@ -322,6 +322,9 @@ test('auth flow passes the exit checklist at every size and mode, from a fresh i
     // 3. Sign up as a volunteer.
     await step('open sign-up', async () => {
       await page.getByRole('link', { name: 'Create an account' }).click()
+      // Sign-up opens on the shift list; the account-only path skips the shift and keeps the default goal.
+      await page.getByRole('button', { name: 'Create an account without a shift' }).click()
+      await page.getByRole('button', { name: 'Set my goal' }).click()
       await expect(page.getByLabel('Full name')).toBeVisible()
       // Regression: the sign-in error toast used to follow people here and cover the Password field at 960.
       await expect(page.getByText('match an account')).toHaveCount(0)
@@ -336,7 +339,6 @@ test('auth flow passes the exit checklist at every size and mode, from a fresh i
       await page.getByLabel('Full name').fill('Test Person')
       await page.getByLabel('Email').fill('test.person@example.com')
       await page.getByLabel('Password', { exact: true }).fill('abcdefg1')
-      await page.getByLabel('Confirm password').fill('abcdefg1')
       await page.getByRole('button', { name: /^Create account/ }).click()
       await expect(page).toHaveURL(/#\/dashboard/)
     })

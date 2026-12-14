@@ -3,8 +3,20 @@
  * Used everywhere spots appear, and nowhere else.
  */
 import { spotsLabel } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
-export function Slots({ filled, total, label }: { filled: number; total: number; label: string }): React.JSX.Element {
+export function Slots({
+  filled,
+  total,
+  label,
+  lastClassName
+}: {
+  filled: number
+  total: number
+  label: string
+  /** Extra classes for the last filled mark, e.g. to animate the one that just became yours. */
+  lastClassName?: string
+}): React.JSX.Element {
   // shortcut: one mark per spot up to 20 (about 200px, fits a table cell); past that the marks scale and the label carries the count.
   const shown = Math.min(total, 20)
   // Scaled marks never read as full (or empty) unless the shift really is.
@@ -12,7 +24,14 @@ export function Slots({ filled, total, label }: { filled: number; total: number;
   return (
     <span className="flex shrink-0 gap-[3px]" role="img" aria-label={label}>
       {Array.from({ length: shown }, (_, i) => (
-        <span key={i} className={i < shownFilled ? 'h-3 w-1.5 rounded-[2px] bg-[var(--slot-filled)]' : 'h-3 w-1.5 rounded-[2px] bg-[var(--slot-open)]'} />
+        <span
+          key={i}
+          className={cn(
+            'h-3 w-1.5 rounded-[2px]',
+            i < shownFilled ? 'bg-[var(--slot-filled)]' : 'bg-[var(--slot-open)]',
+            i === shownFilled - 1 && lastClassName
+          )}
+        />
       ))}
     </span>
   )

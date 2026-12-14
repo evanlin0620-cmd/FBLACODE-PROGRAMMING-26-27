@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button'
 import { CalendarButton, TypeMark } from '@/components/activity'
 import { Slots, SpotsRow } from '@/components/slots'
 import { TYPE_STYLE } from '@/lib/activity-style'
-import { fmtDay, fmtHours, fmtRange, spotsLabel } from '@/lib/format'
+import { fmtDay, fmtHours, fmtRange, spotsLabel, tallyUnit } from '@/lib/format'
 import { Spring, project, rubberband, velocityTracker } from '@/lib/spring'
 import { cn } from '@/lib/utils'
 import { hoursBetween } from '@shared/time'
@@ -596,6 +596,8 @@ export function ShiftSheet({
       velocity,
       onRest: () => {
         closing.current = false
+        const root = document.getElementById('root')
+        if (root) root.inert = false
         setShown(null)
         onCloseRef.current()
       }
@@ -604,10 +606,11 @@ export function ShiftSheet({
 
   useLayoutEffect(() => {
     if (!shown || !panel.current) return
+    const h = height() // read once: a read after each transform write would force layout every frame
     const apply = (y: number): void => {
       if (!panel.current || !scrim.current) return
       panel.current.style.transform = `translateY(${y}px)`
-      scrim.current.style.opacity = String(Math.max(0, 1 - y / height()) * 0.55)
+      scrim.current.style.opacity = String(Math.max(0, 1 - y / h) * 0.55)
     }
     spring.current = new Spring(height() + 24, apply, 0.8, 0.3) // Apple's sheet: damping 0.8, response 0.3
     spring.current.to(0, { damping: 1 })
@@ -671,14 +674,14 @@ export function ShiftSheet({
         aria-modal="true"
         aria-labelledby="sheet-title"
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 mx-auto max-h-[90vh] w-full max-w-[560px] touch-none overflow-y-auto rounded-t-3xl border border-b-0 bg-card text-foreground shadow-[0_-12px_40px_rgb(0_0_0/0.35)] outline-none"
+        className="absolute inset-x-0 bottom-0 mx-auto max-h-[90vh] w-full max-w-[560px] touch-pan-y overflow-y-auto rounded-t-3xl border border-b-0 bg-card text-foreground shadow-[0_-12px_40px_rgb(0_0_0/0.35)] outline-none"
         style={{ transform: 'translateY(100%)' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <div className="flex justify-center pt-2.5 pb-1" aria-hidden>
+        <div className="flex touch-none justify-center pt-2.5 pb-1" aria-hidden>
           <span className="h-1 w-10 rounded-full bg-track" />
         </div>
         <div className="flex items-start gap-3 px-6 pt-3">
@@ -730,7 +733,14 @@ export function ShiftSheet({
  * The shift's sign-up sheet at full size: a tile per spot, "You" on yours, taken spots filled, "Open" on the rest.
  * Volunteers only ever see their own records, so other people's spots carry no names.
  */
+/** The "Who's going" tiles settle in on the first sheet of the session only; after that the sheet is a tool. */
+let tilesPlayed = false
+
 function WhoIsGoing({ a }: { a: Activity }): React.JSX.Element {
+  const [play] = useState(() => !tilesPlayed)
+  useEffect(() => {
+    tilesPlayed = true
+  }, [])
   const open = Math.max(0, a.capacity - a.confirmed)
   const mine = a.mySignup === 'confirmed'
   const status = mine
@@ -768,12 +778,13 @@ function WhoIsGoing({ a }: { a: Activity }): React.JSX.Element {
             key={i}
             aria-hidden
             className={cn(
-              'grid size-11 animate-tile place-items-center rounded-md text-xs',
+              'grid size-11 place-items-center rounded-md text-xs',
+              play && 'animate-tile',
               t === 'you' && 'bg-primary font-medium text-primary-foreground',
               t === 'taken' && 'bg-[var(--slot-filled)] text-background',
               t === 'open' && 'border border-dashed border-input text-muted-foreground'
             )}
-            style={{ animationDelay: `${120 + i * 14}ms` }}
+            style={play ? { animationDelay: `${120 + Math.min(i, 10) * 14}ms` } : undefined}
           >
             {t === 'you' ? (
               'You'
@@ -810,7 +821,7 @@ export function TallyMarks({
   goal: number
   intro: boolean
 }): React.JSX.Element {
-  const unit = goal <= 50 ? 1 : Math.ceil(goal / 50)
+  const unit = tallyUnit(goal)
   const total = Math.max(5, Math.ceil(goal / unit / 5) * 5)
   // Whole marks only: 10.5 approved hours draws 10, never 11.
   const a = Math.floor(approved / unit)
@@ -845,6 +856,17 @@ export function TallyMarks({
           className="overflow-visible"
           aria-hidden
         >
+          {g[4] === 'open' && (
+            <line
+              x1={2}
+              y1={32}
+              x2={52}
+              y2={8}
+              stroke={color('open')}
+              strokeWidth={5}
+              strokeLinecap="round"
+            />
+          )}
           {g.slice(0, 4).map((m, i) => (
             <line
               key={i}

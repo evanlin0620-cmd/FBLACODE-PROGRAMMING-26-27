@@ -327,7 +327,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         aria-describedby={top ? 'stack-hint' : undefined}
         tabIndex={top ? 0 : -1}
         onKeyDown={(e) => {
-          if (e.target !== e.currentTarget || !top) return
+          if (e.target !== e.currentTarget || !top || leaving || review.pending) return
           if (e.key === 'ArrowRight') {
             e.preventDefault()
             void approve()
@@ -368,7 +368,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                     : `translateY(${depth * 12}px) scale(${1 - depth * 0.05})`,
                   opacity: flying ? 0 : 1
                 }}
-                className="absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-300 ease-snappy"
+                className="absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-[260ms] ease-snappy"
               >
                 {flying && (
                   <span

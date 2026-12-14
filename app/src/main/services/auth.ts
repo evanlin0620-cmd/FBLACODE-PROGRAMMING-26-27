@@ -79,8 +79,9 @@ export function signup(ctx: Ctx, input: unknown): SessionUser {
     // The sign-up answers become the starting profile, so recommendations work from the first visit.
     run(
       ctx.db,
-      'UPDATE volunteer_profiles SET interests = ? WHERE user_id = ?',
+      'UPDATE volunteer_profiles SET interests = ?, hour_goal = ? WHERE user_id = ?',
       JSON.stringify([...new Set(data.interests)]),
+      data.hourGoal,
       user.id
     )
     for (const day of new Set(data.freeDays)) {
