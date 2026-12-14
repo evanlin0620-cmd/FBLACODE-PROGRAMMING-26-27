@@ -22,6 +22,7 @@ import { TypeMark } from '@/components/activity'
 import { Meter } from '@/components/status'
 import { CountUp } from '@/components/count-up'
 import { useMutation, useQuery } from '@/lib/hooks'
+import { useSession } from '@/lib/session'
 import { fmtCount, fmtHours, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
@@ -189,7 +190,7 @@ function InterestTiles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== t) : [...selected, t])}
             className={cn(
-              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-[transform,background-color,border-color,color] duration-150 ease-snappy active:scale-[0.97]',
+              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-[scale,background-color,border-color,color] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
               on
                 ? 'border-foreground/25 bg-foreground/[0.04] text-foreground'
                 : 'text-muted-foreground hover:border-foreground/15 hover:text-text-2'
@@ -238,7 +239,7 @@ function SkillToggles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== s.id) : [...selected, s.id])}
             className={cn(
-              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-[transform,background-color,border-color,color] duration-150 ease-snappy active:scale-[0.97]',
+              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-[scale,background-color,border-color,color] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
               on
                 ? 'border-foreground/25 bg-foreground/[0.06] text-foreground'
                 : 'text-text-2 hover:border-foreground/15'
@@ -349,7 +350,7 @@ function ProfileForm({
       <div className="min-w-0 space-y-5">
         <Panel
           title="What you like doing"
-          description="Shifts of these types rank higher in Dealt for you."
+          description="Shifts of these types rank higher in your suggestions."
         >
           <InterestTiles selected={interests} onChange={setInterests} />
         </Panel>
@@ -516,6 +517,7 @@ export function ProfilePage(): React.JSX.Element {
   const profile = useQuery('profile.get')
   const skills = useQuery('skills.list')
   const dash = useQuery('dashboard.volunteer')
+  const { user, setUser } = useSession()
   const [version, setVersion] = useState(0)
   useEffect(() => setVersion((v) => v + 1), [profile.data])
   const all = {
@@ -535,7 +537,7 @@ export function ProfilePage(): React.JSX.Element {
     <>
       <PageHeader
         title="My profile"
-        subtitle="What you share here decides which shifts are dealt to you."
+        subtitle="What you share here decides which shifts are suggested to you."
       />
       <PageBody>
         <Loader query={all} skeleton="form">
@@ -545,7 +547,8 @@ export function ProfilePage(): React.JSX.Element {
               profile={d.profile}
               skills={d.skills}
               dash={d.dash}
-              onSaved={() => {
+              onSaved={(p) => {
+                if (user) setUser({ ...user, fullName: p.fullName }) // the menu and sidebar show the new name at once
                 profile.reload()
                 dash.reload()
               }}

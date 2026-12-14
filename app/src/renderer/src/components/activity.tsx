@@ -299,7 +299,7 @@ export function CalendarButton({
       variant={variant}
       size={size}
       className={className}
-      disabled={cal.pending}
+      pending={cal.pending}
       onClick={async () => {
         const r = await cal.run(activityId)
         if (r?.saved)

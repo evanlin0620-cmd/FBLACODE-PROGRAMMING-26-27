@@ -1,0 +1,32 @@
+// Throwaway: drives the switcher with real keys, checks the URL, a reload, the input guard, and screenshots the AA panel.
+import { createRequire } from 'node:module'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+const { _electron: electron } = createRequire(join(process.cwd(), 'package.json'))('@playwright/test')
+const app = await electron.launch({ args: [join(process.cwd(), 'out-proto/main/index.js')], env: { ...process.env, SERVEHUB_DATA_DIR: mkdtempSync(join(tmpdir(), 'sh-')) } })
+const page = await app.firstWindow()
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => m.type() === 'error' && errs.push(m.text()))
+await page.setViewportSize({ width: 1280, height: 800 })
+await page.evaluate(() => window.api.call('setup.example')); await page.reload()
+await page.getByRole('button', { name: /^Try as a volunteer/ }).click()
+await page.getByRole('group', { name: 'Prototype switcher' }).waitFor()
+const hash = () => page.evaluate(() => location.hash)
+const root = () => page.evaluate(() => [document.documentElement.classList.contains('dark'), getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(), !!document.getElementById('proto-palette')?.textContent])
+console.log('start', await hash())
+await page.keyboard.press('ArrowRight'); console.log('->', await hash())
+await page.keyboard.press('ArrowRight'); console.log('->', await hash())
+await page.keyboard.press('ArrowRight'); console.log('-> wraps', await hash())
+await page.keyboard.press('ArrowLeft'); console.log('<- wraps', await hash())
+await page.keyboard.press('3'); console.log('key 3', await hash(), await root())
+await page.keyboard.press('d'); console.log('key d', await hash(), await root())
+await page.reload(); await page.getByRole('group', { name: 'Prototype switcher' }).waitFor()
+console.log('after reload', await hash(), await root())
+await page.evaluate(() => { const i = document.createElement('input'); i.id = 'probe'; document.body.append(i); i.focus() })
+await page.keyboard.press('ArrowRight'); await page.keyboard.press('1')
+console.log('typing in input leaves it', await hash(), await page.inputValue('#probe'))
+await page.evaluate(() => document.getElementById('probe').remove())
+await page.getByRole('button', { name: 'AA' }).click(); await page.waitForTimeout(400)
+await page.screenshot({ path: '../prototypes/dashboard-palette/shots/panel-AA.png' })
+console.log('page errors:', errs)
+await app.close()

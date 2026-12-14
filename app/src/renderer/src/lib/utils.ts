@@ -40,8 +40,8 @@ export function withViewTransition(update: () => Promise<unknown>): void {
 }
 
 /**
- * Props for one container in the once-per-login dashboard entrance. Delays shrink and rise
- * distances differ per container, so the group lands as one wave instead of a metronome.
+ * Props for one container in the once-per-login dashboard entrance. The caller sets each container's delay
+ * (the home uses an even 45ms, capped at the ninth) and how far it rises.
  */
 export function entrance(on: boolean, delay: number, rise: number): { className?: string; style?: CSSProperties } {
   if (!on) return {}

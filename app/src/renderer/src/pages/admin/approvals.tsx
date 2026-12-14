@@ -39,6 +39,7 @@ export function Approvals(): React.JSX.Element {
   const [reason, setReason] = useState('')
   const list = useQuery('hours.forReview', tab)
   const review = useMutation('hours.review')
+  const [approving, setApproving] = useState<number | 'bulk' | null>(null)
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
@@ -62,6 +63,7 @@ export function Approvals(): React.JSX.Element {
     note = ''
   ): Promise<boolean> => {
     const r = await review.run({ ids, decision, note })
+    setApproving(null)
     if (!r) return false
     setSelected((s) => s.filter((id) => !ids.includes(id)))
     // No view transition here on purpose: the bordered card snaps shorter before rows can slide up,
@@ -113,11 +115,19 @@ export function Approvals(): React.JSX.Element {
                 <Button
                   variant="outline"
                   className="border-destructive/40 text-destructive hover:bg-destructive/5"
+                  disabled={review.pending}
                   onClick={() => setRejecting(picked)}
                 >
                   Send back selected
                 </Button>
-                <Button onClick={() => decide(picked, 'approved')} disabled={review.pending}>
+                <Button
+                  disabled={review.pending}
+                  pending={approving === 'bulk'}
+                  onClick={() => {
+                    setApproving('bulk')
+                    void decide(picked, 'approved')
+                  }}
+                >
                   Approve {picked.length} selected
                 </Button>
               </div>
@@ -239,6 +249,7 @@ export function Approvals(): React.JSX.Element {
                                   <Button
                                     variant="ghost"
                                     size="sm"
+                                    disabled={review.pending}
                                     onClick={() => setRejecting([h.id])}
                                     aria-label={`Send back ${h.volunteerName}, ${h.activityTitle}`}
                                   >
@@ -247,7 +258,11 @@ export function Approvals(): React.JSX.Element {
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => decide([h.id], 'approved')}
+                                    pending={approving === h.id}
+                                    onClick={() => {
+                                      setApproving(h.id)
+                                      void decide([h.id], 'approved')
+                                    }}
                                     disabled={review.pending}
                                     aria-label={`Approve ${h.volunteerName}, ${h.activityTitle}`}
                                   >
@@ -311,7 +326,7 @@ export function Approvals(): React.JSX.Element {
             </Button>
             <Button
               variant="destructive"
-              disabled={review.pending}
+              pending={review.pending && approving === null}
               onClick={async () => {
                 if (rejecting && (await decide(rejecting, 'rejected', reason))) {
                   setRejecting(null)

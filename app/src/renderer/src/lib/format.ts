@@ -61,3 +61,6 @@ export const chunkCode = (raw: string): string => {
   const c = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
   return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c
 }
+
+/** Hours per tally mark: one hour up to a 50-hour goal, then enough that the row stays at about 50 marks. */
+export const tallyUnit = (goal: number): number => (goal <= 50 ? 1 : Math.ceil(goal / 50))

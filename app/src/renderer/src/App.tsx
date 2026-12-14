@@ -196,7 +196,7 @@ router.subscribe(({ location }) => {
 
 function ThemedToaster(): React.JSX.Element {
   const { theme } = useSession()
-  return <Toaster theme={theme} position="bottom-right" richColors closeButton />
+  return <Toaster theme={theme} position="bottom-right" closeButton />
 }
 
 export default function App(): React.JSX.Element {

@@ -11,6 +11,7 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 
 **Design and polish**
 - `impeccable` (plugin): critique, audit, polish, document the design system. Its hook scans UI files after each edit.
+- `ui-ux-pro-max` (plugin, `ui-ux-pro-max-skill` 2.15.0): searchable local data for UI/UX decisions: styles, palettes, font pairings, UX guidelines, icons, chart types and stack-specific implementation. Use it to pick a direction or check a rule, not to score a finished screen.
 - `unslop` (plugin): remove the AI-generated look, find a direction.
 - `emil-design-eng`, `apple-design`: interaction details and physical feel.
 - `learn-taste`: record design preferences in `docs/design-taste.md`.
@@ -46,6 +47,7 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 - **Four code maps.** For "what calls this / what does this touch", ask `codebase-memory` (it indexes itself). For "how does this feature connect to the docs and design", ask `graphify`. For an exact string or a file you can already name, just grep or read it. No map has to come first.
 - **`understand-anything` vs the other maps.** It is for a person learning the code (tours, dashboard, Q&A prep), not for looking things up mid-task.
 - **Three design reviewers.** `impeccable` for a scored critique or an audit, `unslop` when the problem is "looks generated", `emil-design-eng` for how one component feels. Running all three on one screen mostly repeats findings.
+- **Design data vs. design reviewers.** `ui-ux-pro-max` answers "what should this look like" with its data (palettes, pairings, guidelines) before a screen exists. Once a screen exists and needs judging, use `impeccable` or `unslop` instead.
 - **Two animation reviewers.** `review-animations` for a change, `improve-animations` for a roadmap.
 
 ## Keeping context light

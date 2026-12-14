@@ -174,7 +174,7 @@ export function VolunteerRecord(): React.JSX.Element {
               </Link>
             </Button>
             <Button
-              disabled={issue.pending}
+              pending={issue.pending}
               onClick={async () => {
                 const c = await issue.run(id)
                 if (c) setCert(c)

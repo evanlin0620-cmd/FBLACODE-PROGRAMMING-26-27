@@ -3,25 +3,44 @@
  * first coordinator, or open the example organization as either role. Public sign-up always creates a
  * volunteer account; admins are added by another admin in Settings.
  */
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { ArrowRight, Check, Eye, EyeOff, Lock } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bike,
+  Bus,
+  Car,
+  CarTaxiFront,
+  Check,
+  Eye,
+  EyeOff,
+  Footprints,
+  Lock,
+  User,
+  UserPlus,
+  Users,
+  type LucideIcon
+} from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
-import { cn } from '@/lib/utils'
+import { cn, withViewTransition } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FieldGroup } from '@/components/ui/field'
-import { Checkbox } from '@/components/ui/checkbox'
 import { FormField } from '@/components/form'
-import { FanDeck } from '@/components/fan-deck'
-import { TypeBand } from '@/components/activity'
+import { TypeMark } from '@/components/activity'
+import { TYPE_STYLE } from '@/lib/activity-style'
+import { TallyMarks } from '@/components/journey'
+import { Loader } from '@/components/page'
 import { Slots } from '@/components/slots'
 import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
 import { loginSchema, setupSchema, signupSchema } from '@shared/schemas'
 import { useSession } from '@/lib/session'
-import { fmtDay, fmtTime, spotsLabel } from '@/lib/format'
-import { FREE_DAY, MIN_MATCH, scoreActivity } from '@shared/recommendations'
+import { fmtDay, fmtHours, fmtRange, fmtTime, spotsLabel, tallyUnit } from '@/lib/format'
+import { FREE_DAY, scoreActivity } from '@shared/recommendations'
+import { hoursBetween } from '@shared/time'
 import {
   ACTIVITY_TYPES,
   EXAMPLE_ORGANIZATION,
@@ -186,7 +205,7 @@ function ExampleRoles(): React.JSX.Element {
           type="button"
           disabled={opening !== null}
           onClick={() => void open(r.role)}
-          className="group flex items-center gap-3.5 rounded-xl border border-paper-ink/15 bg-paper-ink/[0.04] px-4 py-3 text-left transition-[border-color,background-color,scale] duration-150 ease-snappy hover:border-paper-ink/30 hover:bg-paper-ink/[0.07] active:scale-[0.99] disabled:opacity-60"
+          className="group flex items-center gap-3.5 rounded-xl border border-paper-ink/15 bg-paper-ink/[0.04] px-4 py-3 text-left transition-[border-color,background-color,scale] duration-150 ease-snappy hover:border-paper-ink/30 hover:bg-paper-ink/[0.07] not-focus-visible:active:scale-[0.97] disabled:opacity-60"
         >
           <span
             className="grid size-9 shrink-0 place-items-center rounded-full bg-paper-ink/10 text-xs font-medium"
@@ -296,7 +315,17 @@ function AuthFrame({
 }
 
 function Org(): React.JSX.Element {
-  return <span className="font-medium text-foreground">{useSession().org}</span>
+  const { org } = useSession()
+  return (
+    <span className="font-medium text-foreground">
+      {org}
+      {org === EXAMPLE_ORGANIZATION && (
+        <span className="ml-1.5 rounded bg-warning-bg px-1.5 align-middle text-xs leading-5 font-medium text-warning">
+          Example data
+        </span>
+      )}
+    </span>
+  )
 }
 
 function useLanding(): (u: SessionUser) => void {
@@ -534,46 +563,16 @@ function Toggle({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'h-8 border text-sm transition-[background-color,border-color,color,scale] duration-150 ease-snappy active:scale-95',
+        'h-8 border text-sm transition-[background-color,border-color,color,scale] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
         round ? 'w-8 rounded-full' : 'flex items-center gap-1.5 rounded-full px-3',
         on
-          ? 'border-foreground bg-foreground text-background'
+          ? 'border-foreground/25 bg-foreground/[0.06] font-medium text-foreground'
           : 'bg-card text-text-2 hover:border-input hover:text-foreground'
       )}
     >
       {on && !round && <Check className="size-3.5" strokeWidth={2.5} aria-hidden />}
       {children}
     </button>
-  )
-}
-
-/** One shift as a card in the deck. */
-function ShiftCard({
-  a,
-  score,
-  top
-}: {
-  a: Activity
-  score: number | null
-  top: boolean
-}): React.JSX.Element {
-  return (
-    <span className="flex h-full flex-col">
-      <TypeBand type={a.type} className="h-[42%]" badge={score !== null && `${score}% match`} />
-      <span className="flex flex-1 flex-col p-4">
-        <span className="font-mono text-[11px] text-muted-foreground">{a.type}</span>
-        <span className="mt-0.5 text-[15px] leading-snug font-medium">{a.title}</span>
-        <span className="mt-1 text-xs text-text-2 tabular-nums">
-          {fmtDay(a.startAt)} · {fmtTime(a.startAt)}
-        </span>
-        <span className="mt-auto flex flex-col items-start gap-1.5">
-          <span className={cn('font-mono text-[11px] text-muted-foreground', !top && 'invisible')}>
-            {spotsLabel(a)}
-          </span>
-          <Slots filled={a.confirmed} total={a.capacity} label={spotsLabel(a)} />
-        </span>
-      </span>
-    </span>
   )
 }
 
@@ -587,12 +586,12 @@ function Strength({ value }: { value: string }): React.JSX.Element {
   const missing = RULES.filter(([, ok]) => !ok(value)).map(([label]) => label)
   return (
     <>
-      <span className="flex gap-1" aria-hidden>
+      <span className="flex max-w-40 gap-1" aria-hidden>
         {RULES.map(([label], i) => (
           <span
             key={label}
             className={cn(
-              'h-1 flex-1 rounded-full transition-colors duration-200',
+              'h-0.5 flex-1 rounded-full transition-colors duration-200',
               i < 3 - missing.length ? 'bg-primary' : 'bg-track'
             )}
           />
@@ -605,225 +604,639 @@ function Strength({ value }: { value: string }): React.JSX.Element {
   )
 }
 
+/** How someone might get to a shift, said back in the plan line. */
+const TRAVEL: { label: string; Icon: LucideIcon; said: string }[] = [
+  { label: 'Walk', Icon: Footprints, said: 'walking' },
+  { label: 'Bike', Icon: Bike, said: 'by bike' },
+  { label: 'Bus', Icon: Bus, said: 'by bus' },
+  { label: 'Ride', Icon: CarTaxiFront, said: 'getting a ride' },
+  { label: 'Drive', Icon: Car, said: 'driving' }
+]
+const COMPANY: { label: string; Icon: LucideIcon; said: string }[] = [
+  { label: 'Just me', Icon: User, said: 'on your own' },
+  { label: 'A friend', Icon: UserPlus, said: 'with a friend' },
+  { label: 'Family', Icon: Users, said: 'with family' }
+]
+/** Season goals offered at sign-up; 20 is the profile default, so skipping changes nothing. */
+const GOALS = [10, 20, 40, 60]
+const DEFAULT_GOAL = 20
+
+const LONG_DAY = new Intl.DateTimeFormat(undefined, {
+  weekday: 'long',
+  month: 'short',
+  day: 'numeric'
+})
+/** "Saturday, Dec 19 · 9:00 AM at St. Mark's Kitchen" */
+const sayWhen = (a: Activity): string =>
+  `${LONG_DAY.format(new Date(a.startAt))} · ${fmtRange(a.startAt, a.endAt)} at ${a.location}`
+const isFull = (a: Activity): boolean => a.confirmed >= a.capacity
+
+/** A big tappable answer for the plan questions. */
+function Choice({
+  on,
+  onClick,
+  Icon,
+  children
+}: {
+  on: boolean
+  onClick: () => void
+  Icon: LucideIcon
+  children: ReactNode
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-sm transition-[background-color,border-color,color,scale] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
+        on
+          ? 'border-foreground/25 bg-foreground/[0.06] font-medium text-foreground'
+          : 'bg-card text-text-2 hover:border-input hover:text-foreground'
+      )}
+    >
+      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+      {children}
+    </button>
+  )
+}
+
+/**
+ * The picked shift, honest about what it is: nothing is reserved until the account exists, and a full shift is a
+ * place in line, never a "spot". `fresh` is the one motion moment (the green stroke and your mark landing).
+ */
+function PickedCard({
+  a,
+  fresh,
+  onChange
+}: {
+  a: Activity
+  fresh?: boolean
+  onChange: () => void
+}): React.JSX.Element {
+  const full = isFull(a)
+  return (
+    <section
+      aria-label="Your pick"
+      className={cn(
+        'relative overflow-hidden rounded-2xl border bg-card p-4',
+        fresh && 'animate-flash'
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn('absolute inset-x-0 top-0 h-1 bg-primary', fresh && 'animate-strike')}
+      />
+      <div className="flex items-start gap-3">
+        <TypeMark type={a.type} size={40} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-medium">{a.title}</h2>
+          <p className="mt-0.5 text-sm text-text-2">{sayWhen(a)}</p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onChange}>
+          Change
+        </Button>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {full ? (
+          <span className={cn('text-sm text-waiting-fg', fresh && 'inline-block animate-tick')}>
+            Full · you’d be #{a.waitlisted + 1} on the waitlist
+          </span>
+        ) : (
+          <>
+            <Slots
+              filled={a.confirmed + 1}
+              total={a.capacity}
+              label={`You’d be #${a.confirmed + 1} of ${a.capacity}`}
+              lastClassName={cn('bg-primary', fresh && 'animate-tick')}
+            />
+            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+              You’d be #{a.confirmed + 1} of {a.capacity}
+            </span>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+type Stage = 'pick' | 'plan' | 'goal' | 'account'
+const STAGE_LABEL: Record<Stage, string> = {
+  pick: 'Pick a shift',
+  plan: 'Make the plan',
+  goal: 'Set a goal',
+  account: 'Create your account'
+}
+
+/**
+ * Sign-up, shift first (the onboarding prototype's winner, prototypes/onboarding/VERDICT.md): pick a real shift in
+ * one tap, say how you'll get there, choose a season goal, and only then create the account, which signs you up.
+ * Nothing is written until that last step. Skipping the shift is always one click away.
+ */
 export function SignupPage(): React.JSX.Element {
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '' })
-  const [interests, setInterests] = useState<ActivityType[]>([])
-  const [freeDays, setFreeDays] = useState<number[]>([])
-  const [show, setShow] = useState(false)
-  const [hold, setHold] = useState(true)
-  const [top, setTop] = useState<Activity | null>(null)
   const deck = useQuery('activities.preview')
+  const [stage, setStage] = useState<Stage>('pick')
+  const [types, setTypes] = useState<ActivityType[]>([])
+  const [days, setDays] = useState<number[]>([])
+  const [picked, setPicked] = useState<Activity | null>(null)
+  const [fresh, setFresh] = useState(false) // the picked card's arrival, once per pick
+  const [travel, setTravel] = useState<string | null>(null)
+  const [company, setCompany] = useState<string | null>(null)
+  const [goal, setGoal] = useState(DEFAULT_GOAL)
+  const [form, setForm] = useState({ fullName: '', email: '', password: '' })
+  const [show, setShow] = useState(false)
   const signup = useMutation('auth.signup')
-  const check = useLiveCheck(signupSchema, { ...form, interests, freeDays }, signup.fieldErrors, {
-    confirmPassword: form.confirmPassword !== form.password ? 'Passwords do not match' : undefined
-  })
   const join = useMutation('signups.join')
   const land = useLanding()
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({ ...form, [k]: e.target.value })
-    signup.clearField(k)
+  const head = useRef<HTMLHeadingElement>(null)
+  // What the person narrowed the list by becomes their starting profile, as the two questions used to.
+  const input = {
+    ...form,
+    confirmPassword: form.password,
+    interests: types,
+    freeDays: days,
+    hourGoal: goal
   }
+  const check = useLiveCheck(signupSchema, input, signup.fieldErrors)
+
+  const skipped = stage !== 'pick' && !picked
+  const stages: Stage[] = skipped
+    ? ['pick', 'goal', 'account']
+    : ['pick', 'plan', 'goal', 'account']
+  const step = stages.indexOf(stage)
+  // Each stage is a new screen: focus its heading so keyboard and screen-reader users start there.
+  useEffect(() => {
+    if (step > 0) head.current?.focus()
+  }, [step])
+
   const flip = <V,>(list: V[], v: V): V[] =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v]
-
-  // Score the deck with the same rules the dashboard uses, from the two answers alone.
-  const answered = interests.length + freeDays.length > 0
-  const profile = {
+  const narrowed = types.length + days.length > 0
+  const profile = (i: ActivityType[], d: number[]): Parameters<typeof scoreActivity>[1] => ({
     skills: [],
-    interests,
-    availability: freeDays.map((weekday) => ({ weekday, ...FREE_DAY }))
+    interests: i,
+    availability: d.map((weekday) => ({ weekday, ...FREE_DAY }))
+  })
+  const open = deck.data ?? []
+  // Soonest first; once the chips are used, the same scoring the dashboard uses puts fits on top. A row "matches"
+  // only when it scores above what someone with no picks would get.
+  const rows = open
+    .map((a) => ({
+      a,
+      s: scoreActivity(a, profile(types, days)).score,
+      base: scoreActivity(a, profile([], [])).score
+    }))
+    .sort((x, y) => (narrowed ? y.s - x.s : 0) || x.a.startAt.localeCompare(y.a.startAt))
+    .slice(0, 8)
+  const typesIn = ACTIVITY_TYPES.filter((t) => open.some((a) => a.type === t))
+  const daysIn = WEEK.filter((d) => open.some((a) => new Date(a.startAt).getDay() === d))
+  const rerank = (fn: () => void): void => void withViewTransition(async () => flushSync(fn))
+
+  const pick = (a: Activity | null): void => {
+    setPicked(a)
+    setFresh(a !== null)
+    setStage(a ? 'plan' : 'goal')
   }
-  const score = (a: Activity): number | null => (answered ? scoreActivity(a, profile).score : null)
-  // Same bar as the dashboard: under MIN_MATCH a shift isn't called a fit, so the deck isn't reshuffled for it.
-  const ranked = answered
-    ? [...(deck.data ?? [])].sort((x, y) => score(y)! - score(x)!)[0]
-    : undefined
-  const best = ranked && score(ranked)! >= MIN_MATCH ? ranked : undefined
+  // Two taps to change your mind: Change, then pick another.
+  const change = (): void => {
+    setPicked(null)
+    setStage('pick')
+  }
+  const back = (): void => {
+    if (stage === 'plan') setPicked(null)
+    setStage(stages[step - 1])
+  }
+  const said = [
+    TRAVEL.find((t) => t.label === travel)?.said,
+    COMPANY.find((c) => c.label === company)?.said
+  ]
+  const missing = [!travel && 'how you’ll get there', !company && 'who’s coming'].filter(Boolean)
+  const hours = picked ? hoursBetween(picked.startAt, picked.endAt) : 0
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
     check.touchAll()
-    const u = await signup.run({ ...form, interests, freeDays })
+    const u = await signup.run(input)
     if (!u) return
-    // The account (and its session) exists now, so the held spot goes through the normal sign-up rules.
-    const r = hold && top ? await join.run(top.id) : undefined
-    if (r && top)
+    // The account (and its session) exists now, so the pick goes through the normal sign-up rules.
+    const r = picked ? await join.run(picked.id) : undefined
+    const plan = picked && travel ? ` Your plan: ${sayWhen(picked)}, ${said.join(', ')}.` : ''
+    if (r && picked)
       toast.success(
         r.status === 'confirmed'
-          ? `Account created. You’re signed up for ${top.title}`
-          : `Account created. You’re #${r.position} on the waitlist for ${top.title}`
+          ? `Account created. You’re signed up for ${picked.title}`
+          : `Account created. You’re #${r.position} on the waitlist for ${picked.title}`,
+        { description: plan.trim() || undefined }
       )
     else toast.success('Account created')
     land(u)
   }
 
+  const heading = (text: string): React.JSX.Element => (
+    <h1 ref={head} tabIndex={-1} className="text-xl font-medium outline-none">
+      {text}
+    </h1>
+  )
+
   return (
-    <AuthFrame
-      wide
-      title="Create your account"
-      subtitle={
-        <>
-          Volunteer with <Org />. Two quick questions, then your details.
-        </>
-      }
-      footer={
-        <>
-          Already have an account?{' '}
-          <Link
-            to="/login"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Sign in
-          </Link>
-        </>
-      }
-      hero={
-        <>
+    <div className="h-svh overflow-y-auto bg-background pb-12 [scrollbar-gutter:stable]">
+      <div className="mx-auto w-full max-w-3xl px-8 pt-6">
+        <header className="flex items-center justify-between">
           <Brand />
-          <p className="mt-8 max-w-[26rem] font-serif text-[40px] leading-[1.05] tracking-[-0.02em] lg:text-[44px] [@media(max-height:720px)]:mt-5">
-            Pick a shift. We’ll hold your spot.
-          </p>
-          <p className="mt-2 text-[15px] text-paper-ink-2" aria-live="polite">
-            {best
-              ? `Best fit so far: ${best.title}, ${score(best)}% match.`
-              : answered
-                ? 'Nothing here fits those answers well yet. Try another day or interest.'
-                : 'Answer the two questions and watch the deck sort itself.'}
-          </p>
-          <div className="mt-auto pt-6 pb-8 [@media(max-height:720px)]:pb-5">
-            {deck.data === undefined ? null : deck.data.length > 0 ? (
-              <FanDeck
-                cards={deck.data}
-                label="Open shifts"
-                promote={best?.id}
-                onTop={setTop}
-                render={(a, isTop) => <ShiftCard a={a} score={score(a)} top={isTop} />}
-              />
-            ) : (
-              <Clipboard />
-            )}
-          </div>
-        </>
-      }
-    >
-      <form onSubmit={submit} noValidate>
-        <FieldGroup className="gap-5">
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">What do you like doing?</legend>
-            <div className="flex flex-wrap gap-2">
-              {ACTIVITY_TYPES.map((t) => (
-                <Toggle
-                  key={t}
-                  on={interests.includes(t)}
-                  onClick={() => setInterests(flip(interests, t))}
-                >
-                  {t}
-                </Toggle>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">Which days are you usually free?</legend>
-            <div className="flex gap-2">
-              {WEEK.map((d) => (
-                <Toggle
-                  key={d}
-                  round
-                  on={freeDays.includes(d)}
-                  label={WEEKDAYS[d]}
-                  onClick={() => setFreeDays(flip(freeDays, d))}
-                >
-                  {WEEKDAYS[d][0]}
-                </Toggle>
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid grid-cols-2 gap-3 border-t pt-5">
-            <FormField label="Full name" error={check.error('fullName')}>
-              {(p) => (
-                <Input
-                  {...p}
-                  autoComplete="name"
-                  value={form.fullName}
-                  onChange={set('fullName')}
-                  onBlur={check.touch('fullName')}
-                />
-              )}
-            </FormField>
-            <FormField label="Email" error={check.error('email')}>
-              {(p) => (
-                <Input
-                  {...p}
-                  type="email"
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={set('email')}
-                  onBlur={check.touch('email')}
-                  placeholder="you@example.com"
-                />
-              )}
-            </FormField>
-            <FormField
-              label="Password"
-              error={check.error('password')}
-              hint={<Strength value={form.password} />}
+          {step > 0 ? (
+            <Button variant="ghost" size="sm" onClick={back}>
+              <ArrowLeft aria-hidden /> Back
+            </Button>
+          ) : (
+            <Link
+              to="/login"
+              className="text-sm text-text-2 underline-offset-4 hover:text-foreground hover:underline"
             >
-              {(p) => (
-                <span className="relative block">
-                  <Input
-                    {...p}
-                    className="pr-10"
-                    type={show ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={form.password}
-                    onChange={set('password')}
-                    onBlur={check.touch('password')}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShow(!show)}
-                    aria-label={show ? 'Hide passwords' : 'Show passwords'}
-                    aria-pressed={show}
-                    className="absolute top-0.5 right-0.5 grid size-8 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+              Already have an account? <span className="font-medium text-foreground">Sign in</span>
+            </Link>
+          )}
+        </header>
+        <ol aria-label="Sign-up progress" className="mt-4 flex gap-1.5">
+          {stages.map((s, i) => (
+            <li
+              key={s}
+              aria-current={i === step ? 'step' : undefined}
+              className={cn(
+                'h-1 flex-1 rounded-full transition-colors duration-200',
+                i <= step ? 'bg-primary' : 'bg-track'
+              )}
+            >
+              <span className="sr-only">{STAGE_LABEL[s]}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+          {step + 1} of {stages.length} · {STAGE_LABEL[stage]}
+        </p>
+
+        {stage === 'pick' && (
+          <main className="mt-5 animate-page">
+            <h1 className="text-xl font-medium">
+              Pick a shift with <Org />. It takes one tap.
+            </h1>
+            <p className="mt-1 text-sm text-text-2">
+              No account needed until the end, and nothing is saved before then. Not ready to pick?{' '}
+              <button
+                type="button"
+                className="font-medium text-foreground underline underline-offset-4"
+                onClick={() => pick(null)}
+              >
+                Create an account without a shift
+              </button>
+            </p>
+
+            {open.length > 0 && (
+              <div className="mt-4 space-y-2" role="group" aria-label="Narrow the list (optional)">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="w-10 text-xs text-muted-foreground">Type</span>
+                  {typesIn.map((t) => (
+                    <Toggle
+                      key={t}
+                      on={types.includes(t)}
+                      onClick={() => rerank(() => setTypes(flip(types, t)))}
+                    >
+                      {t}
+                    </Toggle>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="w-10 text-xs text-muted-foreground">Day</span>
+                  {daysIn.map((d) => (
+                    <Toggle
+                      key={d}
+                      on={days.includes(d)}
+                      label={WEEKDAYS[d]}
+                      onClick={() => rerank(() => setDays(flip(days, d)))}
+                    >
+                      {WEEKDAYS[d].slice(0, 3)}
+                    </Toggle>
+                  ))}
+                  {narrowed && (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => rerank(() => (setTypes([]), setDays([])))}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4">
+              <Loader query={deck} skeleton="table">
+                {() =>
+                  rows.length ? (
+                    <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+                      {rows.map(({ a, s, base }) => (
+                        <li
+                          key={a.id}
+                          style={{ viewTransitionName: `pick-${a.id}` }}
+                          className="flex items-stretch gap-4 pr-4"
+                        >
+                          <span
+                            className="w-1 shrink-0"
+                            style={{ background: TYPE_STYLE[a.type].tint }}
+                            aria-hidden
+                          />
+                          <div className="w-[6.5rem] shrink-0 py-3 text-sm tabular-nums">
+                            <p className="font-medium">{fmtDay(a.startAt)}</p>
+                            <p className="text-text-2">{fmtTime(a.startAt)}</p>
+                            <p className="text-xs text-text-2">to {fmtTime(a.endAt)}</p>
+                          </div>
+                          <div className="min-w-0 flex-1 self-center py-3">
+                            <p className="truncate text-[15px] font-medium">{a.title}</p>
+                            <p className="truncate text-sm text-text-2">
+                              {a.type} · {a.location}
+                            </p>
+                            <div className="mt-1 flex items-center gap-3">
+                              <Slots
+                                filled={a.confirmed}
+                                total={a.capacity}
+                                label={spotsLabel(a)}
+                              />
+                              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                                {spotsLabel(a)}
+                              </span>
+                              {narrowed && s > base && (
+                                <span className="flex items-center gap-1 text-xs font-medium text-success-fg">
+                                  <Check className="size-3.5" strokeWidth={2.5} aria-hidden />{' '}
+                                  Matches your picks
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            variant="outline"
+                            className="self-center"
+                            aria-label={`${isFull(a) ? 'Join the waitlist for' : 'Pick'} ${a.title} on ${fmtDay(a.startAt)}`}
+                            onClick={() => pick(a)}
+                          >
+                            {isFull(a) ? 'Join waitlist' : 'Pick'}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="rounded-2xl border bg-card px-4 py-8 text-center text-sm text-text-2">
+                      No open shifts right now. Create your account and we’ll show new ones on your
+                      home page.
+                    </p>
+                  )
+                }
+              </Loader>
+            </div>
+          </main>
+        )}
+
+        {stage === 'plan' && picked && (
+          <main className="mt-4 animate-page space-y-4">
+            <PickedCard a={picked} fresh={fresh} onChange={change} />
+            <div>
+              {heading('Make it real. Two quick taps.')}
+              <p className="mt-1 text-sm text-text-2">
+                People who decide how they’ll get there turn up more often.{' '}
+                {isFull(picked)
+                  ? 'If a spot opens, you move up automatically and we let you know.'
+                  : 'You’ll get a reminder when you sign in during the week before.'}
+              </p>
+            </div>
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">How will you get there?</legend>
+              <div className="flex gap-2">
+                {TRAVEL.map((t) => (
+                  <Choice
+                    key={t.label}
+                    on={travel === t.label}
+                    Icon={t.Icon}
+                    onClick={() => setTravel(t.label)}
                   >
-                    {show ? (
-                      <EyeOff className="size-4" strokeWidth={1.5} aria-hidden />
-                    ) : (
-                      <Eye className="size-4" strokeWidth={1.5} aria-hidden />
-                    )}
-                  </button>
+                    {t.label}
+                  </Choice>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">Bringing anyone?</legend>
+              <div className="flex max-w-md gap-2">
+                {COMPANY.map((c) => (
+                  <Choice
+                    key={c.label}
+                    on={company === c.label}
+                    Icon={c.Icon}
+                    onClick={() => setCompany(c.label)}
+                  >
+                    {c.label}
+                  </Choice>
+                ))}
+              </div>
+            </fieldset>
+            <p className="min-h-5 text-sm" aria-live="polite">
+              {missing.length ? (
+                <span className="text-text-2">Still to pick: {missing.join(' and ')}.</span>
+              ) : (
+                <span className="inline-block animate-tick">
+                  <span className="font-medium">Your plan:</span> {sayWhen(picked)},{' '}
+                  {said.join(', ')}.
                 </span>
               )}
-            </FormField>
-            <FormField label="Confirm password" error={check.error('confirmPassword')}>
-              {(p) => (
-                <Input
-                  {...p}
-                  type={show ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  value={form.confirmPassword}
-                  onChange={set('confirmPassword')}
-                  onBlur={check.touch('confirmPassword')}
-                />
-              )}
-            </FormField>
-          </div>
-          {top && (
-            <label className="flex items-center gap-2.5 text-sm">
-              <Checkbox checked={hold} onCheckedChange={(v) => setHold(v === true)} />
-              <span>
-                Hold my spot at <span className="font-medium">{top.title}</span>
-                <span className="text-muted-foreground"> · {fmtDay(top.startAt)}</span>
-              </span>
-            </label>
-          )}
-          <Button type="submit" className="h-10 w-full" pending={signup.pending || join.pending}>
-            <span className="truncate">
-              {hold && top ? `Create account and join ${top.title}` : 'Create account'}
-            </span>
-          </Button>
-        </FieldGroup>
-      </form>
-    </AuthFrame>
+            </p>
+            <Button
+              disabled={missing.length > 0}
+              onClick={() => {
+                setFresh(false)
+                setStage('goal')
+              }}
+            >
+              That’s my plan <ArrowRight aria-hidden />
+            </Button>
+          </main>
+        )}
+
+        {stage === 'goal' && (
+          <main className="mt-5 animate-page space-y-5">
+            <div>
+              {heading('How many hours this season?')}
+              <p className="mt-1 text-sm text-text-2">
+                Your own goal. Your home page counts toward it, and you can change it any time in
+                your profile.
+              </p>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Season goal"
+              className="grid grid-cols-4 gap-2"
+              onKeyDown={(e) => {
+                const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+                if (!step) return
+                e.preventDefault()
+                const i = (GOALS.indexOf(goal) + step + GOALS.length) % GOALS.length
+                setGoal(GOALS[i]!)
+                ;(e.currentTarget.children[i] as HTMLElement).focus()
+              }}
+            >
+              {GOALS.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="radio"
+                  aria-checked={goal === g}
+                  tabIndex={goal === g ? 0 : -1}
+                  onClick={() => setGoal(g)}
+                  className={cn(
+                    'rounded-xl border px-3 py-3 text-left transition-[background-color,border-color,color] duration-150 ease-snappy',
+                    goal === g
+                      ? 'border-foreground/25 bg-foreground/[0.06]'
+                      : 'bg-card hover:border-input'
+                  )}
+                >
+                  <span className="block text-lg font-medium tabular-nums">{g} h</span>
+                  <span className={cn('block text-xs', 'text-text-2')}>
+                    {picked && hours > 0
+                      ? `about ${Math.ceil(g / hours)} shifts like this one`
+                      : g === DEFAULT_GOAL
+                        ? 'the usual start'
+                        : `${g} hours`}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="rounded-2xl border bg-card p-4">
+              <TallyMarks
+                approved={0}
+                pending={picked && !isFull(picked) ? hours : 0}
+                goal={goal}
+                intro={false}
+              />
+              <p className="mt-2 text-sm text-text-2">
+                {picked && !isFull(picked)
+                  ? `${picked.title} counts ${fmtHours(hours)} h toward it once it’s approved. ${fmtHours(Math.max(0, goal - hours))} to go after that.`
+                  : `Each mark is ${tallyUnit(goal) === 1 ? 'an hour' : `${tallyUnit(goal)} hours`} you’ve given. ${goal} to go.`}
+              </p>
+            </div>
+            <Button onClick={() => setStage('account')}>
+              Set my goal <ArrowRight aria-hidden />
+            </Button>
+          </main>
+        )}
+
+        {stage === 'account' && (
+          <main
+            className={cn(
+              'mt-5 animate-page grid items-start gap-6',
+              picked && 'md:grid-cols-[20rem_1fr]'
+            )}
+          >
+            {picked && <PickedCard a={picked} onChange={change} />}
+            <form onSubmit={submit} noValidate>
+              <FieldGroup className="gap-4">
+                <div>
+                  {heading(
+                    picked
+                      ? isFull(picked)
+                        ? 'Save your place in line'
+                        : 'Save your spot'
+                      : 'Create your account'
+                  )}
+                  <p className="mt-1 text-sm text-text-2">
+                    {picked ? (
+                      `Your account signs you up for ${picked.title}. Nothing is saved until you create it.`
+                    ) : (
+                      <>
+                        Volunteer with <Org />. Three fields and you’re in.
+                      </>
+                    )}
+                  </p>
+                </div>
+                <FormField label="Full name" error={check.error('fullName')}>
+                  {(p) => (
+                    <Input
+                      {...p}
+                      autoComplete="name"
+                      value={form.fullName}
+                      onChange={(e) => (
+                        setForm({ ...form, fullName: e.target.value }),
+                        signup.clearField('fullName')
+                      )}
+                      onBlur={check.touch('fullName')}
+                    />
+                  )}
+                </FormField>
+                <FormField label="Email" error={check.error('email')}>
+                  {(p) => (
+                    <Input
+                      {...p}
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={form.email}
+                      onChange={(e) => (
+                        setForm({ ...form, email: e.target.value }),
+                        signup.clearField('email')
+                      )}
+                      onBlur={check.touch('email')}
+                    />
+                  )}
+                </FormField>
+                <FormField
+                  label="Password"
+                  error={check.error('password')}
+                  hint={<Strength value={form.password} />}
+                >
+                  {(p) => (
+                    <span className="relative block">
+                      <Input
+                        {...p}
+                        className="pr-10"
+                        type={show ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={form.password}
+                        onChange={(e) => (
+                          setForm({ ...form, password: e.target.value }),
+                          signup.clearField('password')
+                        )}
+                        onBlur={check.touch('password')}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShow(!show)}
+                        aria-label={show ? 'Hide password' : 'Show password'}
+                        aria-pressed={show}
+                        className="absolute top-0.5 right-0.5 grid size-8 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+                      >
+                        {show ? (
+                          <EyeOff className="size-4" strokeWidth={1.5} aria-hidden />
+                        ) : (
+                          <Eye className="size-4" strokeWidth={1.5} aria-hidden />
+                        )}
+                      </button>
+                    </span>
+                  )}
+                </FormField>
+                <Button
+                  type="submit"
+                  className="h-10 w-full"
+                  pending={signup.pending || join.pending}
+                >
+                  <span className="truncate">
+                    {picked
+                      ? isFull(picked)
+                        ? 'Create account and join the waitlist'
+                        : 'Create account and sign up'
+                      : 'Create account'}
+                  </span>
+                </Button>
+              </FieldGroup>
+            </form>
+          </main>
+        )}
+      </div>
+    </div>
   )
 }

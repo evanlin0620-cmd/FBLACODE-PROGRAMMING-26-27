@@ -259,7 +259,7 @@ function SendBack({
             <Button type="button" variant="outline" onClick={close}>
               Keep reviewing
             </Button>
-            <Button type="submit" variant="destructive" disabled={review.pending}>
+            <Button type="submit" variant="destructive" pending={review.pending}>
               Send back
             </Button>
           </DialogFooter>
@@ -327,7 +327,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         aria-describedby={top ? 'stack-hint' : undefined}
         tabIndex={top ? 0 : -1}
         onKeyDown={(e) => {
-          if (e.target !== e.currentTarget || !top) return
+          if (e.target !== e.currentTarget || !top || leaving || review.pending) return
           if (e.key === 'ArrowRight') {
             e.preventDefault()
             void approve()
@@ -368,7 +368,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                     : `translateY(${depth * 12}px) scale(${1 - depth * 0.05})`,
                   opacity: flying ? 0 : 1
                 }}
-                className="absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-300 ease-snappy"
+                className="absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-[260ms] ease-snappy"
               >
                 {flying && (
                   <span
@@ -408,14 +408,15 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         <div className="mt-6 flex items-center justify-center gap-2">
           <Button
             variant="outline"
-            disabled={!top || !!leaving}
+            disabled={!top || !!leaving || review.pending}
             onClick={() => top && setSendingBack(top)}
             aria-label={top ? `Send back ${top.volunteerName}’s hours` : 'Send back'}
           >
             <X aria-hidden /> Send back
           </Button>
           <Button
-            disabled={!top || !!leaving || review.pending}
+            disabled={!top || !!leaving}
+            pending={review.pending}
             onClick={() => void approve()}
             aria-label={
               top ? `Approve ${fmtHours(top.hours)} hours for ${top.volunteerName}` : 'Approve'

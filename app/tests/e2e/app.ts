@@ -23,5 +23,17 @@ export async function launch({ example = true } = {}): Promise<{ app: ElectronAp
   return { app, page }
 }
 
-export const shot = (page: Page, name: string): Promise<Buffer> =>
-  page.screenshot({ path: join(__dirname, 'screenshots', `${name}.png`) })
+export async function shot(page: Page, name: string): Promise<Buffer> {
+  // Let entrances settle first, or the picture catches panels mid-fade. Endless animations (spinners) are skipped.
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity),
+      undefined,
+      { timeout: 3000 }
+    )
+    .catch(() => {})
+  return page.screenshot({ path: join(__dirname, 'screenshots', `${name}.png`) })
+}

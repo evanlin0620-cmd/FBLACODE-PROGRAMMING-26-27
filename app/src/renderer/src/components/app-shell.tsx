@@ -153,7 +153,7 @@ const count = (n: number): string => (n > 99 ? '99+' : String(n))
 
 /** One sidebar row. Hover is a colour change only; the current page gets one surface step and a hairline. */
 const row =
-  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors duration-150 hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)]'
+  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors duration-150 aria-[current=page]:transition-none hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)]'
 
 function Section({
   label,
@@ -175,7 +175,10 @@ export function AppShell(): React.JSX.Element {
   const { logout, theme, themePref, setThemePref, org } = useSession()
   const navigate = useNavigate()
   const side = useSidebarData(user.role)
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  // A card flying into its page, or the once-per-login entrance, is already the motion: no second page fade.
+  const nav = state as { preview?: unknown; welcome?: unknown } | null
+  const calm = Boolean(nav?.preview || nav?.welcome)
 
   // Messages belong to the page they came from; clear them when the page changes.
   // Not on arrival, so the "Welcome" toast from sign-up survives the landing.
@@ -377,7 +380,7 @@ export function AppShell(): React.JSX.Element {
 
       <main id="main" className="min-w-0 flex-1 overflow-y-auto">
         {/* Keyed by page so each page change gets the short fade-and-rise; reduced motion turns it off. */}
-        <div key={pathname} className="animate-page">
+        <div key={pathname} className={calm ? undefined : 'animate-page'}>
           <Outlet />
         </div>
       </main>

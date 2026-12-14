@@ -461,7 +461,8 @@ export function VerifiedCertificate(): React.JSX.Element {
               </Link>
             </Button>
             <Button
-              disabled={!q.data || pdf.pending}
+              disabled={!q.data}
+              pending={pdf.pending}
               onClick={async () => {
                 const r = await pdf.run({ suggestedName: `certificate-${code}` })
                 if (r?.saved) toast.success('Certificate saved as a PDF.')

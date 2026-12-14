@@ -45,7 +45,13 @@ const handlers: Handlers = {
   'auth.me': () => session,
   'auth.login': (ctx, input) => {
     session = auth.login(ctx, input)
-    if (session.role === 'volunteer') signups.remindUpcoming({ ...ctx, user: session })
+    if (session.role === 'volunteer') {
+      try {
+        signups.remindUpcoming({ ...ctx, user: session })
+      } catch (err) {
+        console.error('remindUpcoming failed', err) // a reminder must never block sign-in
+      }
+    }
     return session
   },
   'auth.signup': (ctx, input) => (session = auth.signup(ctx, input)),
@@ -90,7 +96,11 @@ const handlers: Handlers = {
 
   'skills.list': (ctx) => profiles.listSkills(ctx),
   'profile.get': (ctx) => profiles.getMyProfile(ctx),
-  'profile.update': (ctx, input) => profiles.updateMyProfile(ctx, input),
+  'profile.update': (ctx, input) => {
+    const profile = profiles.updateMyProfile(ctx, input)
+    if (session) session = { ...session, fullName: profile.fullName } // so the sidebar, greeting and menu show the new name
+    return profile
+  },
   'volunteers.search': (ctx, input) => profiles.searchVolunteers(ctx, input),
   'volunteers.suggest': (ctx, id) => profiles.suggestVolunteers(ctx, id),
   'volunteers.invite': (ctx, input) => {

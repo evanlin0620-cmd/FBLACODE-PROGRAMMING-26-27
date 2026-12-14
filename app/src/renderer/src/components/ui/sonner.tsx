@@ -13,10 +13,11 @@ const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
       theme={theme}
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
+        // Toasts sit on the card surface (no rich fills); the icon alone carries the status colour.
+        success: <CircleCheckIcon className="size-4 text-success-fg" />,
+        info: <InfoIcon className="size-4 text-text-2" />,
+        warning: <TriangleAlertIcon className="size-4 text-warning" />,
+        error: <OctagonXIcon className="size-4 text-destructive" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
       style={
@@ -25,13 +26,6 @@ const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
-          // Sonner's light rich colors miss AA (error text 4.3:1, warning ~3:1). Its dark ones pass.
-          ...(theme === "light" && {
-            "--success-text": "#1d6a42",
-            "--error-text": "#b91c1c",
-            "--warning-text": "#92400e",
-            "--info-text": "#0369a1",
-          }),
         } as React.CSSProperties
       }
       {...props}
