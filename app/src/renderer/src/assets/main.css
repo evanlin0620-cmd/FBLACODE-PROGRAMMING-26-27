@@ -181,7 +181,8 @@
   }
   /* The sign-in clipboard settling onto the desk, once per visit. `backwards` keeps content visible by default. */
   --animate-settle: settle 600ms var(--ease-snappy) 80ms backwards;
-  --animate-fill: fill 0.9s var(--ease-snappy) backwards;
+  /* A meter filling from empty, once per login. */
+  --animate-fill: fill 600ms var(--ease-snappy) backwards;
   /* A ranked bar growing out from its left edge, once per login. Scale, never width. */
   --animate-grow: grow 700ms var(--ease-snappy) backwards;
   @keyframes grow {
@@ -288,6 +289,55 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * Motion timing (DESIGN.md, "Motion timing"). Every duration and delay in the app comes from here, and
+ * tests/unit/motion-timing.test.ts fails on any other. `static` keeps each one on :root even when no class
+ * uses it, because JS-timed motion (lib/motion.ts) reads them too.
+ */
+@theme static {
+  /* Feedback: whatever is under the pointer answering a hover, press or focus. Never over 100ms. */
+  --transition-duration-feedback: 100ms;
+  --default-transition-duration: var(--transition-duration-feedback);
+  /* A menu, select or tooltip closing. */
+  --transition-duration-exit: 100ms;
+  /* A menu, select or tooltip opening; a dialog closing; a panel fading in. */
+  --transition-duration-pop: 150ms;
+  /* A dialog opening, a section expanding, a step filling, a button turning into its spinner. */
+  --transition-duration-change: 200ms;
+  /* A reviewed card flying off the stack. The queue waits exactly this long before the next card rises. */
+  --transition-duration-leave: 260ms;
+  /* Something on screen travelling: a meter or bar filling, the shift deck lifting while dragged, a row arriving. */
+  --transition-duration-travel: 300ms;
+}
+
+:root {
+  /* List refreshes (withViewTransition): rows slide, a leaving row fades first, a new row waits and drops in. */
+  --vt-move: 220ms;
+  --vt-shared: 260ms;
+  --vt-leave: 150ms;
+  --vt-arrive: 180ms;
+  --vt-arrive-delay: 100ms;
+  /* The longest a refresh may hold the old picture before the screen swaps anyway. Under the 1000ms page limit. */
+  --view-transition-cap: 800ms;
+  /* Once-per-login sequences, read by step(name, i) in lib/motion.ts: --<name>-start plus i times --<name>-gap. */
+  --enter-gap: 45ms; /* panels and rows settling in */
+  --figure-gap: 40ms; /* numbers counting up, left to right */
+  --count-up: 900ms; /* how long a number takes to count */
+  --meter-start: 120ms; /* meters filling */
+  --meter-gap: 50ms;
+  --bar-start: 240ms; /* ranked bars growing */
+  --bar-gap: 60ms;
+  --tile-start: 120ms; /* "who's going" tiles */
+  --tile-gap: 14ms;
+  --tally-start: 200ms; /* tally strokes */
+  --tally-gap: 32ms;
+  --sign-start: 900ms; /* names writing onto the sign-in sheet */
+  --sign-gap: 640ms;
+  --chart-point-delay: 900ms; /* the chart's last point, once its line has drawn */
+  /* Hover intent before the first tooltip opens; neighbours then open at once. Not feedback: the trigger's own hover is. */
+  --tooltip-delay: 250ms;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -364,7 +414,7 @@
    * headers and panel borders that had moved.
    */
   ::view-transition-group(*) {
-    animation-duration: 220ms;
+    animation-duration: var(--vt-move);
     animation-timing-function: var(--ease-glide);
   }
   ::view-transition-old(root),
@@ -376,14 +426,14 @@
     pointer-events: none;
   }
   ::view-transition-group(*.shared) {
-    animation-duration: 260ms;
+    animation-duration: var(--vt-shared);
     animation-timing-function: var(--ease-snappy);
   }
   ::view-transition-old(*):only-child {
-    animation: vt-leave 150ms var(--ease-snappy) both;
+    animation: vt-leave var(--vt-leave) var(--ease-snappy) both;
   }
   ::view-transition-new(*):only-child {
-    animation: vt-arrive 180ms var(--ease-snappy) 100ms both;
+    animation: vt-arrive var(--vt-arrive) var(--ease-snappy) var(--vt-arrive-delay) both;
   }
   @keyframes vt-leave {
     to {

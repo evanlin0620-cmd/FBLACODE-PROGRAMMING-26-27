@@ -34,6 +34,7 @@ import {
   type Skill,
   type VolunteerDashboard
 } from '@shared/types'
+import { step } from '@/lib/motion'
 
 /** An earned title from real approved hours, never an invented one. */
 function milestone(approved: number, goal: number): string {
@@ -151,7 +152,7 @@ function IdentityCard({
             value={dash.approvedHours}
             max={dash.hourGoal}
             label="Approved hours toward your goal"
-            introDelay={120}
+            introDelay={step('meter')}
           />
         </div>
       </div>
@@ -190,7 +191,7 @@ function InterestTiles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== t) : [...selected, t])}
             className={cn(
-              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-[scale,background-color,border-color,color] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
+              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-[scale,background-color,border-color,color] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
               on
                 ? 'border-foreground/25 bg-foreground/[0.04] text-foreground'
                 : 'text-muted-foreground hover:border-foreground/15 hover:text-text-2'
@@ -198,7 +199,7 @@ function InterestTiles({
           >
             <span
               className={cn(
-                'transition-[filter,opacity] duration-150',
+                'transition-[filter,opacity] duration-feedback',
                 !on && 'opacity-45 grayscale'
               )}
             >
@@ -207,7 +208,7 @@ function InterestTiles({
             {t}
             <Check
               className={cn(
-                'absolute top-3 right-3 size-4 transition-opacity duration-150',
+                'absolute top-3 right-3 size-4 transition-opacity duration-feedback',
                 on ? 'opacity-100' : 'opacity-0'
               )}
               aria-hidden
@@ -239,7 +240,7 @@ function SkillToggles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== s.id) : [...selected, s.id])}
             className={cn(
-              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-[scale,background-color,border-color,color] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
+              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-[scale,background-color,border-color,color] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
               on
                 ? 'border-foreground/25 bg-foreground/[0.06] text-foreground'
                 : 'text-text-2 hover:border-foreground/15'

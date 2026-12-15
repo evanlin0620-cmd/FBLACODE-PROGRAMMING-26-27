@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { motionMs } from './motion'
 
 // Last element focused outside any dialog: the one to return to when a dialog closes.
 // (Reading activeElement at open time fails: an autoFocus field inside the dialog wins the race,
@@ -36,7 +37,7 @@ export function withViewTransition(update: () => Promise<unknown>): void {
     return
   }
   // The timeout stops a slow or abandoned refresh from freezing the screen on the old snapshot.
-  document.startViewTransition(() => Promise.race([update(), new Promise((r) => setTimeout(r, 800))]))
+  document.startViewTransition(() => Promise.race([update(), new Promise((r) => setTimeout(r, motionMs('view-transition-cap')))]))
 }
 
 /**

@@ -107,9 +107,9 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByText('You’re #1 in line')).toBeVisible()
   // Closing the message sends the cancel for real
   await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
-  // Close this message, not the "still on the waitlist" one that may still be open
+  // Close this message, not the "still on the waitlist" one, nor the first leave message still animating out
   await page
-    .getByRole('listitem')
+    .locator('[data-sonner-toast]:not([data-removed="true"])')
     .filter({ hasText: 'Left the waitlist for Website Refresh Sprint' })
     .getByRole('button', { name: 'Close toast' })
     .click()
@@ -211,6 +211,14 @@ test('volunteer and admin flows', async () => {
     .click()
   await expect(page.getByText(/^Invite sent to /)).toBeVisible()
   await shot(page, '16b-suggested-volunteers')
+
+  // A confirm that does real work stays open with its spinner, then closes once it's done
+  await page.getByRole('button', { name: 'Cancel activity' }).click()
+  const confirm = page.getByRole('alertdialog')
+  await confirm.getByRole('button', { name: 'Cancel activity' }).click()
+  await expect(page.getByText('Activity cancelled. Everyone signed up was notified.')).toBeVisible()
+  await expect(confirm).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Already cancelled' })).toBeDisabled()
 
   await page.getByRole('link', { name: 'Volunteers' }).click()
   await page.getByLabel('Search volunteers').fill('spanish')

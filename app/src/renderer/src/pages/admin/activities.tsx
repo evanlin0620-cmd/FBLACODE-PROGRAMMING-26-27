@@ -366,7 +366,7 @@ function ActivityForm({
           >
             <ChevronDown
               className={cn(
-                'size-4 transition-transform duration-200 ease-snappy',
+                'size-4 transition-transform duration-change ease-snappy',
                 !more && '-rotate-90'
               )}
               strokeWidth={1.5}
@@ -382,7 +382,7 @@ function ActivityForm({
             id="more-options"
             inert={!more}
             className={cn(
-              'grid transition-[grid-template-rows,opacity] duration-200 ease-snappy',
+              'grid transition-[grid-template-rows,opacity] duration-change ease-snappy',
               more ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
             )}
           >
@@ -462,13 +462,14 @@ function DangerZone({
   })
   const del = useMutation('activities.delete', { success: 'Activity deleted.' })
   const navigate = useNavigate()
+  const [confirmCancel, setConfirmCancel] = useState(false)
   return (
     <Panel
       title="Cancel or delete"
       description="Cancelling keeps the history. Deleting removes it completely and isn’t allowed once hours are logged."
     >
       <div className="flex flex-wrap gap-2">
-        <AlertDialog>
+        <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
           <AlertDialogTrigger asChild>
             <Button variant="outline" disabled={activity.status === 'cancelled'}>
               {activity.status === 'cancelled' ? 'Already cancelled' : 'Cancel activity'}
@@ -485,7 +486,13 @@ function DangerZone({
             <AlertDialogFooter>
               <AlertDialogCancel>Keep it</AlertDialogCancel>
               <AlertDialogAction
-                onClick={async () => (await cancel.run(activity.id)) && onChanged()}
+                pending={cancel.pending}
+                onClick={async (e) => {
+                  e.preventDefault() // stay open with the spinner while every sign-up is notified
+                  if ((await cancel.run(activity.id)) === undefined) return
+                  setConfirmCancel(false)
+                  onChanged()
+                }}
               >
                 Cancel activity
               </AlertDialogAction>
@@ -507,7 +514,9 @@ function DangerZone({
               <AlertDialogCancel>Keep it</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-white hover:bg-[color-mix(in_srgb,var(--destructive)_86%,black)]"
-                onClick={async () => {
+                pending={del.pending}
+                onClick={async (e) => {
+                  e.preventDefault()
                   if ((await del.run(activity.id)) !== undefined) navigate('/admin/activities')
                 }}
               >

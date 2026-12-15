@@ -27,6 +27,7 @@ import { cn, entrance } from '@/lib/utils'
 import { smoothPath } from '@/lib/chart'
 import { CountUp } from '@/components/count-up'
 import type { HourLog } from '@shared/types'
+import { motionMs, step } from '@/lib/motion'
 
 /** A stat card. On the once-per-login entrance it rises in and its figure counts up with it. */
 function Stat({
@@ -146,7 +147,7 @@ function MonthChart({
             style={{
               left: `${((n - 0.5) / n) * 100}%`,
               bottom: `${(last.hours / max) * 100}%`,
-              animationDelay: intro ? '900ms' : undefined
+              animationDelay: intro ? 'var(--chart-point-delay)' : undefined
             }}
             aria-hidden
           >
@@ -167,7 +168,7 @@ function MonthChart({
                       aria-label={`${m.label}: ${fmtHours(m.hours)} approved hours${current ? ' so far' : ''}`}
                     >
                       {/* A hairline under the pointer, so hover reads as "this month". */}
-                      <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/15 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
+                      <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/15 opacity-0 transition-opacity duration-feedback group-hover:opacity-100 group-focus-visible:opacity-100" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="top">
@@ -292,7 +293,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
   const finish = async (e: HourLog, decision: Decision): Promise<void> => {
     setLeaving(decision)
     await new Promise((r) =>
-      setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260)
+      setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : motionMs('transition-duration-leave'))
     )
     setLog((l) => [{ e, decision }, ...l].slice(0, 5))
     await waiting.reload()
@@ -368,7 +369,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                     : `translateY(${depth * 12}px) scale(${1 - depth * 0.05})`,
                   opacity: flying ? 0 : 1
                 }}
-                className="absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-[260ms] ease-snappy"
+                className="absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-leave ease-snappy"
               >
                 {flying && (
                   <span
@@ -446,7 +447,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
             aria-valuenow={done}
           >
             <div
-              className="h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-snappy"
+              className="h-full origin-left rounded-full bg-primary transition-transform duration-travel ease-snappy"
               style={{ transform: `scaleX(${done / total})` }}
             />
           </div>
@@ -466,7 +467,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
           {log.map(({ e, decision }) => (
             <li
               key={e.id}
-              className="flex items-center gap-3 py-2 transition-[opacity,translate] duration-300 ease-snappy starting:-translate-y-1 starting:opacity-0"
+              className="flex items-center gap-3 py-2 transition-[opacity,translate] duration-travel ease-snappy starting:-translate-y-1 starting:opacity-0"
             >
               <span
                 className={cn(
@@ -584,7 +585,7 @@ export function ImpactDashboard(): React.JSX.Element {
   const q = useQuery('dashboard.impact')
   const w = useWelcome()
   const { org } = useSession()
-  const panels = entrance(w, 120, 6) // chart and side panels arrive together, carried by their row
+  const panels = entrance(w, step('figure', 3), 6) // chart and side panels arrive together, carried by their row
   return (
     <>
       <PageHeader
@@ -629,7 +630,7 @@ export function ImpactDashboard(): React.JSX.Element {
                         value={s.totalApprovedHours}
                         format={fmtHours}
                         intro={w}
-                        delay={120}
+                        delay={step('figure', 3)}
                       />
                       <span className="ml-2 text-sm font-normal tracking-normal text-muted-foreground">
                         approved hours, all time
@@ -662,7 +663,7 @@ export function ImpactDashboard(): React.JSX.Element {
                     value={s.volunteerCount}
                     note="With a Turnout account"
                     intro={w}
-                    delay={0}
+                    delay={step('figure', 0)}
                     rise={10}
                   />
                   <Stat
@@ -670,7 +671,7 @@ export function ImpactDashboard(): React.JSX.Element {
                     value={s.upcomingActivities}
                     note="Open and scheduled"
                     intro={w}
-                    delay={40}
+                    delay={step('figure', 1)}
                     rise={8}
                   />
                   <Stat
@@ -678,7 +679,7 @@ export function ImpactDashboard(): React.JSX.Element {
                     value={s.pendingApprovals}
                     note="Hour logs to review"
                     intro={w}
-                    delay={70}
+                    delay={step('figure', 2)}
                     rise={8}
                   />
                 </div>
@@ -707,7 +708,7 @@ export function ImpactDashboard(): React.JSX.Element {
                                 )}
                                 style={{
                                   width: `${(t.hours / topMax) * 100}%`,
-                                  animationDelay: w ? `${240 + i * 60}ms` : undefined
+                                  animationDelay: w ? `${step('bar', i)}ms` : undefined
                                 }}
                               />
                             </div>

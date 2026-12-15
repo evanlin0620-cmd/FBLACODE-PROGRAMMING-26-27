@@ -153,7 +153,7 @@ const count = (n: number): string => (n > 99 ? '99+' : String(n))
 
 /** One sidebar row. Hover is a colour change only; the current page gets one surface step and a hairline. */
 const row =
-  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors duration-150 aria-[current=page]:transition-none hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)]'
+  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors duration-feedback aria-[current=page]:transition-none hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)]'
 
 function Section({
   label,
@@ -304,7 +304,7 @@ export function AppShell(): React.JSX.Element {
             </kbd>
           </NavLink>
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-foreground/[0.04] data-[state=open]:bg-foreground/[0.04]">
+            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-feedback hover:bg-foreground/[0.04] data-[state=open]:bg-foreground/[0.04]">
               <span className="sr-only">Account menu for </span>
               <span
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-medium"
@@ -378,7 +378,7 @@ export function AppShell(): React.JSX.Element {
         </div>
       </aside>
 
-      {/* relative: absolutely placed content (sr-only text included) scrolls inside main instead of stretching the page */}
+      {/* relative: absolute children (sr-only text, chart layers) scroll inside main instead of stretching the page */}
       <main id="main" className="relative min-w-0 flex-1 overflow-y-auto">
         {/* Keyed by page so each page change gets the short fade-and-rise; reduced motion turns it off. */}
         <div key={pathname} className={calm ? undefined : 'animate-page'}>

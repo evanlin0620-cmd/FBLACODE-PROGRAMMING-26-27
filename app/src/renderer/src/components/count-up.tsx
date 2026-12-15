@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { motionMs } from '@/lib/motion'
 
 const decimals = (n: number): number => Math.min(2, (String(n).split('.')[1] ?? '').length)
 
@@ -26,7 +27,7 @@ export function CountUp({
 
   useEffect(() => {
     if (!intro) return
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : motionMs('count-up')
     const t0 = performance.now() + delay
     let raf = 0
     const step = (now: number): void => {

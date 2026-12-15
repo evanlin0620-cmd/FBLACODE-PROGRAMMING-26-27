@@ -117,7 +117,7 @@ export function Outbox(): React.JSX.Element {
                   // Keyed by email so each pick fades in rather than swapping text in place; same quick fade as Help answers.
                   <article
                     key={open.id}
-                    className="animate-in p-6 duration-150 ease-snappy fade-in-0"
+                    className="animate-in p-6 duration-pop ease-snappy fade-in-0"
                     aria-label="Email preview"
                   >
                     <dl className="grid grid-cols-[64px_1fr] gap-y-1 border-b pb-4 text-sm">
@@ -340,7 +340,9 @@ export function Settings(): React.JSX.Element {
                   <AlertDialogCancel>Keep my data</AlertDialogCancel>
                   <AlertDialogAction
                     className="bg-destructive text-white hover:bg-[color-mix(in_srgb,var(--destructive)_86%,black)]"
-                    onClick={async () => {
+                    pending={reset.pending}
+                    onClick={async (e) => {
+                      e.preventDefault() // stay open with the spinner while the example data reloads
                       if ((await reset.run(undefined)) !== undefined) {
                         toast.success('Demo data restored. Log in again to continue.')
                         setUser(null)

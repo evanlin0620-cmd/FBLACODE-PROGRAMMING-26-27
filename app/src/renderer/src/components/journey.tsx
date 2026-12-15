@@ -26,6 +26,7 @@ import { Spring, project, rubberband, velocityTracker } from '@/lib/spring'
 import { cn } from '@/lib/utils'
 import { hoursBetween } from '@shared/time'
 import type { Activity, ActivityType, HourLog, LoggableShift } from '@shared/types'
+import { step } from '@/lib/motion'
 
 // ---------- Countdown ----------
 
@@ -515,7 +516,7 @@ function DeckCard({
       aria-label={`${a.title}, ${fmtDay(a.startAt)}, ${fmtRange(a.startAt, a.endAt)}. ${a.mySignup === 'waitlisted' ? `Waitlist number ${a.myWaitlistPosition ?? ''}` : 'Spot confirmed'}. Show details`}
       // No dimming for cards out of view: their text must stay readable, and the edge cut already says there's more.
       className={cn(
-        'flex shrink-0 flex-col overflow-hidden rounded-2xl border bg-background text-left transition-[border-color,scale,translate,box-shadow] duration-300 ease-snappy outline-none group-data-[dragging]/deck:-translate-y-1 group-data-[dragging]/deck:shadow-[0_14px_28px_-14px_rgb(0_0_0/0.55)] hover:border-foreground/15 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]'
+        'flex shrink-0 flex-col overflow-hidden rounded-2xl border bg-background text-left transition-[border-color,scale,translate,box-shadow] duration-feedback ease-snappy group-data-[dragging]/deck:duration-travel outline-none group-data-[dragging]/deck:-translate-y-1 group-data-[dragging]/deck:shadow-[0_14px_28px_-14px_rgb(0_0_0/0.55)] hover:border-foreground/15 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]'
       )}
       style={{ width: CARD }}
     >
@@ -784,7 +785,7 @@ function WhoIsGoing({ a }: { a: Activity }): React.JSX.Element {
               t === 'taken' && 'bg-[var(--slot-filled)] text-background',
               t === 'open' && 'border border-dashed border-input text-muted-foreground'
             )}
-            style={play ? { animationDelay: `${120 + Math.min(i, 10) * 14}ms` } : undefined}
+            style={play ? { animationDelay: `${step('tile', Math.min(i, 10))}ms` } : undefined}
           >
             {t === 'you' ? (
               'You'
@@ -836,7 +837,7 @@ export function TallyMarks({
     intro && m === 'approved'
       ? {
           className: 'animate-tally [stroke-dasharray:1]',
-          style: { animationDelay: `${200 + Math.min(i, 24) * 32}ms` }
+          style: { animationDelay: `${step('tally', Math.min(i, 24))}ms` }
         }
       : {}
   const left = Math.max(0, goal - approved)

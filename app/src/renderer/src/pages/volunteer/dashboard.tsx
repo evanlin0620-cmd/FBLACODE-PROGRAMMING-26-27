@@ -16,6 +16,7 @@ import { useQuery, useWelcome } from '@/lib/hooks'
 import { fmtDay, fmtHours, fmtTime, spotsLabel } from '@/lib/format'
 import { cn, entrance } from '@/lib/utils'
 import type { Activity, Recommendation } from '@shared/types'
+import { step } from '@/lib/motion'
 
 const dayKey = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -25,8 +26,8 @@ type Row = { a: Activity; rec?: Recommendation }
 export function VolunteerDashboard(): React.JSX.Element {
   const q = useQuery('dashboard.volunteer')
   const welcome = useWelcome()
-  // Once per login the page settles in top to bottom; rows stagger 45 ms apart, capped so a long list doesn't wait.
-  const enter = (i: number): ReturnType<typeof entrance> => entrance(welcome, Math.min(i, 8) * 45, 6)
+  // Once per login the page settles in top to bottom; rows stagger --enter-gap apart, capped so a long list doesn't wait.
+  const enter = (i: number): ReturnType<typeof entrance> => entrance(welcome, step('enter', Math.min(i, 8)), 6)
   const [open, setOpen] = useState<Activity | null>(null)
   const opener = useRef<HTMLElement | null>(null)
 
@@ -89,7 +90,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                   <div className="shrink-0 tabular-nums">
                     <p>
                       <span className="text-3xl font-medium tracking-[-0.02em]">
-                        <CountUp value={d.approvedHours} format={fmtHours} intro={welcome} delay={200} />
+                        <CountUp value={d.approvedHours} format={fmtHours} intro={welcome} delay={step('figure', 5)} />
                       </span>
                       <span className="ml-1.5 text-sm text-text-2">of {fmtHours(d.hourGoal)} h approved</span>
                     </p>
@@ -158,7 +159,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                         disabled={!has}
                         onClick={() => jump(days.find((x) => x >= k) ?? k)}
                         className={cn(
-                          'flex flex-col items-center gap-0.5 rounded-xl border bg-card py-2 transition-[scale,border-color] duration-150 ease-snappy',
+                          'flex flex-col items-center gap-0.5 rounded-xl border bg-card py-2 transition-[scale,border-color] duration-feedback ease-snappy',
                           today && 'border-foreground font-semibold ring-1 ring-foreground ring-inset',
                           has ? 'hover:border-input not-focus-visible:active:scale-[0.97]' : !today && 'text-muted-foreground'
                         )}

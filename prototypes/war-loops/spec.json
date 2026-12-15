@@ -1,0 +1,3793 @@
+{
+ "source": "Turnout sign-in screen (#/login), example organization",
+ "engine": "Electron 152.0.7977.169",
+ "sizes": {
+  "desktop": {
+   "width": 1280,
+   "height": 800,
+   "animations": [
+    {
+     "name": "transition:box-shadow",
+     "target": "input .",
+     "duration": 100,
+     "delay": 0,
+     "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "settle",
+     "target": "div \"Volunteer sign-up sheetCreek C\" .animate-settle",
+     "duration": 600,
+     "delay": 80,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"Maria Lopez\" .animate-write",
+     "duration": 560,
+     "delay": 900,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"James Carter\" .animate-write",
+     "duration": 560,
+     "delay": 1540,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"Aisha Rahman\" .animate-write",
+     "duration": 560,
+     "delay": 2180,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"Tom Nguyen\" .animate-write",
+     "duration": 560,
+     "delay": 2820,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "transition:scale",
+     "target": "span .",
+     "duration": 200,
+     "delay": 0,
+     "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "tick",
+     "target": "span \"5\" .animate-tick",
+     "duration": 260,
+     "delay": 0,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "none"
+    },
+    {
+     "name": "strike",
+     "target": "span .animate-strike",
+     "duration": 420,
+     "delay": 160,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "tick",
+     "target": "span \"2\" .animate-tick",
+     "duration": 260,
+     "delay": 0,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "none"
+    }
+   ],
+   "scrollHeight": 800,
+   "elements": [
+    {
+     "tag": "section",
+     "name": "About Turnout",
+     "box": [
+      0,
+      0,
+      685,
+      800
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(247, 244, 238)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Turnout",
+     "box": [
+      51,
+      43,
+      583,
+      26
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "500",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      51,
+      43,
+      24,
+      24
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "500",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Every shift’s sign-up sheet, in one place",
+     "box": [
+      51,
+      111,
+      510,
+      108
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Sitka Heading\", \"Sitka Text\", Georgia, \"Times New Roman\", serif",
+      "fontSize": "52px",
+      "fontWeight": "400",
+      "lineHeight": "54.08px",
+      "letterSpacing": "-1.04px",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "role": "img",
+     "name": "Example sign-up sheet for Creek Cleanup with 4 of 6 spots filled",
+     "box": [
+      197,
+      230,
+      291,
+      313
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "17px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px 0px, rgba(40, 25, 10, 0.5) 0px 18px 40px -14px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "box": [
+      289,
+      222,
+      101,
+      37
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "8.5px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.7) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.25) 0px 2px 4px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "box": [
+      315,
+      231,
+      50,
+      8
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(143, 143, 143)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.99457e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.35) 0px 1px 1px 0px inset",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "box": [
+      212,
+      259,
+      262,
+      269
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(255, 253, 248)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "4px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Volunteer sign-up sheet",
+     "box": [
+      230,
+      274,
+      222,
+      18
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Creek Cleanup",
+     "box": [
+      230,
+      289,
+      222,
+      27
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Sitka Heading\", \"Sitka Text\", Georgia, \"Times New Roman\", serif",
+      "fontSize": "22px",
+      "fontWeight": "400",
+      "lineHeight": "27.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Sat, Dec 5, 8:00 AM to 12:00 PM",
+     "box": [
+      230,
+      314,
+      222,
+      18
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "1",
+     "box": [
+      231,
+      349,
+      15,
+      14
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Maria Lopez",
+     "box": [
+      256,
+      347,
+      76,
+      16
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "2",
+     "box": [
+      231,
+      374,
+      15,
+      14
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "James Carter",
+     "box": [
+      256,
+      372,
+      85,
+      16
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "3",
+     "box": [
+      232,
+      399,
+      15,
+      14
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Aisha Rahman",
+     "box": [
+      257,
+      397,
+      88,
+      16
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "4",
+     "box": [
+      232,
+      424,
+      15,
+      14
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Tom Nguyen",
+     "box": [
+      257,
+      422,
+      75,
+      16
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "5",
+     "box": [
+      233,
+      449,
+      15,
+      14
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "6",
+     "box": [
+      233,
+      474,
+      15,
+      14
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      234,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      234,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      242,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      242,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      249,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      249,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      257,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      257,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      265,
+      505,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      273,
+      504,
+      6,
+      11
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      232,
+      503,
+      30,
+      15
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(29, 106, 66)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.99457e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "spots left",
+     "box": [
+      394,
+      500,
+      61,
+      15
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "2",
+     "box": [
+      394,
+      501,
+      5,
+      14
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Riverside Community Partners",
+     "box": [
+      51,
+      580,
+      583,
+      21
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Example data",
+     "box": [
+      270,
+      580,
+      95,
+      21
+     ],
+     "style": {
+      "color": "rgb(148, 71, 10)",
+      "backgroundColor": "rgb(248, 229, 192)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "4.25px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "button",
+     "box": [
+      51,
+      610,
+      583,
+      70
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.04)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "12.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "oklab(0.22494 0.00324442 0.0108178 / 0.15)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "ML",
+     "box": [
+      69,
+      626,
+      38,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.1)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.35544e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Try as a volunteer",
+     "box": [
+      122,
+      624,
+      462,
+      23
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "500",
+      "lineHeight": "22.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Maria Lopez finds shifts and logs hours",
+     "box": [
+      122,
+      646,
+      462,
+      20
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "19.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      599,
+      636,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "button",
+     "box": [
+      51,
+      688,
+      583,
+      70
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.04)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "12.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "oklab(0.22494 0.00324442 0.0108178 / 0.15)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "DW",
+     "box": [
+      69,
+      704,
+      38,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.1)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.35544e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Try as a coordinator",
+     "box": [
+      122,
+      702,
+      462,
+      23
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "500",
+      "lineHeight": "22.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Dana Whitfield approves hours and reports impact",
+     "box": [
+      122,
+      724,
+      462,
+      20
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "19.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      599,
+      714,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "section",
+     "box": [
+      685,
+      0,
+      595,
+      800
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(255, 252, 245)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "h1",
+     "text": "Sign in",
+     "box": [
+      802,
+      186,
+      360,
+      34
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "25.5px",
+      "fontWeight": "500",
+      "lineHeight": "34px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "to . Volunteers and coordinators use the same sign-in.",
+     "box": [
+      802,
+      224,
+      360,
+      43
+     ],
+     "style": {
+      "color": "rgb(77, 68, 58)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Riverside Community Partners",
+     "box": [
+      820,
+      225,
+      315,
+      18
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Example data",
+     "box": [
+      1039,
+      228,
+      95,
+      15
+     ],
+     "style": {
+      "color": "rgb(148, 71, 10)",
+      "backgroundColor": "rgb(248, 229, 192)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "4.25px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "label",
+     "text": "Email",
+     "box": [
+      802,
+      301,
+      38,
+      20
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "20.4531px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "input",
+     "name": "you@example.com",
+     "box": [
+      802,
+      334,
+      360,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "rgb(29, 106, 66)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.467118 -0.0902307 0.0399579 / 0.5) 0px 0px 0px 3px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "label",
+     "text": "Password",
+     "box": [
+      802,
+      390,
+      69,
+      20
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "20.4531px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "input",
+     "name": "Enter your password",
+     "box": [
+      802,
+      423,
+      360,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "rgba(60, 45, 25, 0.55)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "button",
+     "text": "Sign in",
+     "box": [
+      802,
+      482,
+      360,
+      43
+     ],
+     "style": {
+      "color": "rgb(255, 255, 255)",
+      "backgroundColor": "rgb(29, 106, 66)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "New here?",
+     "box": [
+      802,
+      542,
+      360,
+      21
+     ],
+     "style": {
+      "color": "rgb(77, 68, 58)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "a",
+     "text": "Create an account",
+     "box": [
+      956,
+      543,
+      131,
+      18
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Works offline. Your data stays on this computer",
+     "box": [
+      830,
+      631,
+      305,
+      17
+     ],
+     "style": {
+      "color": "rgb(106, 96, 84)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      830,
+      632,
+      15,
+      15
+     ],
+     "style": {
+      "color": "rgb(106, 96, 84)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    }
+   ],
+   "texts": [
+    "Turnout",
+    "Every shift’s sign-up sheet, in one place",
+    "Volunteer sign-up sheet",
+    "Creek Cleanup",
+    "Sat, Dec 5, 8:00 AM to 12:00 PM",
+    "1",
+    "Maria Lopez",
+    "2",
+    "James Carter",
+    "3",
+    "Aisha Rahman",
+    "4",
+    "Tom Nguyen",
+    "5",
+    "6",
+    "spots left",
+    "Riverside Community Partners",
+    "Example data",
+    "ML",
+    "Try as a volunteer",
+    "Maria Lopez finds shifts and logs hours",
+    "DW",
+    "Try as a coordinator",
+    "Dana Whitfield approves hours and reports impact",
+    "Sign in",
+    "to . Volunteers and coordinators use the same sign-in.",
+    "Email",
+    "Password",
+    "New here?",
+    "Create an account",
+    "Works offline. Your data stays on this computer"
+   ]
+  },
+  "tablet": {
+   "width": 768,
+   "height": 1024,
+   "animations": [
+    {
+     "name": "transition:box-shadow",
+     "target": "input .",
+     "duration": 100,
+     "delay": 0,
+     "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "settle",
+     "target": "div \"Volunteer sign-up sheetCreek C\" .animate-settle",
+     "duration": 600,
+     "delay": 80,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"Maria Lopez\" .animate-write",
+     "duration": 560,
+     "delay": 900,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"James Carter\" .animate-write",
+     "duration": 560,
+     "delay": 1540,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"Aisha Rahman\" .animate-write",
+     "duration": 560,
+     "delay": 2180,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "write",
+     "target": "span \"Tom Nguyen\" .animate-write",
+     "duration": 560,
+     "delay": 2820,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "transition:scale",
+     "target": "span .",
+     "duration": 200,
+     "delay": 0,
+     "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "tick",
+     "target": "span \"5\" .animate-tick",
+     "duration": 260,
+     "delay": 0,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "none"
+    },
+    {
+     "name": "strike",
+     "target": "span .animate-strike",
+     "duration": 420,
+     "delay": 160,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "backwards"
+    },
+    {
+     "name": "tick",
+     "target": "span \"2\" .animate-tick",
+     "duration": 260,
+     "delay": 0,
+     "easing": "linear",
+     "iterations": 1,
+     "fill": "none"
+    }
+   ],
+   "scrollHeight": 1024,
+   "elements": [
+    {
+     "tag": "section",
+     "name": "About Turnout",
+     "box": [
+      0,
+      0,
+      411,
+      1024
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(247, 244, 238)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Turnout",
+     "box": [
+      51,
+      43,
+      309,
+      26
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "500",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      51,
+      43,
+      24,
+      24
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "500",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Every shift’s sign-up sheet, in one place",
+     "box": [
+      51,
+      111,
+      309,
+      137
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Sitka Heading\", \"Sitka Text\", Georgia, \"Times New Roman\", serif",
+      "fontSize": "44px",
+      "fontWeight": "400",
+      "lineHeight": "45.76px",
+      "letterSpacing": "-0.88px",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "role": "img",
+     "name": "Example sign-up sheet for Creek Cleanup with 4 of 6 spots filled",
+     "box": [
+      48,
+      327,
+      315,
+      372
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "17px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px 0px, rgba(40, 25, 10, 0.5) 0px 18px 40px -14px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "box": [
+      142,
+      317,
+      120,
+      45
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "8.5px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.7) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.25) 0px 2px 4px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "box": [
+      172,
+      328,
+      60,
+      10
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(143, 143, 143)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.35544e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.35) 0px 1px 1px 0px inset",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "div",
+     "box": [
+      65,
+      362,
+      280,
+      320
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(255, 253, 248)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "4px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Volunteer sign-up sheet",
+     "box": [
+      87,
+      379,
+      233,
+      21
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Creek Cleanup",
+     "box": [
+      87,
+      398,
+      233,
+      32
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Sitka Heading\", \"Sitka Text\", Georgia, \"Times New Roman\", serif",
+      "fontSize": "22px",
+      "fontWeight": "400",
+      "lineHeight": "27.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Sat, Dec 5, 8:00 AM to 12:00 PM",
+     "box": [
+      88,
+      427,
+      233,
+      21
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "1",
+     "box": [
+      88,
+      469,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Maria Lopez",
+     "box": [
+      118,
+      466,
+      90,
+      19
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "2",
+     "box": [
+      89,
+      498,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "James Carter",
+     "box": [
+      119,
+      496,
+      101,
+      19
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "3",
+     "box": [
+      89,
+      528,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Aisha Rahman",
+     "box": [
+      119,
+      526,
+      104,
+      19
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "4",
+     "box": [
+      90,
+      558,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Tom Nguyen",
+     "box": [
+      120,
+      556,
+      90,
+      19
+     ],
+     "style": {
+      "color": "rgb(38, 56, 122)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "\"Ink Free\", \"Segoe Print\", \"Bradley Hand\", cursive",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "5",
+     "box": [
+      91,
+      588,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "6",
+     "box": [
+      91,
+      617,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      92,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      92,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      101,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      101,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      110,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      110,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      120,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      120,
+      654,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(64, 64, 64)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      129,
+      653,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      139,
+      653,
+      7,
+      13
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(226, 226, 226)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "2px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "box": [
+      90,
+      651,
+      36,
+      18
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(29, 106, 66)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.35544e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "spots left",
+     "box": [
+      251,
+      648,
+      73,
+      18
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "2",
+     "box": [
+      251,
+      649,
+      6,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "lineHeight": "16.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Riverside Community Partners",
+     "box": [
+      51,
+      804,
+      428,
+      21
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Example data",
+     "box": [
+      270,
+      804,
+      95,
+      21
+     ],
+     "style": {
+      "color": "rgb(148, 71, 10)",
+      "backgroundColor": "rgb(248, 229, 192)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "4.25px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "button",
+     "box": [
+      51,
+      834,
+      428,
+      70
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.04)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "12.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "oklab(0.22494 0.00324442 0.0108178 / 0.15)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "ML",
+     "box": [
+      69,
+      850,
+      38,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.1)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.35544e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Try as a volunteer",
+     "box": [
+      122,
+      848,
+      307,
+      23
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "500",
+      "lineHeight": "22.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Maria Lopez finds shifts and logs hours",
+     "box": [
+      122,
+      870,
+      307,
+      20
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "19.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      444,
+      860,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "button",
+     "box": [
+      51,
+      912,
+      428,
+      70
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.04)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "12.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "oklab(0.22494 0.00324442 0.0108178 / 0.15)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "DW",
+     "box": [
+      69,
+      928,
+      38,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "oklab(0.22494 0.00324442 0.0108178 / 0.1)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "3.35544e+07px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Try as a coordinator",
+     "box": [
+      122,
+      926,
+      307,
+      23
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "15px",
+      "fontWeight": "500",
+      "lineHeight": "22.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Dana Whitfield approves hours and reports impact",
+     "box": [
+      122,
+      948,
+      307,
+      20
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "19.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      444,
+      938,
+      17,
+      17
+     ],
+     "style": {
+      "color": "rgb(94, 85, 74)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "left",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "section",
+     "box": [
+      411,
+      0,
+      357,
+      1024
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(255, 252, 245)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "h1",
+     "text": "Sign in",
+     "box": [
+      462,
+      298,
+      255,
+      34
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "25.5px",
+      "fontWeight": "500",
+      "lineHeight": "34px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "to . Volunteers and coordinators use the same sign-in.",
+     "box": [
+      462,
+      336,
+      255,
+      85
+     ],
+     "style": {
+      "color": "rgb(77, 68, 58)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Riverside Community Partners",
+     "box": [
+      462,
+      337,
+      166,
+      39
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Example data",
+     "box": [
+      529,
+      361,
+      95,
+      15
+     ],
+     "style": {
+      "color": "rgb(148, 71, 10)",
+      "backgroundColor": "rgb(248, 229, 192)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "4.25px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "label",
+     "text": "Email",
+     "box": [
+      462,
+      456,
+      38,
+      20
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "20.4531px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "input",
+     "name": "you@example.com",
+     "box": [
+      462,
+      489,
+      255,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "rgb(29, 106, 66)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.467118 -0.0902307 0.0399579 / 0.5) 0px 0px 0px 3px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "label",
+     "text": "Password",
+     "box": [
+      462,
+      544,
+      69,
+      20
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "20.4531px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "input",
+     "name": "Enter your password",
+     "box": [
+      462,
+      577,
+      255,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "rgba(60, 45, 25, 0.55)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "button",
+     "text": "Sign in",
+     "box": [
+      462,
+      637,
+      255,
+      43
+     ],
+     "style": {
+      "color": "rgb(255, 255, 255)",
+      "backgroundColor": "rgb(29, 106, 66)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "New here?",
+     "box": [
+      462,
+      696,
+      255,
+      21
+     ],
+     "style": {
+      "color": "rgb(77, 68, 58)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "a",
+     "text": "Create an account",
+     "box": [
+      563,
+      697,
+      131,
+      18
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Works offline. Your data stays on this computer",
+     "box": [
+      462,
+      785,
+      255,
+      34
+     ],
+     "style": {
+      "color": "rgb(106, 96, 84)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      462,
+      795,
+      12,
+      15
+     ],
+     "style": {
+      "color": "rgb(106, 96, 84)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    }
+   ],
+   "texts": [
+    "Turnout",
+    "Every shift’s sign-up sheet, in one place",
+    "Volunteer sign-up sheet",
+    "Creek Cleanup",
+    "Sat, Dec 5, 8:00 AM to 12:00 PM",
+    "1",
+    "Maria Lopez",
+    "2",
+    "James Carter",
+    "3",
+    "Aisha Rahman",
+    "4",
+    "Tom Nguyen",
+    "5",
+    "6",
+    "spots left",
+    "Riverside Community Partners",
+    "Example data",
+    "ML",
+    "Try as a volunteer",
+    "Maria Lopez finds shifts and logs hours",
+    "DW",
+    "Try as a coordinator",
+    "Dana Whitfield approves hours and reports impact",
+    "Sign in",
+    "to . Volunteers and coordinators use the same sign-in.",
+    "Email",
+    "Password",
+    "New here?",
+    "Create an account",
+    "Works offline. Your data stays on this computer"
+   ]
+  },
+  "mobile": {
+   "width": 390,
+   "height": 844,
+   "animations": [
+    {
+     "name": "transition:box-shadow",
+     "target": "input .",
+     "duration": 100,
+     "delay": 0,
+     "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+     "iterations": 1,
+     "fill": "backwards"
+    }
+   ],
+   "scrollHeight": 844,
+   "elements": [
+    {
+     "tag": "section",
+     "box": [
+      0,
+      0,
+      390,
+      844
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgb(255, 252, 245)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Turnout",
+     "box": [
+      26,
+      208,
+      339,
+      26
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "500",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      26,
+      209,
+      24,
+      24
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "500",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "h1",
+     "text": "Sign in",
+     "box": [
+      26,
+      268,
+      339,
+      34
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "25.5px",
+      "fontWeight": "500",
+      "lineHeight": "34px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "to . Volunteers and coordinators use the same sign-in.",
+     "box": [
+      26,
+      306,
+      339,
+      64
+     ],
+     "style": {
+      "color": "rgb(77, 68, 58)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Riverside Community Partners",
+     "box": [
+      43,
+      307,
+      315,
+      18
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "span",
+     "text": "Example data",
+     "box": [
+      263,
+      309,
+      95,
+      15
+     ],
+     "style": {
+      "color": "rgb(148, 71, 10)",
+      "backgroundColor": "rgb(248, 229, 192)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "4.25px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "label",
+     "text": "Email",
+     "box": [
+      26,
+      404,
+      38,
+      20
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "20.4531px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "input",
+     "name": "you@example.com",
+     "box": [
+      26,
+      437,
+      339,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "rgb(29, 106, 66)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.467118 -0.0902307 0.0399579 / 0.5) 0px 0px 0px 3px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "label",
+     "text": "Password",
+     "box": [
+      26,
+      492,
+      69,
+      20
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "20.4531px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "input",
+     "name": "Enter your password",
+     "box": [
+      26,
+      525,
+      339,
+      38
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "17px",
+      "fontWeight": "400",
+      "lineHeight": "25.5px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "1px",
+      "borderTopColor": "rgba(60, 45, 25, 0.55)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "button",
+     "text": "Sign in",
+     "box": [
+      26,
+      585,
+      339,
+      43
+     ],
+     "style": {
+      "color": "rgb(255, 255, 255)",
+      "backgroundColor": "rgb(29, 106, 66)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "6.5px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "New here?",
+     "box": [
+      26,
+      644,
+      339,
+      21
+     ],
+     "style": {
+      "color": "rgb(77, 68, 58)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "400",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "a",
+     "text": "Create an account",
+     "box": [
+      168,
+      645,
+      131,
+      18
+     ],
+     "style": {
+      "color": "rgb(31, 27, 22)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "14.875px",
+      "fontWeight": "500",
+      "lineHeight": "21.25px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "center",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "p",
+     "text": "Works offline. Your data stays on this computer",
+     "box": [
+      43,
+      734,
+      305,
+      17
+     ],
+     "style": {
+      "color": "rgb(106, 96, 84)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    },
+    {
+     "tag": "svg",
+     "box": [
+      43,
+      735,
+      15,
+      15
+     ],
+     "style": {
+      "color": "rgb(106, 96, 84)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "fontFamily": "Allo, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "12.75px",
+      "fontWeight": "400",
+      "lineHeight": "17px",
+      "letterSpacing": "normal",
+      "borderRadius": "0px",
+      "borderTopWidth": "0px",
+      "borderTopColor": "rgba(60, 45, 25, 0.11)",
+      "boxShadow": "none",
+      "opacity": "1",
+      "textAlign": "start",
+      "fontFeatureSettings": "\"ss01\""
+     }
+    }
+   ],
+   "texts": [
+    "Turnout",
+    "Sign in",
+    "to . Volunteers and coordinators use the same sign-in.",
+    "Riverside Community Partners",
+    "Example data",
+    "Email",
+    "Password",
+    "New here?",
+    "Create an account",
+    "Works offline. Your data stays on this computer"
+   ]
+  }
+ }
+}

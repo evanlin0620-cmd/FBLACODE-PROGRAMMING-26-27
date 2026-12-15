@@ -49,6 +49,7 @@ import {
   type ActivityType,
   type SessionUser
 } from '@shared/types'
+import { step } from '@/lib/motion'
 
 /** The example organization's two accounts (src/main/db/seed.ts). Offered only while the example is loaded. */
 const DEMO = {
@@ -111,7 +112,7 @@ function Clipboard(): React.JSX.Element {
                     'font-hand text-[17px] leading-none text-[#26387a]',
                     play && 'animate-write'
                   )}
-                  style={play ? { animationDelay: `${900 + i * 640}ms` } : undefined}
+                  style={play ? { animationDelay: `${step('sign', i)}ms` } : undefined}
                   onAnimationEnd={() => setLanded((n) => Math.max(n, i + 1))}
                 >
                   {name}
@@ -130,7 +131,7 @@ function Clipboard(): React.JSX.Element {
                 {/* Fills from the bottom when its name lands. */}
                 <span
                   className={cn(
-                    'absolute inset-0 origin-bottom bg-[#404040] transition-transform duration-200 ease-snappy',
+                    'absolute inset-0 origin-bottom bg-[#404040] transition-transform duration-change ease-snappy',
                     i < landed ? 'scale-y-100' : 'scale-y-0'
                   )}
                 />
@@ -205,7 +206,7 @@ function ExampleRoles(): React.JSX.Element {
           type="button"
           disabled={opening !== null}
           onClick={() => void open(r.role)}
-          className="group flex items-center gap-3.5 rounded-xl border border-paper-ink/15 bg-paper-ink/[0.04] px-4 py-3 text-left transition-[border-color,background-color,scale] duration-150 ease-snappy hover:border-paper-ink/30 hover:bg-paper-ink/[0.07] not-focus-visible:active:scale-[0.97] disabled:opacity-60"
+          className="group flex items-center gap-3.5 rounded-xl border border-paper-ink/15 bg-paper-ink/[0.04] px-4 py-3 text-left transition-[border-color,background-color,scale] duration-feedback ease-snappy hover:border-paper-ink/30 hover:bg-paper-ink/[0.07] not-focus-visible:active:scale-[0.97] disabled:opacity-60"
         >
           <span
             className="grid size-9 shrink-0 place-items-center rounded-full bg-paper-ink/10 text-xs font-medium"
@@ -220,7 +221,7 @@ function ExampleRoles(): React.JSX.Element {
             <span className="block truncate text-[13px] text-paper-ink-2">{r.who}</span>
           </span>
           <ArrowRight
-            className="size-4 shrink-0 text-paper-ink-2 transition-transform duration-150 ease-snappy group-hover:translate-x-0.5"
+            className="size-4 shrink-0 text-paper-ink-2 transition-transform duration-feedback ease-snappy group-hover:translate-x-0.5"
             strokeWidth={1.5}
             aria-hidden
           />
@@ -563,7 +564,7 @@ function Toggle({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'h-8 border text-sm transition-[background-color,border-color,color,scale] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
+        'h-8 border text-sm transition-[background-color,border-color,color,scale] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
         round ? 'w-8 rounded-full' : 'flex items-center gap-1.5 rounded-full px-3',
         on
           ? 'border-foreground/25 bg-foreground/[0.06] font-medium text-foreground'
@@ -591,7 +592,7 @@ function Strength({ value }: { value: string }): React.JSX.Element {
           <span
             key={label}
             className={cn(
-              'h-0.5 flex-1 rounded-full transition-colors duration-200',
+              'h-0.5 flex-1 rounded-full transition-colors duration-change',
               i < 3 - missing.length ? 'bg-primary' : 'bg-track'
             )}
           />
@@ -649,7 +650,7 @@ function Choice({
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-sm transition-[background-color,border-color,color,scale] duration-150 ease-snappy not-focus-visible:active:scale-[0.97]',
+        'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-sm transition-[background-color,border-color,color,scale] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
         on
           ? 'border-foreground/25 bg-foreground/[0.06] font-medium text-foreground'
           : 'bg-card text-text-2 hover:border-input hover:text-foreground'
@@ -862,7 +863,7 @@ export function SignupPage(): React.JSX.Element {
               key={s}
               aria-current={i === step ? 'step' : undefined}
               className={cn(
-                'h-1 flex-1 rounded-full transition-colors duration-200',
+                'h-1 flex-1 rounded-full transition-colors duration-change',
                 i <= step ? 'bg-primary' : 'bg-track'
               )}
             >
@@ -1090,7 +1091,7 @@ export function SignupPage(): React.JSX.Element {
                   tabIndex={goal === g ? 0 : -1}
                   onClick={() => setGoal(g)}
                   className={cn(
-                    'rounded-xl border px-3 py-3 text-left transition-[background-color,border-color,color] duration-150 ease-snappy',
+                    'rounded-xl border px-3 py-3 text-left transition-[background-color,border-color,color] duration-feedback ease-snappy',
                     goal === g
                       ? 'border-foreground/25 bg-foreground/[0.06]'
                       : 'bg-card hover:border-input'

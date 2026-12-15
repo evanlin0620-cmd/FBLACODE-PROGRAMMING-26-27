@@ -14,6 +14,15 @@
         "value": "ink free",
         "createdAt": "2026-11-16T03:27:44.301Z",
         "reason": "user confirmed: keep Ink Free for the handwritten names on the sign-in clipboard (2026-11-15)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "prototypes/war-loops/pencil/index.html"
+        ],
+        "createdAt": "2026-12-14T22:55:58.050Z",
+        "reason": "Pencil is a pixel-fidelity mirror of the captured Turnout sign-in screen; the cream backgrounds (#f7f4ee, #fffcf5) are measured from spec.json, not a design choice made here. Decided by agent from capture evidence, not user confirmed."
       }
     ]
   }

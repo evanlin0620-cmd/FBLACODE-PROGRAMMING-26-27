@@ -38,7 +38,7 @@ export function HourPill({ status }: { status: HourStatus }): React.JSX.Element 
 }
 
 // Full-width fill slid left inside the clipped track: animates on the compositor, unlike width.
-const FILL = 'h-full w-full rounded-full transition-transform duration-300 ease-snappy'
+const FILL = 'h-full w-full rounded-full transition-transform duration-travel ease-snappy'
 
 /**
  * The signature element: how full a shift is, drawn as the lines of a sign-up sheet.
@@ -80,7 +80,7 @@ export function Meter({
     <div className="h-2 overflow-hidden rounded-full bg-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
       <div
         className={cn(FILL, tone === 'green' ? 'bg-primary' : 'bg-warning', introDelay !== undefined && 'animate-fill')}
-        style={{ transform: `translateX(${pct - 100}%)`, ...(introDelay !== undefined && { animationDelay: `${introDelay}ms`, animationDuration: '600ms' }) }}
+        style={{ transform: `translateX(${pct - 100}%)`, ...(introDelay !== undefined && { animationDelay: `${introDelay}ms` }) }}
       />
     </div>
   )

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 export function NotificationsPage(): React.JSX.Element {
   const q = useQuery('notifications.mine')
   const mark = useMutation('notifications.markRead')
+  const markAll = useMutation('notifications.markRead')
   const [open, setOpen] = useState<number | null>(null)
   const unread = q.data?.filter((n) => !n.readAt).length ?? 0
   const page = useShowMore(q.data)
@@ -31,8 +32,9 @@ export function NotificationsPage(): React.JSX.Element {
           unread > 0 && (
             <Button
               variant="outline"
+              pending={markAll.pending}
               onClick={async () => {
-                await mark.run([])
+                await markAll.run([])
                 q.reload()
               }}
             >

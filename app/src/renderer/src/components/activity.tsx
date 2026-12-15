@@ -207,7 +207,7 @@ export function ActivityCard({
   return (
     // Named so signing up crossfades this card (button to pill, bar growing) in place.
     <article
-      className="flex flex-col overflow-hidden rounded-2xl border bg-card transition-colors duration-150 hover:border-foreground/15"
+      className="flex flex-col overflow-hidden rounded-2xl border bg-card transition-colors duration-feedback hover:border-foreground/15"
       style={{ viewTransitionName: `card-${activity.id}` }}
     >
       <TypeBand type={activity.type} className="h-16" shared={activity.id} />

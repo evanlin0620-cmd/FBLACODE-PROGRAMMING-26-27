@@ -50,6 +50,7 @@ import {
 } from '@/lib/format'
 import { useSession } from '@/lib/session'
 import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
+import { step } from '@/lib/motion'
 
 /** How a volunteer reads in the filter's suggestions; typing it exactly is what picks them. */
 const volunteerLabel = (v: { fullName: string; email: string }): string =>
@@ -113,7 +114,7 @@ const EntryLedger = memo(function EntryLedger({
               {m.drawn.map((r, i) => (
                 <li
                   key={i}
-                  className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 transition-colors duration-150 hover:bg-foreground/[0.04] print:break-inside-avoid print:grid-cols-[minmax(0,1fr)_96px_56px] print:py-1.5"
+                  className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 transition-colors duration-feedback hover:bg-foreground/[0.04] print:break-inside-avoid print:grid-cols-[minmax(0,1fr)_96px_56px] print:py-1.5"
                 >
                   {/* Not printed: thousands of icons made a year’s PDF slow and 5x larger; the type is named in text. */}
                   <span className="print:hidden">
@@ -338,7 +339,7 @@ export function Reports(): React.JSX.Element {
                     <div key={label} className="rounded-2xl border bg-card p-5">
                       <p className="text-sm text-text-2">{label}</p>
                       <p className="mt-2 text-[32px] leading-none font-medium tracking-[-0.02em] tabular-nums">
-                        <CountUp value={value} format={format} intro delay={i * 40} />
+                        <CountUp value={value} format={format} intro delay={step('figure', i)} />
                       </p>
                     </div>
                   ))}
@@ -417,7 +418,7 @@ export function Reports(): React.JSX.Element {
                                 value={t.hours}
                                 max={r.totalHours}
                                 label={`${t.type} share of hours`}
-                                introDelay={120 + i * 50}
+                                introDelay={step('meter', i)}
                               />
                             </li>
                           ))}
