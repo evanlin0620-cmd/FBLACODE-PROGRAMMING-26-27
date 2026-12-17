@@ -8,6 +8,9 @@ export type Role = 'volunteer' | 'admin'
 
 /** The made-up nonprofit behind the example data. Shown only while the example is loaded. */
 export const EXAMPLE_ORGANIZATION = 'Riverside Community Partners'
+/** The example organization's sign-ins (test values, also in README.md). Seeded by main/db/seed.ts; the "Try as…" tiles use them. */
+export const DEMO_ADMIN = { email: 'admin@servehub.test', password: 'ServeHub2026' }
+export const DEMO_VOLUNTEER = { email: 'maria@servehub.test', password: 'Volunteer2026' }
 
 /** The email outbox and audit log return only this many of the newest rows; the screens say so when it's reached. */
 export const RECENT_LIMIT = 500

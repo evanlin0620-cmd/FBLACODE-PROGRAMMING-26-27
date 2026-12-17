@@ -43,6 +43,8 @@ import { FREE_DAY, scoreActivity } from '@shared/recommendations'
 import { hoursBetween } from '@shared/time'
 import {
   ACTIVITY_TYPES,
+  DEMO_ADMIN,
+  DEMO_VOLUNTEER,
   EXAMPLE_ORGANIZATION,
   WEEKDAYS,
   type Activity,
@@ -51,11 +53,8 @@ import {
 } from '@shared/types'
 import { step } from '@/lib/motion'
 
-/** The example organization's two accounts (src/main/db/seed.ts). Offered only while the example is loaded. */
-const DEMO = {
-  volunteer: { email: 'maria@servehub.test', password: 'Volunteer2026' },
-  admin: { email: 'admin@servehub.test', password: 'ServeHub2026' }
-}
+/** The example organization's two accounts. Offered only while the example is loaded. */
+const DEMO = { volunteer: DEMO_VOLUNTEER, admin: DEMO_ADMIN }
 
 function Brand({ className }: { className?: string }): React.JSX.Element {
   return (

@@ -11,6 +11,7 @@ import icon from '../../resources/icon.png?asset'
 import { openDb } from './db'
 import { migrateLegacyInstall } from './services/settings'
 import { registerIpc } from './ipc'
+import { logError } from './error-log'
 import { rememberWindowState, restoreWindowState } from './window-state'
 
 // Tests point this at a temp folder so they never touch real data.
@@ -76,7 +77,7 @@ const norm = (u: string): string => decodeURI(u).toLowerCase()
 const APP_PAGE = norm(pathToFileURL(join(__dirname, '../renderer/index.html')).href)
 
 process.on('uncaughtException', (err) => {
-  console.error('Unexpected error:', err)
+  logError('Unexpected error:', err)
 })
 
 app.whenReady().then(() => {

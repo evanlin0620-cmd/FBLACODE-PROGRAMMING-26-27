@@ -1,7 +1,7 @@
-# Graph Report - fblacode26-27  (2026-12-14)
+# Graph Report - fblacode26-27  (2026-12-16)
 
 ## Corpus Check
-- 176 files · ~140,186 words
+- 176 files · ~140,245 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 5, .woff2 4, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dc754e74`
+- Built from commit: `46e13a57`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -398,7 +398,7 @@ Nodes (5): 1. Duolingo's own evidence, 2. Implementation intentions and commitme
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Motion` connect `Motion` to `useWelcome`, `UI conventions (useQuery/useMutation, FormField, PageHeader, tokens)`, `Button`, `Design System: ServeHub`?**
-  _High betweenness centrality (0.153) - this node is a cross-community bridge._
+  _High betweenness centrality (0.139) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `cn()` (e.g. with ``src/renderer` (React 19 + react-router hash routes + Tailwind 4 + shadcn/ui)` and `Rules`) actually correct?**
   _`cn()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `@electron-toolkit/tsconfig/tsconfig.node.json`, `@electron-toolkit/tsconfig/tsconfig.web.json`, `codebase-memory symbol and call graph` to the rest of the system?**

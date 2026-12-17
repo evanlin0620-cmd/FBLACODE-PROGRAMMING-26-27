@@ -306,7 +306,7 @@
   --transition-duration-change: 200ms;
   /* A reviewed card flying off the stack. The queue waits exactly this long before the next card rises. */
   --transition-duration-leave: 260ms;
-  /* Something on screen travelling: a meter or bar filling, the shift deck lifting while dragged, a row arriving. */
+  /* Something on screen travelling: a meter or bar filling, a row arriving. */
   --transition-duration-travel: 300ms;
 }
 

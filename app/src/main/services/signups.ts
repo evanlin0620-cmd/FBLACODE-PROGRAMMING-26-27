@@ -61,12 +61,7 @@ export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position:
       )
     }
 
-    const confirmed = one<{ n: number }>(
-      ctx.db,
-      "SELECT COUNT(*) AS n FROM signups WHERE activity_id = ? AND status = 'confirmed'",
-      activityId
-    )!.n
-    const status: SignupStatus = confirmed < a.capacity ? 'confirmed' : 'waitlisted'
+    const status: SignupStatus = confirmedCount(ctx.db, activityId) < a.capacity ? 'confirmed' : 'waitlisted'
 
     if (existing) {
       // Re-joining after cancelling goes to the back of the line.
@@ -142,7 +137,9 @@ export function cancelSignup(ctx: Ctx, id: unknown): void {
  */
 export function remindUpcoming(ctx: Ctx): number {
   const user = requireVolunteer(ctx)
-  const until = toStamp(new Date(new Date(ctx.now()).getTime() + 7 * 24 * 3600 * 1000))
+  const week = new Date(ctx.now())
+  week.setDate(week.getDate() + 7) // calendar days, so a daylight-saving change doesn't shift the window by an hour
+  const until = toStamp(week)
   return tx(ctx.db, () => {
     const due = all<{ signup: number; title: string; start_at: string; location: string }>(
       ctx.db,
@@ -225,12 +222,7 @@ export function findClash(
 export function promoteFromWaitlist(db: Db, now: string, activityId: number): void {
   const a = one<ActivityTimes>(db, 'SELECT * FROM activities WHERE id = ?', activityId)
   if (!a || a.status !== 'open') return
-  const confirmed = one<{ n: number }>(
-    db,
-    "SELECT COUNT(*) AS n FROM signups WHERE activity_id = ? AND status = 'confirmed'",
-    activityId
-  )!.n
-  const openSpots = a.capacity - confirmed
+  const openSpots = a.capacity - confirmedCount(db, activityId)
   if (openSpots <= 0) return
 
   const next = all<{ id: number; user_id: number; full_name: string }>(
@@ -251,6 +243,11 @@ export function promoteFromWaitlist(db: Db, now: string, activityId: number): vo
       `Good news, ${p.full_name}! A spot opened for "${a.title}" on ${prettyStamp(a.start_at)}, and you’re now confirmed.`
     )
   }
+}
+
+/** How many people hold a confirmed spot. Sign-up and waitlist promotion must agree on when a shift is full. */
+function confirmedCount(db: Db, activityId: number): number {
+  return one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM signups WHERE activity_id = ? AND status = 'confirmed'", activityId)!.n
 }
 
 function waitlistPosition(db: Db, activityId: number, userId: number): number {

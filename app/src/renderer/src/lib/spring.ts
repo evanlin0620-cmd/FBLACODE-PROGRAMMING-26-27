@@ -1,5 +1,5 @@
 /**
- * A small spring for things you can grab: the shift deck and the shift sheet.
+ * A small spring for things you can grab: the shift sheet.
  * Tuned with Apple's two numbers (damping ratio and response, from "Designing Fluid Interfaces") instead of
  * mass and stiffness. It always re-targets from where it is and how fast it's moving, so an animation can be
  * caught and thrown again mid-flight without a jump. With reduced motion it lands at once.

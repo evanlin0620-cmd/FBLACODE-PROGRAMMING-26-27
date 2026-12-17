@@ -15,6 +15,7 @@ import type { Result, SessionUser } from '@shared/types'
 import { toStamp } from '@shared/time'
 import type { Db } from './db'
 import { seedDemo } from './db/seed'
+import { logError } from './error-log'
 import type { Ctx } from './services/context'
 import { requireAdmin } from './services/context'
 import * as activities from './services/activities'
@@ -49,7 +50,7 @@ const handlers: Handlers = {
       try {
         signups.remindUpcoming({ ...ctx, user: session })
       } catch (err) {
-        console.error('remindUpcoming failed', err) // a reminder must never block sign-in
+        logError('remindUpcoming failed', err) // a reminder must never block sign-in
       }
     }
     return session
@@ -173,7 +174,7 @@ export function registerIpc(db: Db, isTrustedSender: (url: string) => boolean): 
       if (err instanceof AppError) {
         return { ok: false, error: { code: err.code, message: err.message, fields: err.fields } }
       }
-      console.error(`[api] ${name} failed:`, err)
+      logError(`[api] ${name} failed:`, err)
       return { ok: false, error: { code: 'INTERNAL', message: 'Something went wrong on our side. Your data is safe. Please try again.' } }
     }
   })

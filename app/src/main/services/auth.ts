@@ -122,7 +122,7 @@ export function login(ctx: Ctx, input: unknown): SessionUser {
 export function createAdmin(ctx: Ctx, input: unknown): SessionUser {
   const actor = requireAdmin(ctx)
   const data = parse(createAdminSchema, input)
-  const user = createUser(ctx, data, 'admin')
-  audit(ctx.db, ctx.now(), actor.id, 'create_admin', 'user', user.id, user.email)
-  return user
+  return createUser(ctx, data, 'admin', (user) =>
+    audit(ctx.db, ctx.now(), actor.id, 'create_admin', 'user', user.id, user.email)
+  )
 }

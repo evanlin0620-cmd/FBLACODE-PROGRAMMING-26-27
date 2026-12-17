@@ -10,10 +10,7 @@
 import { run, tx, type Db } from './index'
 import { hashPassword } from '../services/auth'
 import { prettyStamp, toStamp } from '@shared/time'
-import { EXAMPLE_ORGANIZATION } from '@shared/types'
-
-export const DEMO_ADMIN = { email: 'admin@servehub.test', password: 'ServeHub2026' }
-export const DEMO_VOLUNTEER = { email: 'maria@servehub.test', password: 'Volunteer2026' }
+import { DEMO_ADMIN, DEMO_VOLUNTEER, EXAMPLE_ORGANIZATION } from '@shared/types'
 
 const SKILLS = [
   'Spanish translator',

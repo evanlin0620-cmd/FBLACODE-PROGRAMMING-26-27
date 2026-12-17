@@ -32,7 +32,7 @@ import { withViewTransition } from '@/lib/utils'
 function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.JSX.Element {
   const shifts = useQuery('hours.loggable')
   const log = useMutation('hours.log', { success: 'Hours sent for approval.' })
-  // "Log 3 h" on the home's journey rail links here with ?shift=<id>, so that shift is already picked.
+  // "Log hours" on the volunteer home links here with ?shift=<id>, so that shift is already picked.
   const [params] = useSearchParams()
   const [chosen, setActivityId] = useState(params.get('shift') ?? '')
   const [typed, setHours] = useState<string | null>(null) // null until they type: follow the shift's length

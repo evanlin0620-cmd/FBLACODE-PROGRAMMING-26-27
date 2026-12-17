@@ -225,7 +225,7 @@ Every duration and delay is a token in `main.css` (the `@theme static` block and
 | `pop` | 150 | menus, selects and tooltips opening; dialogs closing; the Help and System panels fading in |
 | `change` | 200 | dialogs opening, More options, sign-up progress, the sign-in tally filling, a button turning into its spinner |
 | `leave` | 260 | a reviewed hour log flying off (the queue waits exactly as long) |
-| `travel` | 300 | meters and bars filling, the shift deck lifting while held, a review log row arriving |
+| `travel` | 300 | meters and bars filling, a review log row arriving |
 | sequences | | `--enter-gap` 45, `--figure-gap` 40, `--count-up` 900, `--meter-*` 120 + 50, `--bar-*` 240 + 60, `--tile-*` 120 + 14, `--tally-*` 200 + 32, `--sign-*` 900 + 640, `--chart-point-delay` 900, `--tooltip-delay` 250 |
 
 ### Where it moves
@@ -233,7 +233,7 @@ Every duration and delay is a token in `main.css` (the `@theme static` block and
 - **Never animated:** the sidebar selection, keyboard actions, search results, theme switch. Card hover is a border colour change only (`feedback`), never a lift.
 - **Page change:** the work area fades in and rises 4px (200ms, `animate-page`), keyed by path.
 - **Handled objects:** a reviewed hour log flies off left or right with a stamp (260ms). Both stay still with reduced motion.
-- **Things you grab** (`lib/spring.ts`): the shift deck and the shift sheet move on a spring tuned by damping ratio and response (Apple's two numbers): it re-targets from the current position and speed, so they can be caught mid-flight. Dragging tracks the pointer 1:1 from where it was grabbed; letting go projects the flick forward and settles on the nearest stop, with a little overshoot only after a flick (damping 0.8; keys and buttons settle at 1.0). Past an edge the drag rubber-bands. The sheet opens at damping 1.0 and closes at 0.8 / 0.3s, decided by where the flick is heading. Journey chips that change stage spring from their old column (FLIP). Reduced motion lands everything at once.
+- **Things you grab** (`lib/spring.ts`): the shift sheet moves on a spring tuned by damping ratio and response (Apple's two numbers): it re-targets from the current position and speed, so it can be caught mid-flight. Dragging tracks the pointer 1:1 from where it was grabbed; letting go projects the flick forward and settles on the nearest stop, with a little overshoot only after a flick (damping 0.8; keys and buttons settle at 1.0). Past an edge the drag rubber-bands. The sheet opens at damping 1.0 and closes at 0.8 / 0.3s, decided by where the flick is heading. Journey chips that change stage spring from their old column (FLIP). Reduced motion lands everything at once.
 - **Press feedback:** pointer presses scale buttons to 0.97 and release, both in 100ms (`feedback`); keyboard presses stay still.
 - **Fast exits:** menus, selects and tooltips enter in `pop` (150ms) and leave in `exit` (100ms); dialogs and their backdrops open in `change` (200ms) and close in `pop`. Reserve `enter` and `exit` for tw-animate-css so trigger origins work.
 - **List refreshes** (`withViewTransition`): rows with a `viewTransitionName` slide to their new place in 220ms.
@@ -241,7 +241,6 @@ Every duration and delay is a token in `main.css` (the `@theme static` block and
 - **Figures never jump** (`components/count-up.tsx`): they count up from zero on the entrance (900ms, ease-out quartic), and after that a change rolls only the digits that changed, like an odometer (`Odometer`, 240ms `animate-roll-in`/`-out`, up when the number grew, down when it shrank), as on Reports totals when a filter changes and the sidebar counts after an approval. At rest only the current digits are in the DOM; screen readers get only the final value.
 - **Card to page** (shared element): a card's type band (Browse, Dealt for you) flies into the activity page's band (`<Link viewTransition>`, band named `band-<id>` with the `shared` class, 260ms). The page draws at once from the card's copy (`state.preview`) and swaps in the fresh one, so it never flashes a skeleton. The page's own fade is off during the flight.
 - **Sending** (`<Button pending>`): the button keeps its box and a clip-path pulls it into a circle its own height with a spinner (`change` 200ms in, `feedback` 100ms out), so nothing around it moves; the label stays for screen readers and `aria-busy` is set. Only the initiating button spins; conflicting actions disable without spinning.
-- **Lift:** shift-deck cards rise 4px with a soft shadow while held (300ms), and settle when let go.
 - **Arrival:** a row that just appeared (a new hour log) holds a faint green wash and lets it go (1600ms `animate-flash`).
 - **Sign-in:** the clipboard settles in once (600ms, 4px blur to sharp, 12px rise).
 - **Tooltips:** the first waits `--tooltip-delay` (250ms); neighbours open instantly.
@@ -259,7 +258,7 @@ Every duration and delay is a token in `main.css` (the `@theme static` block and
 
 ## Shapes
 
-Cards, panels, empty states, deck cards: 16px. The shift sheet: 24px top corners. Inline lists inside a card: 12px. Buttons, inputs: 6px. Sidebar rows: 8px. Sign-up toggles and badges: fully round. Slot marks 2px.
+Cards, panels, empty states: 16px. The shift sheet: 24px top corners. Inline lists inside a card: 12px. Buttons, inputs: 6px. Sidebar rows: 8px. Sign-up toggles and badges: fully round. Slot marks 2px.
 
 ## Components
 

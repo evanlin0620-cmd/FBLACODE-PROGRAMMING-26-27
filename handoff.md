@@ -2,7 +2,7 @@
 
 ## Start here
 
-**State.** `main` = `origin/main` = `33175f5`, and the working tree is clean. Last run, all passing: typecheck, 83 unit, 4 e2e and 16 QA tests (`npm test`, `npm run test:e2e`, `npm run test:qa` from `app/`).
+**State.** `main` = `origin/main`, ending with the audit-fix commit; the working tree is clean. Last run, all passing: typecheck, 84 unit, 4 e2e and 16 QA tests (`npm test`, `npm run test:e2e`, `npm run test:qa` from `app/`).
 
 **What landed since `8700d69`** (the commit messages have the detail):
 - `4e368cc`: the Agenda layout is the volunteer home, with tally marks. Also audit items 1–3: sign-up writes in one transaction, a profile rename updates the session, and sign-in survives a reminder failure.
@@ -15,18 +15,15 @@
 
 **War Loops prototype** (`prototypes/war-loops/`, README there). The sign-in screen was captured from the real app, rebuilt as a static Pencil mirror and a moving Forge version, then scored at 1280, 768 and 390 wide. Every gate passes (visual ≥0.978, layout ≥0.974, style 1, motion ≥0.973). To rerun: `cd app && npx electron-vite build`, then from the repo root `node prototypes/war-loops/capture.mjs` and `node prototypes/war-loops/compare.mjs`. Its known gaps are listed in the README.
 
-**Next work: audit items still open.** These come from the ponytail audit; the most important are first.
-1. **Packaged builds keep no error log.** `console.error` in `ipc.ts` and the `uncaughtException` handler in `main/index.ts` write to a console nobody sees. Fix: also append the errors to a log file in `userData`.
-2. **Generated files are tracked in git.** `app/tests/e2e/screenshots/` and `graphify-out/` churn on every run. Ask the user before untracking them.
-3. **`.agents/skills` duplicates `.claude/skills`.** Check which tool reads `.agents/` before deleting it.
-4. Small items:
-   - The confirmed-count query is written twice in `services/signups.ts`.
-   - `remindUpcoming` adds 7 × 24 hours, so its window is off by an hour across a daylight-saving change.
-   - `EntryLedger` in `pages/admin/reports.tsx` takes `rows` plus `limit` instead of the `Paged` object.
-   - `StateLine`, `JourneyRail` and `ShiftDeck` in `components/journey.tsx` are unused and can be deleted.
-   - `app/CLAUDE.md` says there are 4 lint errors; the real count is far higher (103 on 2026-12-12), all already present before this work.
+**Audit of 2026-12-16: all six findings fixed.** Unexpected errors now also go to `errors.log` in the data folder (`main/error-log.ts`, unit-tested). The unused StateLine, JourneyRail and ShiftDeck are gone from `components/journey.tsx`. Sign-up and waitlist promotion share one `confirmedCount`. The reminder week counts calendar days, so daylight saving doesn't shift it. A new coordinator's audit entry commits with the account. The demo sign-ins live once in `shared/types.ts`.
 
-**Floorplan.** `floorplan/` (excluded from git) was refreshed on 2026-12-16 with every file described. Its health check flags hardcoded passwords in `main/db/seed.ts` and `pages/auth.tsx`, probably the demo accounts' passwords; nobody has opened those lines to confirm.
+**Still open (smaller, not from that audit):**
+- **Generated files are tracked in git.** `app/tests/e2e/screenshots/` and `graphify-out/` churn on every run. Ask the user before untracking them.
+- **`.agents/skills` duplicates `.claude/skills`.** Check which tool reads `.agents/` before deleting it.
+- `EntryLedger` in `pages/admin/reports.tsx` takes `rows` plus `limit` instead of the `Paged` object.
+- `app/CLAUDE.md` says there are 4 lint errors; the real count is far higher (103 on 2026-12-12), all already present before this work.
+
+**Floorplan.** `floorplan/` (excluded from git) was refreshed on 2026-12-16 with every file described. Its health check flags hardcoded passwords: these are the example organization's demo sign-ins (now in `shared/types.ts`), intended and listed in README.md.
 
 **Open product decisions.** These are the user's to make, so don't build them unasked.
 - The full-year PDF takes about 14 s against a 10 s target. Meeting the target would need a dedicated print document.
@@ -35,7 +32,6 @@
 
 **Suggested skills for the next agent**
 - `fable-playbook`: plan multi-file work and verify it before reporting.
-- `mattpocock-skills:tdd`: the error log (item 1) has a clear failing test.
 - `ponytail:ponytail` is already active through the SessionStart hook; `ponytail:ponytail-review` reviews a fix once it's done.
 - `emil-design-eng` or `animate` for motion work, keeping to the timing tokens.
 - `graphify`: answer "what connects to what". Run `graphify update .` after code edits.
