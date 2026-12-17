@@ -1,5 +1,8 @@
 {
   "devDependencies": {
     "shadcn": "^4.23.0"
+  },
+  "dependencies": {
+    "allo-font": "^1.2.4"
   }
 }
