@@ -154,6 +154,25 @@ describe('accounts', () => {
     expect(signup(w.as(null), input).fullName).toBe('Half Made')
   })
 
+  it('records who created a coordinator, and leaves no account when that record fails', () => {
+    const w = makeWorld()
+    const input = { fullName: 'New Lead', email: 'lead@example.com', password: 'abcdefg1' }
+    const audits = (): number => (w.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'create_admin'").get() as { n: number }).n
+    w.db.exec(`CREATE TRIGGER fail_audit BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'boom'); END`)
+    expect(() => createAdmin(w.as(w.admin), input)).toThrow(/boom/)
+    expect(w.db.prepare("SELECT COUNT(*) AS n FROM users WHERE email = 'lead@example.com'").get()).toEqual({ n: 0 })
+    w.db.exec('DROP TRIGGER fail_audit')
+
+    const lead = createAdmin(w.as(w.admin), input)
+    expect(lead.role).toBe('admin')
+    expect(w.db.prepare("SELECT actor_id, entity_id FROM audit_log WHERE action = 'create_admin'").get()).toEqual({
+      actor_id: w.admin.id,
+      entity_id: lead.id
+    })
+    expect(() => createAdmin(w.as(w.admin), input)).toThrow(/already exists/)
+    expect(audits()).toBe(1) // a refused duplicate adds no record
+  })
+
   it('rejects a wrong password with a message that does not reveal which part was wrong', () => {
     const w = makeWorld()
     expect(() => login(w.as(null), { email: 'admin@test.test', password: 'nope' })).toThrow(

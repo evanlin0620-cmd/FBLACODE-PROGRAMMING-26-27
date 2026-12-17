@@ -17,4 +17,24 @@ describe('logError', () => {
     expect(lines[0]).toMatch(/^\d{4}-\d\d-\d\dT.* \[api\] hours\.log failed: Error: disk on fire/)
     expect(lines.at(-1)).toMatch(/Unexpected error: plain string$/)
   })
+
+  it('writes odd values without throwing', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const noStack = new Error('no stack')
+    noStack.stack = undefined
+    for (const v of [null, undefined, { code: 7 }, noStack]) expect(() => logError('odd:', v)).not.toThrow()
+    const text = readFileSync(join(dir, 'errors.log'), 'utf8')
+    expect(text).toContain('odd: null')
+    expect(text).toContain('odd: undefined')
+    expect(text).toContain('odd: [object Object]')
+    expect(text).toContain('odd: no stack')
+  })
+
+  it('never throws when the log file cannot be written', async () => {
+    vi.resetModules()
+    vi.doMock('electron', () => ({ app: { getPath: () => join(dir, 'missing', 'folder') } }))
+    const fresh = await import('../../src/main/error-log')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => fresh.logError('lost:', new Error('x'))).not.toThrow()
+  })
 })

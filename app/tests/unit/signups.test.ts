@@ -105,4 +105,16 @@ describe('sign-ups and the waitlist', () => {
     })
     expect(getActivity(w.as(b), id).mySignup).toBe('confirmed')
   })
+
+  it('fills exactly the new spots, front of the line first, and ignores cancelled sign-ups', () => {
+    const w = makeWorld()
+    const id = w.activity({ capacity: 1 })
+    const [a, gone, b, c, d] = [w.volunteer(), w.volunteer(), w.volunteer(), w.volunteer(), w.volunteer()]
+    for (const v of [a, gone, b, c, d]) signUp(w.as(v), id)
+    cancelSignup(w.as(gone), id) // a cancelled place must not count as confirmed or hold a spot
+    const current = getActivity(w.as(w.admin), id)
+    updateActivity(w.as(w.admin), id, { ...current, capacity: 3, skillIds: [] })
+    expect([a, b, c, d].map((v) => getActivity(w.as(v), id).mySignup)).toEqual(['confirmed', 'confirmed', 'confirmed', 'waitlisted'])
+    expect(signUp(w.as(w.volunteer()), id).status).toBe('waitlisted') // full at 3
+  })
 })
