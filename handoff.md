@@ -1,8 +1,8 @@
-# Turnout handoff (updated 2026-12-16)
+# Turnout handoff (updated 2026-12-17)
 
 ## Start here
 
-**State.** `main` = `origin/main`, ending with the audit-fix commit; the working tree is clean. Last run, all passing: typecheck, 84 unit, 4 e2e and 16 QA tests (`npm test`, `npm run test:e2e`, `npm run test:qa` from `app/`).
+**State.** `main` = `origin/main` = `f0f04ec`; the working tree is clean. Last run, all passing: typecheck and 91 unit tests on `f0f04ec`; 4 e2e and 16 QA tests on `c6daa8d`, which were not rerun because `f0f04ec` only adds tests (`npm test`, `npm run test:e2e`, `npm run test:qa` from `app/`).
 
 **What landed since `8700d69`** (the commit messages have the detail):
 - `4e368cc`: the Agenda layout is the volunteer home, with tally marks. Also audit items 1–3: sign-up writes in one transaction, a profile rename updates the session, and sign-in survives a reminder failure.
@@ -10,12 +10,15 @@
 - `03defd9`, `17e76de` (pushed from another session): a waitlist e2e fix, `--disable-gpu` for Linux QA, and `relative` on `<main>`.
 - `46e13a5`: motion timing on tokens, plus the War Loops prototype (below).
 - `33175f5`: the root `package.json` now carries `allo-font` (committed at the user's request), plus the graph refresh.
+- `c6daa8d`: the audit fixes (below). `f0f04ec`: edge-case tests for them.
 
 **Motion timing rules (new).** Every duration, delay and stagger is a token in `app/src/renderer/src/assets/main.css` (`@theme static` for `duration-*` classes, `:root` for sequences). JS reads them through `motionMs()` and `step()` in `lib/motion.ts`. `tests/unit/motion-timing.test.ts` fails on hover or press feedback over 100 ms, page transitions over 1000 ms, a mutation or query with no loading state, and any hardcoded timing. Add new motion as a token, never a literal. The rules and token table are in DESIGN.md, "Motion timing". Confirm dialogs that do async work pass `pending` to `AlertDialogAction` and call `e.preventDefault()`, so the dialog stays open until the work finishes.
 
 **War Loops prototype** (`prototypes/war-loops/`, README there). The sign-in screen was captured from the real app, rebuilt as a static Pencil mirror and a moving Forge version, then scored at 1280, 768 and 390 wide. Every gate passes (visual ≥0.978, layout ≥0.974, style 1, motion ≥0.973). To rerun: `cd app && npx electron-vite build`, then from the repo root `node prototypes/war-loops/capture.mjs` and `node prototypes/war-loops/compare.mjs`. Its known gaps are listed in the README.
 
 **Audit of 2026-12-16: all six findings fixed.** Unexpected errors now also go to `errors.log` in the data folder (`main/error-log.ts`, unit-tested). The unused StateLine, JourneyRail and ShiftDeck are gone from `components/journey.tsx`. Sign-up and waitlist promotion share one `confirmedCount`. The reminder week counts calendar days, so daylight saving doesn't shift it. A new coordinator's audit entry commits with the account. The demo sign-ins live once in `shared/types.ts`.
+
+Edge cases now covered by unit tests: the reminder week's edges (exactly 7 days in, a minute later out, a shift starting now out), a month end, and the New York clock change; a failing audit entry rolling back the coordinator account, and a refused duplicate adding no entry; raising capacity promoting the waitlist in order while cancelled sign-ups hold no spot; and `logError` with `null`, objects, stackless errors and an unwritable file. Putting the old code back made the daylight-saving and coordinator tests fail. The daylight-saving test sets `process.env.TZ` while it runs and restores it afterwards.
 
 **Still open (smaller, not from that audit):**
 - **Generated files are tracked in git.** `app/tests/e2e/screenshots/` and `graphify-out/` churn on every run. Ask the user before untracking them.
