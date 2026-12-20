@@ -54,6 +54,13 @@ foreach ($info in $installed.Values) {
 foreach ($d in @((Join-Path $claudeHome 'skills'), (Join-Path $root '.claude\skills'))) {
   if (Test-Path $d) { $skillDirs += Get-ChildItem $d -Directory }
 }
+# Some plugins group skills in category folders (engineering/, misc/): check the skills inside.
+# Skip hidden folders (.trash), Claude's own synced/ store, and folders with no skill at all (a README-only deprecated/).
+$skillDirs = $skillDirs | Where-Object { -not $_.Name.StartsWith('.') -and $_.Name -ne 'synced' } | ForEach-Object {
+  if (Test-Path (Join-Path $_.FullName 'SKILL.md')) { $_ } else {
+    Get-ChildItem $_.FullName -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') }
+  }
+}
 foreach ($d in $skillDirs) {
   $md = Join-Path $d.FullName 'SKILL.md'
   $ok = (Test-Path $md) -and ((Get-Content $md -Raw) -match '(?s)^---.*?name:.*?description:.*?---')
@@ -80,7 +87,8 @@ foreach ($name in $servers.Keys) {
   $cmd = Get-Command $cfg.command -ErrorAction SilentlyContinue
   if (-not $cmd) { Add-Result 'MCP' $name $false "command '$($cfg.command)' not on PATH"; continue }
   # Send an MCP initialize request over stdio and wait for a reply.
-  $pkg = $cfg.args | Where-Object { $_ -notmatch '^\$\{|^--prefix$' } | Select-Object -Last 1
+  # Every argument (shadcn needs `shadcn@latest mcp`, not just `mcp`), minus the plugin-data prefix Claude fills in.
+  $pkg = ($cfg.args | Where-Object { $_ -notmatch '^\$\{|^--prefix$' }) -join ' '
   $init = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"verify-setup","version":"1"}}}'
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   # Go through cmd.exe so npx.cmd / .bat shims resolve the same way Claude launches them.
@@ -95,6 +103,12 @@ foreach ($name in $servers.Keys) {
   $detail = if ($ok) { 'initialize handshake OK' } else { ($proc.StandardError.ReadToEndAsync().Result -split "`n" | Select-Object -First 3) -join ' ' }
   if (-not $proc.HasExited) { $proc.Kill() }
   Add-Result 'MCP' $name $ok $detail
+  # Project servers are pinned (npx `@latest` re-resolves on every start and timed out); flag a pin that falls behind.
+  if ($name -like 'project:*' -and $pkg -match '^(@?[^@\s]+)@(\d+\.\d+\.\d+)') {
+    $latest = (& npm view $Matches[1] version 2>$null | Select-Object -Last 1)
+    $current = $latest -eq $Matches[2]
+    Add-Result 'Pin' $name $current $(if ($current) { "$($Matches[1])@$($Matches[2]) is the latest" } elseif ($latest) { "pinned $($Matches[2]), latest $latest`: bump it in .mcp.json" } else { 'npm view failed (offline?)' })
+  }
 }
 if ($servers.Count -eq 0) { Add-Result 'MCP' 'any configured' $false 'no MCP servers found' }
 

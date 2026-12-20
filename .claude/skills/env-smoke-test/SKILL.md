@@ -12,7 +12,7 @@ Run each check in order and report a pass/fail table at the end.
 3. **humanizer plugin** – invoke the `humanizer:humanizer` skill on `test-env/fixtures/ai-sounding.txt`. PASS if it returns a rewrite.
 4. **impeccable plugin** – if an `impeccable` skill is listed, run its audit/critique on `test-env/fixtures/ui-sample.html`. If it is not listed, mark NOT INSTALLED.
 5. **chrome-devtools MCP** – call ToolSearch with `chrome-devtools`. If tools load, open `test-env/fixtures/ui-sample.html` (file:// URL), take a snapshot, and list console messages. PASS if the console shows `[env-smoke-test] page loaded`.
-6. **Built-in browser** – open the same fixture with `mcp__Claude_Browser__preview_start` and read its text.
+6. **Built-in browser** – open the same fixture in the host's built-in preview, whichever is listed: `mcp__Claude_Browser__preview_start` (Claude desktop) or T3 Code's `preview_open`, which only takes http(s) URLs, so it can't open the fixture file. If neither can open it, mark NOT AVAILABLE; chrome-devtools in step 5 covers the browser.
 7. **Connectors** (Slack, Docs, etc.) – call ToolSearch for each and report whether tools load. Do not send messages or create documents.
 
 Never perform outward-facing actions (sending messages, publishing) during the smoke test.

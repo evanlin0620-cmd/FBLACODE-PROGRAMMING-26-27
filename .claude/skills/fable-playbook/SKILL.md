@@ -23,7 +23,7 @@ A working method handed over from the previous model on this project. These are 
 - **Order by dependency, then by risk.** Backend contract → shared pieces → screens → docs. Do the step that could invalidate the others first.
 - **One step = one thing you can check.** "Add the settings table and service, run its unit test" is a step. "Do the backend" is not.
 - **Close each step before the next.** Typecheck after every layer. An error found three steps later costs three steps.
-- **Keep the user's work separate from yours.** Commit their pending changes on their own before starting, so your diff is only your diff.
+- **Keep the user's work separate from yours.** Note what `git status` shows before you start, so the report can tell their changes from yours. Commit only when the user asks.
 - **Mark shortcuts where they live**, as a code comment: `// shortcut: <the limit>, <when to upgrade>`. Then list them in the report.
 - **Stop and re-plan when the ground moves**: a merge conflict, a file changed by someone else, a test that fails for a reason you didn't expect. Read first, then continue.
 
@@ -31,7 +31,7 @@ Things that have bitten this repo (also in `CLAUDE.md`):
 
 - PowerShell 5.1 text cmdlets corrupt UTF-8 punctuation. Use Edit or a Node script.
 - Inline `node -e` with nested quotes breaks in Git Bash. Write the script to a file and run it.
-- Files here have CRLF endings; a multi-line string match from a script needs line endings normalised first.
+- Some working files have CRLF endings (git `autocrlf`) and some LF; a multi-line string match from a script fails on the CRLF ones. The Edit tool handles both.
 - Never force-push to resolve "behind the remote". Fetch, read what landed, merge, re-run the checks.
 
 ## 3. Check your own work

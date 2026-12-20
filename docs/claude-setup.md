@@ -22,7 +22,7 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 - `chrome-devtools-mcp` (plugin): a11y, console, performance on browser-runnable pages. For the Electron window use Playwright's `_electron` (see `app/tests/e2e/app.ts`).
 
 **Components**
-- `pick-ui-library`, `ask-sonner`, and the `shadcn` MCP server (`.mcp.json`).
+- `pick-ui-library`, `ask-sonner`, and the `shadcn` MCP server (`.mcp.json`). It is pinned to an exact version, because `shadcn@latest` asks npm on every start and timed out. `scripts/verify-setup.ps1` fails its `Pin` row when a newer version is out; bump the number in `.mcp.json` then.
 
 **Code quality**
 - `ponytail` (plugin): smallest-change mode, plus `/ponytail-review` and `/ponytail-audit`.
