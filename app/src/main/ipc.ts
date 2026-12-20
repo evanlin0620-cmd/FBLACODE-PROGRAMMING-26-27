@@ -32,7 +32,7 @@ type Handlers = { [K in ApiName]: (ctx: Ctx, input: ApiMap[K]['in']) => ApiMap[K
 /** The one logged-in user for this window. Kept in the main process, where the UI can't edit it. */
 let session: SessionUser | null = null
 
-async function saveFile(defaultName: string, filters: Electron.FileFilter[], write: (path: string) => void | Promise<void>) {
+async function saveFile(defaultName: string, filters: Electron.FileFilter[], write: (path: string) => void | Promise<void>): Promise<{ saved: boolean; path?: string }> {
   const win = BrowserWindow.getFocusedWindow()
   const result = win
     ? await dialog.showSaveDialog(win, { defaultPath: defaultName, filters })

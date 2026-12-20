@@ -1,0 +1,27 @@
+{
+  "C-light-1280": {
+    "stages": 6,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "C-light-960": {
+    "stages": 6,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "C-dark-1280": {
+    "stages": 6,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "C-dark-960": {
+    "stages": 6,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "errors": []
+}

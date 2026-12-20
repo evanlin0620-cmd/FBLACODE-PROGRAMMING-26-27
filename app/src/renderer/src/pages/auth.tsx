@@ -38,7 +38,7 @@ import { Slots } from '@/components/slots'
 import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
 import { loginSchema, setupSchema, signupSchema } from '@shared/schemas'
 import { useSession } from '@/lib/session'
-import { fmtDay, fmtHours, fmtRange, fmtTime, spotsLabel, tallyUnit } from '@/lib/format'
+import { fmtDay, fmtHours, fmtRange, spotsLabel, tallyUnit } from '@/lib/format'
 import { FREE_DAY, scoreActivity } from '@shared/recommendations'
 import { hoursBetween } from '@shared/time'
 import {
@@ -70,27 +70,40 @@ const NAMES = SHEET.filter(Boolean)
 
 /** The sheet fills itself once per app session; after that (and with reduced motion) it simply shows filled. */
 let sheetPlayed = false
+/** The last volunteer to sign up this session: the sheet writes them onto its next open line, once. */
+let newcomer = ''
+let newcomerWritten = false
 
 /**
  * The one moment on the screen: a clipboard and sign-up sheet, built in code so it stays sharp and offline.
  * Each name writes itself in at an even pen speed; the moment it lands, its slot mark fills and the count drops.
  */
 function Clipboard(): React.JSX.Element {
-  const [play] = useState(
-    () => !sheetPlayed && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [names] = useState(() => (newcomer ? [...NAMES, newcomer] : NAMES))
+  // The first line still to write: all of them on the first visit, only the newcomer's after a sign-up.
+  const [from] = useState(() =>
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? names.length
+      : !sheetPlayed
+        ? 0
+        : newcomer && !newcomerWritten
+          ? NAMES.length
+          : names.length
   )
-  const [landed, setLanded] = useState(play ? 0 : NAMES.length)
+  const play = from < names.length
+  const [landed, setLanded] = useState(from)
   useEffect(() => {
     sheetPlayed = true
+    if (newcomer) newcomerWritten = true
   }, [])
   return (
     // A picture of the product: one short description for screen readers instead of every line of the sheet.
     <div
       role="img"
-      aria-label={`Example sign-up sheet for Creek Cleanup with ${NAMES.length} of ${SHEET.length} spots filled`}
+      aria-label={`Example sign-up sheet for Creek Cleanup with ${names.length} of ${SHEET.length} spots filled`}
       className={cn(
         'relative mx-auto w-full max-w-[340px] -rotate-1 rounded-2xl bg-[linear-gradient(180deg,#c9a57b,#bb9568)] p-4 pt-8 shadow-[0_1px_2px_rgb(0_0_0/0.1),0_18px_40px_-14px_rgb(40_25_10/0.5)]',
-        play && 'animate-settle'
+        from === 0 && 'animate-settle'
       )}
     >
       <div className="absolute top-[-12px] left-1/2 h-10 w-28 -translate-x-1/2 rounded-lg bg-[linear-gradient(180deg,#e4e4e4,#a9a9a9)] shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_2px_4px_rgb(0_0_0/0.25)]">
@@ -102,16 +115,16 @@ function Clipboard(): React.JSX.Element {
         <p className="mt-0.5 font-serif text-[22px] leading-tight">Creek Cleanup</p>
         <p className="mt-0.5 text-xs text-[#5e554a]">Sat, Dec 5, 8:00 AM to 12:00 PM</p>
         <ol className="mt-3">
-          {SHEET.map((name, i) => (
+          {SHEET.map((_, i) => names[i] ?? '').map((name, i) => (
             <li key={i} className="flex h-7 items-end gap-3 border-b border-[#ddd5c6] pb-1">
               <span className="w-4 font-mono text-[11px] text-[#5e554a] tabular-nums">{i + 1}</span>
               {name && (
                 <span
                   className={cn(
-                    'font-hand text-[17px] leading-none text-[#26387a]',
-                    play && 'animate-write'
+                    'min-w-0 truncate font-hand text-[17px] leading-none text-[#26387a]',
+                    i >= from && 'animate-write'
                   )}
-                  style={play ? { animationDelay: `${step('sign', i)}ms` } : undefined}
+                  style={i >= from ? { animationDelay: `${step('sign', i - from)}ms` } : undefined}
                   onAnimationEnd={() => setLanded((n) => Math.max(n, i + 1))}
                 >
                   {name}
@@ -136,7 +149,7 @@ function Clipboard(): React.JSX.Element {
                 />
               </span>
             ))}
-            {landed === NAMES.length && (
+            {landed === names.length && (
               // The fifth stroke of a tally, as in the Turnout mark: once every name is in, the sheet is counted.
               <span
                 aria-hidden
@@ -253,7 +266,8 @@ function AuthFrame({
   anchored?: boolean
 }): React.JSX.Element {
   return (
-    <main className="grid min-h-svh md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    // Its own scroller with a reserved gutter, so an error line that adds a scrollbar can't shift the form sideways.
+    <main className="grid h-svh overflow-y-auto bg-card [scrollbar-gutter:stable] md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <section
         className="relative hidden flex-col overflow-hidden bg-paper px-12 pt-10 text-paper-ink md:sticky md:top-0 md:flex md:h-svh [@media(max-height:720px)]:pt-6"
         aria-label="About Turnout"
@@ -314,13 +328,19 @@ function AuthFrame({
   )
 }
 
-function Org(): React.JSX.Element {
+function Org({ header = false }: { header?: boolean }): React.JSX.Element {
   const { org } = useSession()
   return (
-    <span className="font-medium text-foreground">
-      {org}
+    <span
+      className={
+        header
+          ? 'flex min-w-0 items-center border-l border-input/50 pl-4 text-sm text-text-2'
+          : 'font-medium text-foreground'
+      }
+    >
+      <span className={header ? 'truncate' : undefined}>{org}</span>
       {org === EXAMPLE_ORGANIZATION && (
-        <span className="ml-1.5 rounded bg-warning-bg px-1.5 align-middle text-xs leading-5 font-medium text-warning">
+        <span className="ml-1.5 shrink-0 rounded bg-warning-bg px-1.5 align-middle text-xs leading-5 font-medium text-warning">
           Example data
         </span>
       )}
@@ -469,13 +489,13 @@ export function WelcomePage(): React.JSX.Element {
                 autoFocus
                 autoComplete="organization"
                 value={form.orgName}
-                placeholder="Eastside Food Shelf"
+                placeholder="e.g. Eastside Food Shelf"
                 onChange={set('orgName')}
                 onBlur={check.touch('orgName')}
               />
             )}
           </FormField>
-          {/* Name and email share a row, as on sign-up, so Create organization fits a 960x640 window. */}
+          {/* Name and email share a row so Create organization fits a 960x640 window. */}
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Your name" error={check.error('fullName')}>
               {(p) => (
@@ -542,38 +562,18 @@ export function WelcomePage(): React.JSX.Element {
 /** Mon to Sun on screen; the numbers are the app's weekdays (0 = Sunday). */
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
-/** A round or pill toggle for the two sign-up questions. */
-function Toggle({
-  on,
-  onClick,
-  label,
-  children,
-  round
-}: {
-  on: boolean
-  onClick: () => void
-  label?: string
-  children: ReactNode
-  round?: boolean
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      onClick={onClick}
-      className={cn(
-        'h-8 border text-sm transition-[background-color,border-color,color,scale] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
-        round ? 'w-8 rounded-full' : 'flex items-center gap-1.5 rounded-full px-3',
-        on
-          ? 'border-foreground/25 bg-foreground/[0.06] font-medium text-foreground'
-          : 'bg-card text-text-2 hover:border-input hover:text-foreground'
-      )}
-    >
-      {on && !round && <Check className="size-3.5" strokeWidth={2.5} aria-hidden />}
-      {children}
-    </button>
+// All the sign-up choices use the same surface step, from the filters to the season goal.
+function selection(on: boolean): string {
+  return cn(
+    'border transition-[background-color,border-color,color,scale] duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
+    on
+      ? 'border-foreground/60 bg-foreground/[0.06] text-foreground dark:bg-foreground/10'
+      : 'bg-card text-text-2 hover:border-input hover:text-foreground dark:border-foreground/15'
   )
+}
+
+function Selected({ className }: { className: string }): React.JSX.Element {
+  return <Check className={className} size={16} strokeWidth={1.75} aria-hidden />
 }
 
 /** The three password rules the app enforces, filled in as they're met. */
@@ -585,34 +585,33 @@ const RULES: [string, (p: string) => boolean][] = [
 function Strength({ value }: { value: string }): React.JSX.Element {
   const missing = RULES.filter(([, ok]) => !ok(value)).map(([label]) => label)
   return (
-    <>
-      <span className="flex max-w-40 gap-1" aria-hidden>
+    <span className="flex items-center gap-3 text-xs text-text-2">
+      <span className="flex w-36 gap-1" aria-hidden>
         {RULES.map(([label], i) => (
           <span
             key={label}
             className={cn(
-              'h-0.5 flex-1 rounded-full transition-colors duration-change',
-              i < 3 - missing.length ? 'bg-primary' : 'bg-track'
+              'h-1.5 flex-1 rounded-full',
+              i < RULES.length - missing.length ? 'bg-primary' : 'bg-track dark:bg-foreground/20'
             )}
           />
         ))}
       </span>
-      <span className="mt-1.5 block">
-        {missing.length ? `Still needs ${missing.join(', ')}` : 'Strong enough'}
-      </span>
-    </>
+      {missing.length ? `Still needs ${missing.join(', ')}` : 'Strong enough'}
+    </span>
   )
 }
 
 /** How someone might get to a shift, said back in the plan line. */
-const TRAVEL: { label: string; Icon: LucideIcon; said: string }[] = [
+type PlanOption = { label: string; Icon: LucideIcon; said: string }
+const TRAVEL: PlanOption[] = [
   { label: 'Walk', Icon: Footprints, said: 'walking' },
   { label: 'Bike', Icon: Bike, said: 'by bike' },
   { label: 'Bus', Icon: Bus, said: 'by bus' },
   { label: 'Ride', Icon: CarTaxiFront, said: 'getting a ride' },
   { label: 'Drive', Icon: Car, said: 'driving' }
 ]
-const COMPANY: { label: string; Icon: LucideIcon; said: string }[] = [
+const COMPANY: PlanOption[] = [
   { label: 'Just me', Icon: User, said: 'on your own' },
   { label: 'A friend', Icon: UserPlus, said: 'with a friend' },
   { label: 'Family', Icon: Users, said: 'with family' }
@@ -631,101 +630,244 @@ const sayWhen = (a: Activity): string =>
   `${LONG_DAY.format(new Date(a.startAt))} · ${fmtRange(a.startAt, a.endAt)} at ${a.location}`
 const isFull = (a: Activity): boolean => a.confirmed >= a.capacity
 
-/** A big tappable answer for the plan questions. */
-function Choice({
-  on,
-  onClick,
-  Icon,
-  children
+function PlanQuestion({
+  question,
+  options,
+  answer,
+  onAnswer
 }: {
-  on: boolean
-  onClick: () => void
-  Icon: LucideIcon
-  children: ReactNode
+  question: string
+  options: PlanOption[]
+  answer: PlanOption | null
+  onAnswer: (option: PlanOption) => void
 }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-sm transition-[background-color,border-color,color,scale] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
-        on
-          ? 'border-foreground/25 bg-foreground/[0.06] font-medium text-foreground'
-          : 'bg-card text-text-2 hover:border-input hover:text-foreground'
-      )}
-    >
-      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-      {children}
-    </button>
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium">{question}</legend>
+      <div className="flex gap-2">
+        {options.map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={answer === option}
+            onClick={() => onAnswer(option)}
+            className={cn(
+              selection(answer === option),
+              'relative flex h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-sm'
+            )}
+          >
+            <option.Icon size={22} strokeWidth={1.75} aria-hidden />
+            {option.label}
+            {answer === option && <Selected className="absolute top-2 right-2" />}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
-/**
- * The picked shift, honest about what it is: nothing is reserved until the account exists, and a full shift is a
- * place in line, never a "spot". `fresh` is the one motion moment (the green stroke and your mark landing).
- */
-function PickedCard({
-  a,
+/** The same row follows the volunteer through the remaining steps. A pick is only a projection. */
+function SignupShift({
+  shift,
+  picked = false,
+  match,
   fresh,
-  onChange
+  disabled,
+  onClick
 }: {
-  a: Activity
+  shift: Activity
+  picked?: boolean
+  match?: boolean
   fresh?: boolean
-  onChange: () => void
+  disabled?: boolean
+  onClick: () => void
 }): React.JSX.Element {
-  const full = isFull(a)
+  const full = isFull(shift)
+  const addMark = picked && !full
+  const label = full
+    ? `Full · you’d be #${shift.waitlisted + 1} on the waitlist`
+    : picked
+      ? `You’d be #${shift.confirmed + 1} of ${shift.capacity}`
+      : spotsLabel(shift)
+  const action = picked ? 'Change' : full ? 'Join waitlist' : 'Pick'
   return (
-    <section
-      aria-label="Your pick"
+    <div
+      style={{ viewTransitionName: `signup-shift-${shift.id}` }}
       className={cn(
-        'relative overflow-hidden rounded-2xl border bg-card p-4',
-        fresh && 'animate-flash'
+        'grid grid-cols-[4px_auto_minmax(0,1fr)_11rem_7rem] items-center gap-3 bg-card pr-4 text-sm [view-transition-class:shared]',
+        picked && 'overflow-hidden rounded-2xl border'
       )}
     >
-      <span
-        aria-hidden
-        className={cn('absolute inset-x-0 top-0 h-1 bg-primary', fresh && 'animate-strike')}
-      />
-      <div className="flex items-start gap-3">
-        <TypeMark type={a.type} size={40} />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-medium">{a.title}</h2>
-          <p className="mt-0.5 text-sm text-text-2">{sayWhen(a)}</p>
-        </div>
-        <Button variant="ghost" size="sm" onClick={onChange}>
-          Change
-        </Button>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        {full ? (
-          <span className={cn('text-sm text-waiting-fg', fresh && 'inline-block animate-tick')}>
-            Full · you’d be #{a.waitlisted + 1} on the waitlist
-          </span>
-        ) : (
-          <>
-            <Slots
-              filled={a.confirmed + 1}
-              total={a.capacity}
-              label={`You’d be #${a.confirmed + 1} of ${a.capacity}`}
-              lastClassName={cn('bg-primary', fresh && 'animate-tick')}
-            />
-            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-              You’d be #{a.confirmed + 1} of {a.capacity}
+      <span className="self-stretch" style={{ background: TYPE_STYLE[shift.type].tint }} aria-hidden />
+      <TypeMark type={shift.type} size={40} />
+      <div className="min-w-0 py-3 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-center gap-x-3">
+          <span className="font-medium">{shift.title}</span>
+          {match && (
+            <span className="flex items-center gap-1 text-xs text-success-fg">
+              <Check size={16} strokeWidth={1.75} aria-hidden /> Matches your picks
             </span>
-          </>
-        )}
+          )}
+        </div>
+        <p className="text-text-2">
+          {shift.type} · {shift.location}
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Slots
+            filled={shift.confirmed + (addMark ? 1 : 0)}
+            total={shift.capacity}
+            label={label}
+            lastClassName={addMark ? cn('bg-primary', fresh && 'motion-safe:animate-tick') : undefined}
+          />
+          <span
+            aria-hidden
+            className={cn(
+              'font-mono text-xs tabular-nums',
+              full ? 'text-warning' : 'text-muted-foreground'
+            )}
+          >
+            {label}
+          </span>
+        </div>
       </div>
-    </section>
+      <div className="tabular-nums">
+        <p className="font-medium">{fmtDay(shift.startAt)}</p>
+        <p className="text-text-2">{fmtRange(shift.startAt, shift.endAt)}</p>
+      </div>
+      <Button
+        type="button"
+        variant={picked ? 'ghost' : 'outline'}
+        className="min-w-20 justify-self-end px-3 shadow-none"
+        disabled={disabled}
+        aria-label={`${!picked && full ? 'Join the waitlist for' : action} ${shift.title} on ${fmtDay(shift.startAt)}`}
+        onClick={onClick}
+      >
+        {action}
+      </Button>
+    </div>
+  )
+}
+
+function ShiftPicker({
+  open,
+  types,
+  days,
+  setTypes,
+  setDays,
+  onPick
+}: {
+  open: Activity[]
+  types: ActivityType[]
+  days: number[]
+  setTypes: React.Dispatch<React.SetStateAction<ActivityType[]>>
+  setDays: React.Dispatch<React.SetStateAction<number[]>>
+  onPick: (shift: Activity) => void
+}): React.JSX.Element {
+  if (!open.length)
+    return (
+      <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-text-2">
+        No open shifts right now. Create your account and we’ll show new ones on your home page.
+      </p>
+    )
+
+  const flip = <V,>(list: V[], v: V): V[] =>
+    list.includes(v) ? list.filter((x) => x !== v) : [...list, v]
+  const rerank = (fn: () => void): void => withViewTransition(async () => flushSync(fn))
+  const typesIn = ACTIVITY_TYPES.filter((t) => open.some((a) => a.type === t))
+  const daysIn = WEEK.filter((d) => open.some((a) => new Date(a.startAt).getDay() === d))
+  const narrowed = types.length + days.length > 0
+  const profile = {
+    skills: [],
+    interests: types,
+    availability: days.map((weekday) => ({ weekday, ...FREE_DAY }))
+  }
+  // Soonest first. A match needs to beat the score with no preferences.
+  const rows = open
+    .map((shift) => {
+      const score = narrowed ? scoreActivity(shift, profile).score : 0
+      const match =
+        narrowed && score > scoreActivity(shift, { skills: [], interests: [], availability: [] }).score
+      return { shift, score, match }
+    })
+    .sort((a, b) => b.score - a.score || a.shift.startAt.localeCompare(b.shift.startAt))
+    .slice(0, 8)
+
+  return (
+    <>
+      <div
+        role="group"
+        aria-label="Narrow the list (optional)"
+        className="grid grid-cols-[3rem_1fr] items-center gap-y-2 text-sm"
+      >
+        <span className="text-xs font-medium text-muted-foreground">Type</span>
+        <div className="grid grid-cols-4 gap-2">
+          {typesIn.map((type) => (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={types.includes(type)}
+              onClick={() => rerank(() => setTypes((t) => flip(t, type)))}
+              className={cn(
+                selection(types.includes(type)),
+                'flex h-9 items-center gap-2 rounded-xl pr-2 pl-1.5'
+              )}
+            >
+              <TypeMark type={type} size={26} />
+              {type}
+              {types.includes(type) && <Selected className="ml-auto" />}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs font-medium text-muted-foreground">Day</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {daysIn.map((day) => (
+            <button
+              key={day}
+              type="button"
+              aria-label={WEEKDAYS[day]}
+              aria-pressed={days.includes(day)}
+              onClick={() => rerank(() => setDays((d) => flip(d, day)))}
+              className={cn(
+                selection(days.includes(day)),
+                'h-8 w-14 rounded-full aria-pressed:font-medium'
+              )}
+            >
+              {WEEKDAYS[day].slice(0, 3)}
+            </button>
+          ))}
+          {narrowed && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                rerank(() => {
+                  setTypes([])
+                  setDays([])
+                })
+              }
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+      </div>
+      <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+        {rows.map(({ shift, match }) => (
+          <li key={shift.id}>
+            <SignupShift shift={shift} match={match} onClick={() => onPick(shift)} />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
 type Stage = 'pick' | 'plan' | 'goal' | 'account'
 const STAGE_LABEL: Record<Stage, string> = {
   pick: 'Pick a shift',
-  plan: 'Make the plan',
+  plan: 'Make a plan',
   goal: 'Set a goal',
-  account: 'Create your account'
+  account: 'Create account'
 }
 
 /**
@@ -740,16 +882,19 @@ export function SignupPage(): React.JSX.Element {
   const [days, setDays] = useState<number[]>([])
   const [picked, setPicked] = useState<Activity | null>(null)
   const [fresh, setFresh] = useState(false) // the picked card's arrival, once per pick
-  const [travel, setTravel] = useState<string | null>(null)
-  const [company, setCompany] = useState<string | null>(null)
+  const [travel, setTravel] = useState<PlanOption | null>(null)
+  const [company, setCompany] = useState<PlanOption | null>(null)
   const [goal, setGoal] = useState(DEFAULT_GOAL)
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
   const [show, setShow] = useState(false)
   const signup = useMutation('auth.signup')
   const join = useMutation('signups.join')
   const land = useLanding()
+  const scroller = useRef<HTMLDivElement>(null)
+  const listTop = useRef(0)
+  const moving = useRef(false) // a step change is between its old and new picture
   const head = useRef<HTMLHeadingElement>(null)
-  // What the person narrowed the list by becomes their starting profile, as the two questions used to.
+  // The filters become the volunteer’s starting interests and availability.
   const input = {
     ...form,
     confirmPassword: form.password,
@@ -764,400 +909,263 @@ export function SignupPage(): React.JSX.Element {
     ? ['pick', 'goal', 'account']
     : ['pick', 'plan', 'goal', 'account']
   const step = stages.indexOf(stage)
-  // Each stage is a new screen: focus its heading so keyboard and screen-reader users start there.
-  useEffect(() => {
-    if (step > 0) head.current?.focus()
-  }, [step])
-
-  const flip = <V,>(list: V[], v: V): V[] =>
-    list.includes(v) ? list.filter((x) => x !== v) : [...list, v]
-  const narrowed = types.length + days.length > 0
-  const profile = (i: ActivityType[], d: number[]): Parameters<typeof scoreActivity>[1] => ({
-    skills: [],
-    interests: i,
-    availability: d.map((weekday) => ({ weekday, ...FREE_DAY }))
-  })
-  const open = deck.data ?? []
-  // Soonest first; once the chips are used, the same scoring the dashboard uses puts fits on top. A row "matches"
-  // only when it scores above what someone with no picks would get.
-  const rows = open
-    .map((a) => ({
-      a,
-      s: scoreActivity(a, profile(types, days)).score,
-      base: scoreActivity(a, profile([], [])).score
-    }))
-    .sort((x, y) => (narrowed ? y.s - x.s : 0) || x.a.startAt.localeCompare(y.a.startAt))
-    .slice(0, 8)
-  const typesIn = ACTIVITY_TYPES.filter((t) => open.some((a) => a.type === t))
-  const daysIn = WEEK.filter((d) => open.some((a) => new Date(a.startAt).getDay() === d))
-  const rerank = (fn: () => void): void => void withViewTransition(async () => flushSync(fn))
-
-  const pick = (a: Activity | null): void => {
-    setPicked(a)
-    setFresh(a !== null)
-    setStage(a ? 'plan' : 'goal')
-  }
-  // Two taps to change your mind: Change, then pick another.
-  const change = (): void => {
-    setPicked(null)
-    setStage('pick')
-  }
-  const back = (): void => {
-    if (stage === 'plan') setPicked(null)
-    setStage(stages[step - 1])
-  }
-  const said = [
-    TRAVEL.find((t) => t.label === travel)?.said,
-    COMPANY.find((c) => c.label === company)?.said
-  ]
-  const missing = [!travel && 'how you’ll get there', !company && 'who’s coming'].filter(Boolean)
+  const pending = signup.pending || join.pending
+  const full = picked && isFull(picked)
   const hours = picked ? hoursBetween(picked.startAt, picked.endAt) : 0
+  const plan =
+    picked && travel && company ? `${sayWhen(picked)}, ${travel.said}, ${company.said}.` : null
+
+  // Keep the previous pick while browsing so choosing it again preserves its plan.
+  const go = (next: Stage, shift = picked): void => {
+    const pane = scroller.current
+    if (!pane || pending) return
+    if (stage === 'pick') listTop.current = pane.scrollTop
+    moving.current = true // until the new step is in, a submit would still see the old pick
+    withViewTransition(async () => {
+      pane.dataset.signupDirection = stages.indexOf(next) < step ? 'back' : 'forward'
+      flushSync(() => {
+        if (shift?.id !== picked?.id) {
+          setTravel(null)
+          setCompany(null)
+        }
+        setPicked(shift)
+        setFresh(stage === 'pick' && next === 'plan')
+        setStage(next)
+        setShow(false)
+      })
+      moving.current = false
+      pane.scrollTop = next === 'pick' ? listTop.current : 0
+      head.current?.focus({ preventScroll: true })
+    })
+  }
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
+    if (moving.current) return
     check.touchAll()
     const u = await signup.run(input)
     if (!u) return
     // The account (and its session) exists now, so the pick goes through the normal sign-up rules.
     const r = picked ? await join.run(picked.id) : undefined
-    const plan = picked && travel ? ` Your plan: ${sayWhen(picked)}, ${said.join(', ')}.` : ''
     if (r && picked)
       toast.success(
         r.status === 'confirmed'
           ? `Account created. You’re signed up for ${picked.title}`
           : `Account created. You’re #${r.position} on the waitlist for ${picked.title}`,
-        { description: plan.trim() || undefined }
+        { description: plan ? `Your plan: ${plan}` : undefined }
       )
+    // The account exists but the shift said no (it filled or started meanwhile): never let "created" imply a spot.
+    else if (picked) toast.warning(`Account created, but you’re not signed up for ${picked.title}. Pick another shift from Find activities.`)
     else toast.success('Account created')
+    newcomer = u.fullName
+    newcomerWritten = false
     land(u)
   }
 
-  const heading = (text: string): React.JSX.Element => (
-    <h1 ref={head} tabIndex={-1} className="text-xl font-medium outline-none">
-      {text}
-    </h1>
-  )
+  const titles = {
+    pick: 'Pick your first shift',
+    plan: 'Make your plan',
+    goal: 'How many hours this season?',
+    account: picked ? (full ? 'Save your place in line' : 'Save your spot') : 'Create your account'
+  }
+  const descriptions = {
+    pick: 'Choose in one tap. Nothing is saved until you create your account.',
+    plan: full
+      ? 'If a spot opens, you move up automatically and we let you know.'
+      : 'You’ll get a reminder when you sign in during the week before your shift.',
+    goal: 'Track hours on your home page. Change your goal any time in your profile.',
+    account: picked
+      ? full
+        ? 'Creating your account adds you to the waitlist.'
+        : 'Creating your account signs you up for this shift.'
+      : 'Three fields and you’re in. You can choose a shift later.'
+  }
 
   return (
-    <div className="h-svh overflow-y-auto bg-background pb-12 [scrollbar-gutter:stable]">
-      <div className="mx-auto w-full max-w-3xl px-8 pt-6">
-        <header className="flex items-center justify-between">
-          <Brand />
+    <div
+      ref={scroller}
+      className="h-svh overflow-y-auto bg-background pb-8 [scrollbar-gutter:stable] motion-reduce:[&_button:active]:scale-100"
+    >
+      <div className="mx-auto w-full max-w-[52rem] px-6 pt-4 [@media(min-height:720px)]:pt-7">
+        <header className="flex h-8 items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Brand className="shrink-0" />
+            <Org header />
+          </div>
           {step > 0 ? (
-            <Button variant="ghost" size="sm" onClick={back}>
-              <ArrowLeft aria-hidden /> Back
+            <Button variant="ghost" size="sm" disabled={pending} onClick={() => go(stages[step - 1]!)}>
+              <ArrowLeft strokeWidth={1.75} aria-hidden /> Back
             </Button>
           ) : (
             <Link
               to="/login"
-              className="text-sm text-text-2 underline-offset-4 hover:text-foreground hover:underline"
+              className="shrink-0 text-sm text-text-2 underline-offset-4 hover:text-foreground hover:underline"
             >
               Already have an account? <span className="font-medium text-foreground">Sign in</span>
             </Link>
           )}
         </header>
-        <ol aria-label="Sign-up progress" className="mt-4 flex gap-1.5">
+        <ol aria-label="Sign-up progress" className="mt-4 flex gap-2 [@media(min-height:720px)]:mt-6">
           {stages.map((s, i) => (
             <li
               key={s}
-              aria-current={i === step ? 'step' : undefined}
+              aria-current={s === stage ? 'step' : undefined}
               className={cn(
-                'h-1 flex-1 rounded-full transition-colors duration-change',
-                i <= step ? 'bg-primary' : 'bg-track'
+                'flex-1 text-xs tabular-nums',
+                s === stage ? 'font-medium' : 'text-muted-foreground'
               )}
             >
-              <span className="sr-only">{STAGE_LABEL[s]}</span>
+              <span
+                className={cn(
+                  'mb-1.5 block h-1 rounded-full transition-colors duration-change',
+                  i <= step ? 'bg-primary' : 'bg-track'
+                )}
+              />
+              {i + 1}. {STAGE_LABEL[s]}
             </li>
           ))}
         </ol>
-        <p className="mt-2 text-xs text-muted-foreground tabular-nums">
-          {step + 1} of {stages.length} · {STAGE_LABEL[stage]}
-        </p>
-
-        {stage === 'pick' && (
-          <main className="mt-5 animate-page">
-            <h1 className="text-xl font-medium">
-              Pick a shift with <Org />. It takes one tap.
-            </h1>
-            <p className="mt-1 text-sm text-text-2">
-              No account needed until the end, and nothing is saved before then. Not ready to pick?{' '}
+        <main
+          className="mt-4 space-y-4 [view-transition-class:signup-step] [@media(min-height:720px)]:mt-6 [@media(min-height:720px)]:space-y-5"
+          style={{ viewTransitionName: `signup-${stage}` }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h1 ref={head} tabIndex={-1} className="text-xl font-medium outline-none">
+                {titles[stage]}
+              </h1>
+              <p className="mt-1 text-sm text-text-2">{descriptions[stage]}</p>
+            </div>
+            {!skipped && (
               <button
                 type="button"
-                className="font-medium text-foreground underline underline-offset-4"
-                onClick={() => pick(null)}
+                className="shrink-0 rounded-sm text-sm font-medium underline decoration-muted-foreground underline-offset-4 hover:decoration-current"
+                disabled={pending}
+                onClick={() => go(stage === 'account' ? 'account' : 'goal', null)}
               >
                 Create an account without a shift
               </button>
-            </p>
-
-            {open.length > 0 && (
-              <div className="mt-4 space-y-2" role="group" aria-label="Narrow the list (optional)">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-10 text-xs text-muted-foreground">Type</span>
-                  {typesIn.map((t) => (
-                    <Toggle
-                      key={t}
-                      on={types.includes(t)}
-                      onClick={() => rerank(() => setTypes(flip(types, t)))}
-                    >
-                      {t}
-                    </Toggle>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-10 text-xs text-muted-foreground">Day</span>
-                  {daysIn.map((d) => (
-                    <Toggle
-                      key={d}
-                      on={days.includes(d)}
-                      label={WEEKDAYS[d]}
-                      onClick={() => rerank(() => setDays(flip(days, d)))}
-                    >
-                      {WEEKDAYS[d].slice(0, 3)}
-                    </Toggle>
-                  ))}
-                  {narrowed && (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => rerank(() => (setTypes([]), setDays([])))}
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </div>
-              </div>
             )}
+          </div>
 
-            <div className="mt-4">
-              <Loader query={deck} skeleton="table">
-                {() =>
-                  rows.length ? (
-                    <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
-                      {rows.map(({ a, s, base }) => (
-                        <li
-                          key={a.id}
-                          style={{ viewTransitionName: `pick-${a.id}` }}
-                          className="flex items-stretch gap-4 pr-4"
-                        >
-                          <span
-                            className="w-1 shrink-0"
-                            style={{ background: TYPE_STYLE[a.type].tint }}
-                            aria-hidden
-                          />
-                          <div className="w-[6.5rem] shrink-0 py-3 text-sm tabular-nums">
-                            <p className="font-medium">{fmtDay(a.startAt)}</p>
-                            <p className="text-text-2">{fmtTime(a.startAt)}</p>
-                            <p className="text-xs text-text-2">to {fmtTime(a.endAt)}</p>
-                          </div>
-                          <div className="min-w-0 flex-1 self-center py-3">
-                            <p className="truncate text-[15px] font-medium">{a.title}</p>
-                            <p className="truncate text-sm text-text-2">
-                              {a.type} · {a.location}
-                            </p>
-                            <div className="mt-1 flex items-center gap-3">
-                              <Slots
-                                filled={a.confirmed}
-                                total={a.capacity}
-                                label={spotsLabel(a)}
-                              />
-                              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                                {spotsLabel(a)}
-                              </span>
-                              {narrowed && s > base && (
-                                <span className="flex items-center gap-1 text-xs font-medium text-success-fg">
-                                  <Check className="size-3.5" strokeWidth={2.5} aria-hidden />{' '}
-                                  Matches your picks
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <Button
-                            variant="outline"
-                            className="self-center"
-                            aria-label={`${isFull(a) ? 'Join the waitlist for' : 'Pick'} ${a.title} on ${fmtDay(a.startAt)}`}
-                            onClick={() => pick(a)}
-                          >
-                            {isFull(a) ? 'Join waitlist' : 'Pick'}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="rounded-2xl border bg-card px-4 py-8 text-center text-sm text-text-2">
-                      No open shifts right now. Create your account and we’ll show new ones on your
-                      home page.
-                    </p>
-                  )
-                }
-              </Loader>
-            </div>
-          </main>
-        )}
-
-        {stage === 'plan' && picked && (
-          <main className="mt-4 animate-page space-y-4">
-            <PickedCard a={picked} fresh={fresh} onChange={change} />
-            <div>
-              {heading('Make it real. Two quick taps.')}
-              <p className="mt-1 text-sm text-text-2">
-                People who decide how they’ll get there turn up more often.{' '}
-                {isFull(picked)
-                  ? 'If a spot opens, you move up automatically and we let you know.'
-                  : 'You’ll get a reminder when you sign in during the week before.'}
-              </p>
-            </div>
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium">How will you get there?</legend>
-              <div className="flex gap-2">
-                {TRAVEL.map((t) => (
-                  <Choice
-                    key={t.label}
-                    on={travel === t.label}
-                    Icon={t.Icon}
-                    onClick={() => setTravel(t.label)}
-                  >
-                    {t.label}
-                  </Choice>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium">Bringing anyone?</legend>
-              <div className="flex max-w-md gap-2">
-                {COMPANY.map((c) => (
-                  <Choice
-                    key={c.label}
-                    on={company === c.label}
-                    Icon={c.Icon}
-                    onClick={() => setCompany(c.label)}
-                  >
-                    {c.label}
-                  </Choice>
-                ))}
-              </div>
-            </fieldset>
-            <p className="min-h-5 text-sm" aria-live="polite">
-              {missing.length ? (
-                <span className="text-text-2">Still to pick: {missing.join(' and ')}.</span>
-              ) : (
-                <span className="inline-block animate-tick">
-                  <span className="font-medium">Your plan:</span> {sayWhen(picked)},{' '}
-                  {said.join(', ')}.
-                </span>
+          {stage === 'pick' ? (
+            <Loader query={deck} skeleton="table">
+              {(open) => (
+                <ShiftPicker
+                  open={open}
+                  types={types}
+                  days={days}
+                  setTypes={setTypes}
+                  setDays={setDays}
+                  onPick={(shift) => go('plan', shift)}
+                />
               )}
-            </p>
-            <Button
-              disabled={missing.length > 0}
-              onClick={() => {
-                setFresh(false)
-                setStage('goal')
-              }}
-            >
-              That’s my plan <ArrowRight aria-hidden />
-            </Button>
-          </main>
-        )}
+            </Loader>
+          ) : (
+            picked && (
+              <section aria-label="Your pick">
+                <SignupShift
+                  shift={picked}
+                  picked
+                  fresh={fresh}
+                  disabled={pending}
+                  onClick={() => go('pick')}
+                />
+              </section>
+            )
+          )}
 
-        {stage === 'goal' && (
-          <main className="mt-5 animate-page space-y-5">
-            <div>
-              {heading('How many hours this season?')}
-              <p className="mt-1 text-sm text-text-2">
-                Your own goal. Your home page counts toward it, and you can change it any time in
-                your profile.
-              </p>
-            </div>
-            <div
-              role="radiogroup"
-              aria-label="Season goal"
-              className="grid grid-cols-4 gap-2"
-              onKeyDown={(e) => {
-                const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-                if (!step) return
-                e.preventDefault()
-                const i = (GOALS.indexOf(goal) + step + GOALS.length) % GOALS.length
-                setGoal(GOALS[i]!)
-                ;(e.currentTarget.children[i] as HTMLElement).focus()
-              }}
-            >
-              {GOALS.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  role="radio"
-                  aria-checked={goal === g}
-                  tabIndex={goal === g ? 0 : -1}
-                  onClick={() => setGoal(g)}
-                  className={cn(
-                    'rounded-xl border px-3 py-3 text-left transition-[background-color,border-color,color] duration-feedback ease-snappy',
-                    goal === g
-                      ? 'border-foreground/25 bg-foreground/[0.06]'
-                      : 'bg-card hover:border-input'
-                  )}
-                >
-                  <span className="block text-lg font-medium tabular-nums">{g} h</span>
-                  <span className={cn('block text-xs', 'text-text-2')}>
-                    {picked && hours > 0
-                      ? `about ${Math.ceil(g / hours)} shifts like this one`
-                      : g === DEFAULT_GOAL
-                        ? 'the usual start'
-                        : `${g} hours`}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="rounded-2xl border bg-card p-4">
-              <TallyMarks
-                approved={0}
-                pending={picked && !isFull(picked) ? hours : 0}
-                goal={goal}
-                intro={false}
+          {stage === 'plan' && (
+            <>
+              <PlanQuestion
+                question="How will you get there?"
+                options={TRAVEL}
+                answer={travel}
+                onAnswer={setTravel}
               />
-              <p className="mt-2 text-sm text-text-2">
-                {picked && !isFull(picked)
-                  ? `${picked.title} counts ${fmtHours(hours)} h toward it once it’s approved. ${fmtHours(Math.max(0, goal - hours))} to go after that.`
-                  : `Each mark is ${tallyUnit(goal) === 1 ? 'an hour' : `${tallyUnit(goal)} hours`} you’ve given. ${goal} to go.`}
-              </p>
-            </div>
-            <Button onClick={() => setStage('account')}>
-              Set my goal <ArrowRight aria-hidden />
-            </Button>
-          </main>
-        )}
-
-        {stage === 'account' && (
-          <main
-            className={cn(
-              'mt-5 animate-page grid items-start gap-6',
-              picked && 'md:grid-cols-[20rem_1fr]'
-            )}
-          >
-            {picked && <PickedCard a={picked} onChange={change} />}
-            <form onSubmit={submit} noValidate>
-              <FieldGroup className="gap-4">
-                <div>
-                  {heading(
-                    picked
-                      ? isFull(picked)
-                        ? 'Save your place in line'
-                        : 'Save your spot'
-                      : 'Create your account'
+              <PlanQuestion
+                question="Bringing anyone?"
+                options={COMPANY}
+                answer={company}
+                onAnswer={setCompany}
+              />
+              <div className="flex items-center justify-between gap-4 border-t pt-3">
+                <p className="text-sm text-text-2 [overflow-wrap:anywhere]" aria-live="polite">
+                  {plan ? (
+                    <span className="inline-block text-balance motion-safe:animate-tick">
+                      <span className="font-medium text-foreground">Your plan:</span> {plan}
+                    </span>
+                  ) : !travel && !company ? (
+                    'Choose how you’ll get there and who’s coming.'
+                  ) : !travel ? (
+                    'Choose how you’ll get there.'
+                  ) : (
+                    'Choose who’s coming.'
                   )}
-                  <p className="mt-1 text-sm text-text-2">
-                    {picked ? (
-                      `Your account signs you up for ${picked.title}. Nothing is saved until you create it.`
-                    ) : (
-                      <>
-                        Volunteer with <Org />. Three fields and you’re in.
-                      </>
+                </p>
+                <Button disabled={!plan} onClick={() => go('goal')}>
+                  That’s my plan <ArrowRight strokeWidth={1.75} aria-hidden />
+                </Button>
+              </div>
+            </>
+          )}
+
+          {stage === 'goal' && (
+            <>
+              <fieldset className="grid grid-cols-4 gap-2">
+                <legend className="sr-only">Season goal</legend>
+                {GOALS.map((g) => (
+                  <label
+                    key={g}
+                    className={cn(
+                      selection(goal === g),
+                      'relative cursor-pointer rounded-xl p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
                     )}
-                  </p>
-                </div>
+                  >
+                    <input
+                      className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      type="radio"
+                      name="goal"
+                      value={g}
+                      checked={goal === g}
+                      onChange={() => setGoal(g)}
+                    />
+                    <span className="block text-lg font-medium tabular-nums">{g} h</span>
+                    {goal === g && <Selected className="absolute top-3 right-3" />}
+                    <span className="block text-xs text-text-2">
+                      {hours > 0
+                        ? `About ${Math.ceil(g / hours)} shifts like this one`
+                        : g === DEFAULT_GOAL
+                          ? 'The usual start'
+                          : `${g} hours`}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              <div className="rounded-2xl border bg-card p-4 dark:[--track:color-mix(in_srgb,var(--foreground)_20%,var(--card))] dark:[--pending-a:color-mix(in_srgb,var(--primary)_70%,var(--card))]">
+                <TallyMarks approved={0} pending={full ? 0 : hours} goal={goal} intro={false} />
+                <p className="mt-2 text-sm text-text-2">
+                  {picked && !full
+                    ? `This shift counts for ${fmtHours(hours)} h once approved. You’ll have ${fmtHours(Math.max(0, goal - hours))} h left to reach your goal.`
+                    : `Each mark is ${tallyUnit(goal) === 1 ? 'an hour' : `${tallyUnit(goal)} hours`} you’ve given. ${goal} to go.`}
+                </p>
+              </div>
+              <div className="flex justify-end">
+                <Button onClick={() => go('account')}>
+                  Set my goal <ArrowRight strokeWidth={1.75} aria-hidden />
+                </Button>
+              </div>
+            </>
+          )}
+
+          {stage === 'account' && (
+            <form onSubmit={submit} noValidate>
+              <FieldGroup className="gap-3 [&_[data-slot=field]]:gap-1.5 [@media(min-height:720px)]:gap-4">
                 <FormField label="Full name" error={check.error('fullName')}>
                   {(p) => (
                     <Input
                       {...p}
+                      className="bg-card"
                       autoComplete="name"
                       value={form.fullName}
                       onChange={(e) => (
@@ -1172,6 +1180,7 @@ export function SignupPage(): React.JSX.Element {
                   {(p) => (
                     <Input
                       {...p}
+                      className="bg-card"
                       type="email"
                       autoComplete="email"
                       placeholder="you@example.com"
@@ -1193,7 +1202,7 @@ export function SignupPage(): React.JSX.Element {
                     <span className="relative block">
                       <Input
                         {...p}
-                        className="pr-10"
+                        className="bg-card pr-10"
                         type={show ? 'text' : 'password'}
                         autoComplete="new-password"
                         value={form.password}
@@ -1211,31 +1220,25 @@ export function SignupPage(): React.JSX.Element {
                         className="absolute top-0.5 right-0.5 grid size-8 place-items-center rounded-md text-muted-foreground hover:text-foreground"
                       >
                         {show ? (
-                          <EyeOff className="size-4" strokeWidth={1.5} aria-hidden />
+                          <EyeOff className="size-4" strokeWidth={1.75} aria-hidden />
                         ) : (
-                          <Eye className="size-4" strokeWidth={1.5} aria-hidden />
+                          <Eye className="size-4" strokeWidth={1.75} aria-hidden />
                         )}
                       </button>
                     </span>
                   )}
                 </FormField>
-                <Button
-                  type="submit"
-                  className="h-10 w-full"
-                  pending={signup.pending || join.pending}
-                >
-                  <span className="truncate">
-                    {picked
-                      ? isFull(picked)
-                        ? 'Create account and join the waitlist'
-                        : 'Create account and sign up'
-                      : 'Create account'}
-                  </span>
+                <Button type="submit" className="self-end" pending={pending}>
+                  {picked
+                    ? full
+                      ? 'Create account and join the waitlist'
+                      : 'Create account and sign up'
+                    : 'Create account'}
                 </Button>
               </FieldGroup>
             </form>
-          </main>
-        )}
+          )}
+        </main>
       </div>
     </div>
   )

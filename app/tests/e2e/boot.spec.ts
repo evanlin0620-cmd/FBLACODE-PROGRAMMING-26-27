@@ -59,17 +59,25 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
     page.getByRole('button', { name: /^(Pick|Join the waitlist for) / }).first()
   ).toBeVisible()
   await expect(page.getByLabel('Full name')).toHaveCount(0)
+  await expect(page.getByText(/Nothing is saved until you create your account/)).toBeVisible()
   await shot(page, '00a-signup-pick')
   // The chips re-rank the list; the first row is then the best fit, and one tap picks it.
   await page
     .getByRole('group', { name: /Narrow the list/ })
     .getByRole('button', { name: 'Tutoring' })
     .click()
-  const first = page.getByRole('button', { name: /^(Pick|Join the waitlist for) .+ on / }).first()
+  const shifts = page.getByRole('button', { name: /^(Pick|Join the waitlist for) .+ on / })
+  const first = shifts.first()
   const pick = (await first.getAttribute('aria-label'))!.match(
     /^(?:Pick|Join the waitlist for) (.+) on /
   )![1]!
+  // Switching to another shift must clear both answers before we can confirm its plan.
+  await shifts.nth(1).click()
+  await page.getByRole('button', { name: 'Walk' }).click()
+  await page.getByRole('button', { name: 'Family' }).click()
+  await page.getByRole('button', { name: /^Change / }).click()
   await first.click()
+  await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
   // The plan says itself back once both questions are answered, and can't be skipped half-done.
   const go = page.getByRole('button', { name: 'That’s my plan' })
   await expect(go).toBeDisabled()
@@ -83,24 +91,27 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await go.click()
   await page.getByRole('radio', { name: /^40 h/ }).click()
   await page.getByRole('button', { name: 'Set my goal' }).click()
-  // Nothing is saved before this point, and the page says so.
-  await expect(
-    page.getByText(`Your account signs you up for ${pick}. Nothing is saved until you create it.`)
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Your pick' })).toContainText(pick)
   await page.getByLabel('Full name').fill('Test Person')
   await page.getByLabel('Email').fill('test.person@example.com')
   await page.getByLabel('Password', { exact: true }).fill('abcdefg1')
-  // At the smallest window the card sits beside the form, so the submit button is on screen without scrolling.
+  // At the smallest window the card sits above the form, so the submit button is on screen without scrolling.
   await expect(page.getByRole('button', { name: /^Create account/ })).toBeInViewport({ ratio: 1 })
   await shot(page, '00c-signup-account-960')
   await page.getByRole('button', { name: /^Create account/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()
   await expect(
     page.getByText(
-      new RegExp(`Account created. You’re (signed up for|#\d+ on the waitlist for) ${pick}`)
+      new RegExp(`Account created. You’re (signed up for|#\\d+ on the waitlist for) ${pick}`)
     )
   ).toBeVisible()
   await expect(page.getByText(/of 40 h approved/)).toBeVisible()
   await page.screenshot({ path: 'tests/e2e/screenshots/00-signup-landed.png' })
+  // Back on sign-in, the sheet has the newcomer on its next open line (it hides at 960x640, beside the example tiles).
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.getByRole('button', { name: /^Account menu/ }).click()
+  await page.getByRole('menuitem', { name: 'Log out' }).click()
+  await expect(page.getByRole('img', { name: /with 5 of 6 spots filled/ })).toBeVisible()
+  await expect(page.getByText('Test Person')).toBeVisible()
   await app.close()
 })

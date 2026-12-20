@@ -1,0 +1,27 @@
+{
+  "A-light-1280": {
+    "stages": 4,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "A-light-960": {
+    "stages": 4,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "A-dark-1280": {
+    "stages": 4,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "A-dark-960": {
+    "stages": 4,
+    "foldMisses": [],
+    "overflow": false,
+    "done": true
+  },
+  "errors": []
+}

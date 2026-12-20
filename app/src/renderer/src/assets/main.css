@@ -447,6 +447,29 @@
       translate: 0 -6px;
     }
   }
+  /* Each sign-up step slides in at its own height. The chosen shift travels separately as a shared row. */
+  :root:has([data-signup-direction='back']) {
+    --signup-enter: -16px;
+    --signup-exit: 8px;
+  }
+  ::view-transition-new(*.signup-step):only-child {
+    animation: signup-in var(--vt-move) var(--ease-snappy) both;
+  }
+  ::view-transition-old(*.signup-step):only-child {
+    animation: signup-out var(--vt-leave) var(--ease-snappy) both;
+  }
+  @keyframes signup-in {
+    from {
+      opacity: 0;
+      translate: var(--signup-enter, 16px) 0;
+    }
+  }
+  @keyframes signup-out {
+    to {
+      opacity: 0;
+      translate: var(--signup-exit, -8px) 0;
+    }
+  }
   /* Printing a certificate or report: hide the app chrome. */
   @media print {
     [data-print-hide],

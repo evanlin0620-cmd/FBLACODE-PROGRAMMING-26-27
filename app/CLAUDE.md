@@ -7,7 +7,7 @@ npm run test:e2e     # builds, then Playwright drives the real app; refreshes te
 npm run test:qa      # builds, then runs tests/qa against a production-scale throwaway database (see docs/qa/inventory.md)
 ```
 
-Before calling UI or service work done: typecheck, `npm test`, and `npm run test:e2e` for anything a user can see. Four lint errors predate this work (`ipc.ts` return type, `session.tsx` exports, `profile.tsx` effect); don't count them as yours.
+Before calling UI or service work done: typecheck, `npm test`, and `npm run test:e2e` for anything a user can see. Run lint as `npx eslint src tests` (40 s; `npm run lint` also walks other folders). Seven errors predate this work: five `react-refresh/only-export-components` (`form.tsx`, `button.tsx`, `tabs.tsx`, two in `session.tsx`) and two `set-state-in-effect` (`hooks.ts`, `profile.tsx`); don't count them as yours. The thousands of `prettier/prettier` warnings are line-ending noise.
 
 ## Shape of the code
 

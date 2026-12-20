@@ -284,7 +284,7 @@ export function AppShell(): React.JSX.Element {
                         aria-hidden
                       />
                       <span className="min-w-0 flex-1 truncate">{a.title}</span>
-                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                         {fmtDay(a.startAt).replace(/^\w+, /, '')}
                       </span>
                     </Link>

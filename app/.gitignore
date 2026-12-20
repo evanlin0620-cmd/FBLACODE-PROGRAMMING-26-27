@@ -8,4 +8,4 @@ test-results
 *.tsbuildinfo
 tests/qa/out/
 
-out-proto
+out-proto*

@@ -388,7 +388,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                     {leaving === 'approved' ? 'Approved' : 'Sent back'}
                   </span>
                 )}
-                <p className="font-mono text-[11px] text-muted-foreground">
+                <p className="font-mono text-xs text-muted-foreground">
                   {depth + 1} of {fmtCount(list.length)} · {fmtDay(e.date)}
                 </p>
                 <h3 className="mt-auto truncate text-xl font-medium">{e.volunteerName}</h3>

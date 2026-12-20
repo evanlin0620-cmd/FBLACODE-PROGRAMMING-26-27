@@ -29,11 +29,14 @@ export function TypeBand({
   type,
   badge,
   className,
-  shared
+  shared,
+  children
 }: {
   type: ActivityType
   badge?: React.ReactNode
   className?: string
+  /** Text set on the band (the activity page's when), white over the type's colour. */
+  children?: React.ReactNode
   /** The activity's id when this band should fly between a card and its page (shared element transition). */
   shared?: number
 }): React.JSX.Element {
@@ -56,6 +59,7 @@ export function TypeBand({
           {badge}
         </span>
       )}
+      {children}
     </div>
   )
 }
@@ -213,7 +217,7 @@ export function ActivityCard({
       <TypeBand type={activity.type} className="h-16" shared={activity.id} />
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-muted-foreground">{activity.type}</span>
+          <span className="font-mono text-xs text-muted-foreground">{activity.type}</span>
           <span className="text-xs text-muted-foreground">{fmtDay(activity.startAt)}</span>
         </div>
         <h2 className="mt-1 font-medium">

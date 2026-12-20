@@ -28,5 +28,10 @@ export default defineConfig(
       ...eslintPluginReactRefresh.configs.vite.rules
     }
   },
+  {
+    // Vendored shadcn components and test helpers: their return types are obvious and adding them is churn.
+    files: ['src/renderer/src/components/ui/**', 'tests/**'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
   eslintConfigPrettier
 )

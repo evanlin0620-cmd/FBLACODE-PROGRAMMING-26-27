@@ -2,7 +2,23 @@
 
 ## Start here
 
-**State.** `main` = `origin/main` = `f0f04ec`; the working tree is clean. Last run, all passing: typecheck and 91 unit tests on `f0f04ec`; 4 e2e and 16 QA tests on `c6daa8d`, which were not rerun because `f0f04ec` only adds tests (`npm test`, `npm run test:e2e`, `npm run test:qa` from `app/`).
+**State.** `main` = `origin/main` = `009b909`. The overnight run of 2026-12-17 (below) is **uncommitted** in the working tree, waiting for the user to review it and say commit. On that tree: typecheck clean, 93 unit tests, 4 e2e tests and 16 QA tests (`npm test`, `npm run test:e2e`, `npm run test:qa` from `app/`), with 7 lint errors, all pre-existing.
+
+**Overnight run, 2026-12-17 (uncommitted).**
+- **Sign-up look.** The new sign-up look comes from the prototype in `prototypes/signup-look/`. It has a brief, three variants built by GPT Astra, Sonnet and GPT Astra, and a judge harness (`shoot.mjs`). GPT Sol scored the variants, and the verdict is in `VERDICT.md`. Variant A won: type tiles on the chips and shift rows, the organization and "Example data" in the header, labelled progress, a full-width picked-shift summary, direction-aware step slides, and a thicker strength meter. Switching shifts now clears the plan. Research with sources is in `docs/research/signup-ui-principles.md` (X and Instagram posts couldn't be fetched, so it cites the same authors' articles).
+- **Handoff items:**
+  - Suggested volunteers each get their own reason, said in the third person, and never a reason against them (tested).
+  - The activity page band shows the day and time.
+  - My hours says back what was just sent.
+  - Dark-mode chip borders and strength bars are stronger.
+  - The setup placeholder now reads "e.g. Eastside Food Shelf".
+  - The real lint count is 7 errors (`app/CLAUDE.md` updated). The vendored `components/ui` and the tests are exempt from the return-type rule.
+  - The `boot.spec` waitlist regex was fixed: `\d` inside a template literal had become a plain `d`.
+- **Reviews:** ponytail-review (one finding, fixed), mattpocock code-review on two axes (DESIGN.md drift, fixed), and a ponytail review of the fold-in by GPT Sol. GPT Sol found three timing bugs, all fixed:
+  - Submitting during a step change could still use the old pick.
+  - The sign-up deck listed shifts already under way, which sign-up refuses. They are now left out (tested). If a join still fails, the warning says the account was created without a spot.
+  - Quick chip taps could drop a filter.
+- **sleepytoken:** it failed to launch Claude on Windows (`claude.cmd: batch file arguments are invalid`). It works in its own folder rather than the repo, and it can't read Claude's usage, so `--reserve` doesn't limit it.
 
 **What landed since `8700d69`** (the commit messages have the detail):
 - `4e368cc`: the Agenda layout is the volunteer home, with tally marks. Also audit items 1–3: sign-up writes in one transaction, a profile rename updates the session, and sign-in survives a reminder failure.
@@ -20,11 +36,15 @@
 
 Edge cases now covered by unit tests: the reminder week's edges (exactly 7 days in, a minute later out, a shift starting now out), a month end, and the New York clock change; a failing audit entry rolling back the coordinator account, and a refused duplicate adding no entry; raising capacity promoting the waitlist in order while cancelled sign-ups hold no spot; and `logError` with `null`, objects, stackless errors and an unwritable file. Putting the old code back made the daylight-saving and coordinator tests fail. The daylight-saving test sets `process.env.TZ` while it runs and restores it afterwards.
 
-**Still open (smaller, not from that audit):**
+**Still open:**
 - **Generated files are tracked in git.** `app/tests/e2e/screenshots/` and `graphify-out/` churn on every run. Ask the user before untracking them.
-- **`.agents/skills` duplicates `.claude/skills`.** Check which tool reads `.agents/` before deleting it.
-- `EntryLedger` in `pages/admin/reports.tsx` takes `rows` plus `limit` instead of the `Paged` object.
-- `app/CLAUDE.md` says there are 4 lint errors; the real count is far higher (103 on 2026-12-12), all already present before this work.
+- Fixed 2026-12-19 (uncommitted):
+  - The sign-in scrollbar shift. `AuthFrame` is its own scroller with a stable gutter, so app pages get no strip.
+  - The clipboard writes the newest volunteer's name onto line 5 on the next sign-in screen. The e2e sign-up test checks it.
+  - Who's going taken tiles are a light slot-filled wash with a larger person mark.
+  - In-app mono metadata is raised from 11px/10px to `text-xs`: activity type, notification time, impact caption, ledger date and profile week labels. The 11px is kept on the clipboard (an illustration), avatar initials, chart axis labels and the certificate seal.
+- The `scoreActivity` notes speak to the volunteer. `suggestVolunteers` rewrites them into the third person, and `fill-shift.test.ts` pins that wording.
+- Closed: `.agents/skills` stays, because it is the `npx skills` installer's source (`~/.agents/.skill-lock.json`) and Codex reads it. `EntryLedger` keeps `rows` plus `limit`: a `Paged` object is new on every render and would defeat its `memo`.
 
 **Floorplan.** `floorplan/` (excluded from git) was refreshed on 2026-12-16 with every file described. Its health check flags hardcoded passwords: these are the example organization's demo sign-ins (now in `shared/types.ts`), intended and listed in README.md.
 

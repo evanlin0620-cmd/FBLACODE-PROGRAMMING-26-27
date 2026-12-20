@@ -189,12 +189,16 @@ export function suggestVolunteers(ctx: Ctx, id: unknown): VolunteerSuggestion[] 
   return people
     .map((p) => {
       const r = scoreActivity(activity, loadProfile(ctx.db, p.id))
-      const top = [...r.factors].sort((x, y) => y.points / y.max - x.points / x.max)[0]
+      // A shift needing no skills gives everyone full skill points, so that note would repeat on every row: skip it.
+      // Only factors that earned points: a suggestion's reason is never a reason against.
+      const own = r.factors.filter((f) => f.points > 0 && (f.label !== 'Skills' || activity.skills.length > 0))
+      const top = [...own].sort((x, y) => y.points / y.max - x.points / x.max)[0] ?? r.factors[0]
       return {
         userId: p.id,
         fullName: p.full_name,
         score: r.score,
-        note: top?.note ?? '',
+        // The notes speak to the volunteer; a coordinator reads them about someone else.
+        note: (top?.note ?? '').replace('You’re interested', 'Interested').replace(/\byour\b/, 'their'),
         invited: p.invited === 1
       }
     })

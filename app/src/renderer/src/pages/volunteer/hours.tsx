@@ -37,6 +37,7 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
   const [chosen, setActivityId] = useState(params.get('shift') ?? '')
   const [typed, setHours] = useState<string | null>(null) // null until they type: follow the shift's length
   const [note, setNote] = useState('')
+  const [sent, setSent] = useState<{ title: string; hours: number } | null>(null) // said back once the form empties
   // Fill in what the app already knows: the only finished shift, and that shift's full length (still editable).
   const activityId = chosen || (shifts.data?.length === 1 ? String(shifts.data[0].activityId) : '')
   const picked = shifts.data?.find((s) => String(s.activityId) === activityId)
@@ -55,6 +56,7 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
     check.touchAll()
     const r = await log.run(input)
     if (r) {
+      if (picked) setSent({ title: picked.title, hours: input.hours })
       check.reset()
       setActivityId('')
       setHours(null)
@@ -67,6 +69,11 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
   if (shifts.data && shifts.data.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
+        {sent && (
+          <span className="mb-2 block text-foreground">
+            Sent {fmtHours(sent.hours)} h for {sent.title}. It counts once an admin approves it.
+          </span>
+        )}
         No finished shifts are waiting for hours. After a shift you were confirmed for ends, it
         shows up here.
       </p>

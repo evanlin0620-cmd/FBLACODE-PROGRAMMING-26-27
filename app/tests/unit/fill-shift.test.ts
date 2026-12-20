@@ -32,8 +32,20 @@ describe('fill-a-shift assist', () => {
       userId: medic.id,
       score: 50,
       invited: false,
-      note: 'Uses your skill: First aid'
+      note: 'Uses their skill: First aid'
     })
+  })
+
+  it('gives each suggestion its own reason when the shift needs no skills', () => {
+    const w = makeWorld()
+    const id = w.activity() // Food Bank, Tuesday 9–12, no skills: every volunteer scores the same on skills
+    const [free, keen] = [w.volunteer('Ana Free'), w.volunteer('Ben Keen'), w.volunteer('Cy Plain')]
+    run(w.db, "INSERT INTO availability (user_id, weekday, start_time, end_time) VALUES (?, 2, '08:00', '20:00')", free.id)
+    run(w.db, `UPDATE volunteer_profiles SET interests = '["Food Bank"]' WHERE user_id = ?`, keen.id)
+    const notes = Object.fromEntries(suggestVolunteers(w.as(w.admin), id).map((s) => [s.fullName, s.note]))
+    expect(notes['Ana Free']).toBe('Fits their Tuesday availability')
+    expect(notes['Ben Keen']).toBe('Interested in Food Bank')
+    expect(notes['Cy Plain']).toBe('No special skills needed') // nothing else in their favour: never a reason against
   })
 
   it('invites once, notifies the volunteer, and refuses repeat, full, cancelled and non-admin invites', () => {

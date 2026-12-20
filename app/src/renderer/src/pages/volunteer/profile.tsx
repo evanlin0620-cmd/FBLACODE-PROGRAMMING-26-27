@@ -268,7 +268,7 @@ function WeekMap({ blocks }: { blocks: AvailabilityBlock[] }): React.JSX.Element
     <figure className="rounded-xl border p-4" aria-hidden>
       {WEEK.map((d) => (
         <div key={d} className="flex items-center gap-3 py-1">
-          <span className="w-8 font-mono text-[11px] text-muted-foreground">
+          <span className="w-8 font-mono text-xs text-muted-foreground">
             {WEEKDAYS[d]!.slice(0, 3)}
           </span>
           <div className="relative h-3 flex-1 rounded-full bg-track">
@@ -287,7 +287,7 @@ function WeekMap({ blocks }: { blocks: AvailabilityBlock[] }): React.JSX.Element
           </div>
         </div>
       ))}
-      <div className="mt-1 ml-11 flex justify-between font-mono text-[10px] text-muted-foreground">
+      <div className="mt-1 ml-11 flex justify-between font-mono text-xs text-muted-foreground">
         {['6 AM', '10 AM', '2 PM', '6 PM', '10 PM'].map((t) => (
           <span key={t}>{t}</span>
         ))}

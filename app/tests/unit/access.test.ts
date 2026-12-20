@@ -93,6 +93,15 @@ describe('role-based access', () => {
     expect(deck.every((a) => a.mySignup === null)).toBe(true)
   })
 
+  it('leaves shifts already under way out of the sign-up deck, since sign-up would refuse them', () => {
+    const w = makeWorld('2026-11-10T10:00')
+    const started = w.activity({ startAt: '2026-11-10T09:00', endAt: '2026-11-10T12:00' })
+    const later = w.activity({ startAt: '2026-11-10T13:00', endAt: '2026-11-10T15:00' })
+    const ids = activities.previewActivities(w.as(null)).map((a) => a.id)
+    expect(ids).toContain(later)
+    expect(ids).not.toContain(started)
+  })
+
   it('blocks logged-out callers', () => {
     const w = makeWorld()
     expect(() => activities.listActivities(w.as(null))).toThrow(/log in/)

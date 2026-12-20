@@ -278,7 +278,8 @@ function WhoIsGoing({ a }: { a: Activity }): React.JSX.Element {
               'grid size-11 place-items-center rounded-md text-xs',
               play && 'animate-tile',
               t === 'you' && 'bg-primary font-medium text-primary-foreground',
-              t === 'taken' && 'bg-[var(--slot-filled)] text-background',
+              // A light wash of the slot colour: taken spots read as filled without three dark blocks beside "You".
+              t === 'taken' && 'bg-[var(--slot-filled)]/12 text-[var(--slot-filled)]',
               t === 'open' && 'border border-dashed border-input text-muted-foreground'
             )}
             style={play ? { animationDelay: `${step('tile', Math.min(i, 10))}ms` } : undefined}
@@ -286,7 +287,7 @@ function WhoIsGoing({ a }: { a: Activity }): React.JSX.Element {
             {t === 'you' ? (
               'You'
             ) : t === 'taken' ? (
-              <User className="size-3.5 opacity-70" />
+              <User className="size-[18px]" strokeWidth={1.75} />
             ) : (
               'Open'
             )}
