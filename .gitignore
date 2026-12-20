@@ -2,3 +2,5 @@ node_modules/
 graphify-out/cache/
 .claude/settings.local.json
 .playwright-mcp/
+graphify-out/
+app/tests/e2e/screenshots/

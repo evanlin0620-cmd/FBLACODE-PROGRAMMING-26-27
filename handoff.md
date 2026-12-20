@@ -37,7 +37,7 @@
 Edge cases now covered by unit tests: the reminder week's edges (exactly 7 days in, a minute later out, a shift starting now out), a month end, and the New York clock change; a failing audit entry rolling back the coordinator account, and a refused duplicate adding no entry; raising capacity promoting the waitlist in order while cancelled sign-ups hold no spot; and `logError` with `null`, objects, stackless errors and an unwritable file. Putting the old code back made the daylight-saving and coordinator tests fail. The daylight-saving test sets `process.env.TZ` while it runs and restores it afterwards.
 
 **Still open:**
-- **Generated files are tracked in git.** `app/tests/e2e/screenshots/` and `graphify-out/` churn on every run. Ask the user before untracking them.
+- Untracked 2026-12-20 (the user asked): `app/tests/e2e/screenshots/` and `graphify-out/` are in the root `.gitignore`. Both still regenerate locally: `npm run test:e2e` and `graphify update .`.
 - Fixed 2026-12-19 (uncommitted):
   - The sign-in scrollbar shift. `AuthFrame` is its own scroller with a stable gutter, so app pages get no strip.
   - The clipboard writes the newest volunteer's name onto line 5 on the next sign-in screen. The e2e sign-up test checks it.
