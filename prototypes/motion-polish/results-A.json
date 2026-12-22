@@ -1,0 +1,29 @@
+{
+  "A-light-1440": {
+    "motion": [
+      "entrance jank: 12 dropped of 145 frames, worst 36ms",
+      "sheet-open jank: 9 dropped of 62 frames, worst 42ms"
+    ],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "A-light-960": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "A-dark-1440": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "A-dark-960": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  }
+}

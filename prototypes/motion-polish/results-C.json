@@ -1,0 +1,30 @@
+{
+  "C-light-1440": {
+    "motion": [
+      "sheet-open jank: 8 dropped of 36 frames, worst 42ms"
+    ],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "C-light-960": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "C-dark-1440": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "C-dark-960": {
+    "motion": [
+      "sheet-close jank: 1 dropped of 19 frames, worst 14ms"
+    ],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  }
+}

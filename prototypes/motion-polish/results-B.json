@@ -1,0 +1,28 @@
+{
+  "B-light-1440": {
+    "motion": [
+      "entrance jank: 8 dropped of 61 frames, worst 30ms"
+    ],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "B-light-960": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "B-dark-1440": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  },
+  "B-dark-960": {
+    "motion": [],
+    "axe": [],
+    "overflow": [],
+    "errors": []
+  }
+}
