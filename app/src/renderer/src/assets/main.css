@@ -599,6 +599,14 @@
       background: #fff;
       color: #09090b;
     }
+    /* A PDF can't tell which letter an alternate glyph stands for, so with ss01 or tnum on, copying, searching and
+       screen readers lose every "a" and some digits. Paper uses the font's default shapes. */
+    *,
+    *::before,
+    *::after {
+      font-feature-settings: normal !important;
+      font-variant-numeric: normal !important;
+    }
     /* The app scrolls inside a fixed-height frame; print needs the full length. */
     [data-app-frame],
     #main {

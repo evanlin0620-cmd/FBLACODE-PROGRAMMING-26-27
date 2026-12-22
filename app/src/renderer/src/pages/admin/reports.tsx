@@ -49,7 +49,7 @@ import {
   today
 } from '@/lib/format'
 import { useSession } from '@/lib/session'
-import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
+import { ACTIVITY_TYPES, type ActivityType, type HoursReport, type ReportFilter, type ReportRow } from '@shared/types'
 import { step } from '@/lib/motion'
 import { typeInk } from '@/lib/activity-style'
 
@@ -149,6 +149,62 @@ const EntryLedger = memo(function EntryLedger({
 })
 
 const chartConfig = { hours: { label: 'Hours', color: 'var(--chart-1)' } } satisfies ChartConfig
+
+/** A panel's inside width on Letter paper, in CSS pixels. */
+const PAPER_WIDTH = 616
+
+/** The month bars. Given a width, they draw at that size at once, for paper; without one, the ChartContainer sizes them. */
+function MonthBars({
+  months,
+  ...size
+}: {
+  months: HoursReport['byMonth']
+  width?: number
+  height?: number
+}): React.JSX.Element {
+  return (
+    <BarChart
+      {...size}
+      data={months.map((m) => ({
+        label: `${fmtMonth(m.month)} ’${m.month.slice(2, 4)}`,
+        hours: m.hours
+      }))}
+      margin={{ top: 20 }}
+      accessibilityLayer={false}
+    >
+      <CartesianGrid vertical={false} stroke="color-mix(in srgb, var(--border) 50%, transparent)" />
+      <XAxis
+        dataKey="label"
+        tickLine={false}
+        axisLine={false}
+        tickMargin={8}
+        tick={{ fill: 'var(--muted-foreground)' }}
+      />
+      {!size.width && (
+        <ChartTooltip
+          isAnimationActive={false}
+          cursor={false}
+          content={<ChartTooltipContent hideIndicator />}
+        />
+      )}
+      <Bar
+        dataKey="hours"
+        fill="var(--chart-1)"
+        radius={5}
+        isAnimationActive={false}
+      >
+        <LabelList
+          dataKey="hours"
+          position="top"
+          className="fill-foreground"
+          fontSize={12}
+          // Whole hours once they're long, so neighbours don't collide; the tooltip has the exact figure.
+          formatter={(v) => (Number(v) < 100 ? fmtHours(Number(v)) : fmtCount(Math.round(Number(v))))}
+        />
+      </Bar>
+    </BarChart>
+  )
+}
 
 function VerifyCertificate(): React.JSX.Element {
   const [code, setCode] = useState('')
@@ -382,46 +438,15 @@ export function Reports(): React.JSX.Element {
                         />
                         <ChartContainer
                           config={chartConfig}
-                          className="aspect-auto h-[220px] w-full"
+                          className="aspect-auto h-[220px] w-full print:hidden"
                           aria-hidden
                         >
-                          <BarChart
-                            data={r.byMonth.map((m) => ({
-                              label: `${fmtMonth(m.month)} ’${m.month.slice(2, 4)}`,
-                              hours: m.hours
-                            }))}
-                            margin={{ top: 20 }}
-                            accessibilityLayer={false}
-                          >
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                              dataKey="label"
-                              tickLine={false}
-                              axisLine={false}
-                              tickMargin={8}
-                            />
-                            <ChartTooltip
-                              isAnimationActive={false}
-                              cursor={false}
-                              content={<ChartTooltipContent hideIndicator />}
-                            />
-                            <Bar
-                              dataKey="hours"
-                              fill="var(--color-hours)"
-                              radius={5}
-                              isAnimationActive={false}
-                            >
-                              <LabelList
-                                dataKey="hours"
-                                position="top"
-                                className="fill-foreground"
-                                fontSize={12}
-                                // Whole hours once they're long, so neighbours don't collide; the tooltip has the exact figure.
-                                formatter={(v) => (Number(v) < 100 ? fmtHours(Number(v)) : fmtCount(Math.round(Number(v))))}
-                              />
-                            </Bar>
-                          </BarChart>
+                          <MonthBars months={r.byMonth} />
                         </ChartContainer>
+                        {/* The chart above keeps its on-screen width when printed, too narrow or too wide for the page. */}
+                        <div className="hidden text-xs print:block" aria-hidden>
+                          <MonthBars months={r.byMonth} width={PAPER_WIDTH} height={220} />
+                        </div>
                       </Panel>
                       <Panel title="Hours by activity type">
                         <ul className="space-y-3">
