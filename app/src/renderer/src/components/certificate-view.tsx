@@ -12,7 +12,7 @@ export function CertificateView({ cert, className }: { cert: Certificate; classN
   return (
     <article
       className={cn(
-        'mx-auto max-w-[760px] rounded-xl bg-[#fbf8f1] p-2.5 text-[#1f1b16] shadow-[0_1px_2px_rgb(0_0_0/0.08),0_18px_40px_-20px_rgb(0_0_0/0.35)] print:shadow-none',
+        'mx-auto max-w-[760px] rounded-xl bg-[#fbf8f1] p-2.5 text-[#1f1b16]',
         className
       )}
       aria-label="Community service certificate"

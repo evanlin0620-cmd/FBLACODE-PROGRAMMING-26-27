@@ -66,10 +66,13 @@ export function TypeBand({
 
 export function WhenWhere({
   activity,
-  withDate = false
+  withDate = false,
+  wrap = false
 }: {
   activity: Activity
   withDate?: boolean
+  /** Show the whole location over several lines (the activity page); cards keep it to one. */
+  wrap?: boolean
 }): React.JSX.Element {
   return (
     <ul className="space-y-1 text-sm text-muted-foreground">
@@ -83,10 +86,17 @@ export function WhenWhere({
         <Clock className="size-4 shrink-0" aria-hidden />
         <span className="tabular">{fmtRange(activity.startAt, activity.endAt)}</span>
       </li>
-      <li className="flex items-center gap-2">
-        <MapPin className="size-4 shrink-0" aria-hidden />
-        <span className="truncate">{activity.location}</span>
-      </li>
+      {wrap ? (
+        <li className="flex items-start gap-2">
+          <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{activity.location}</span>
+        </li>
+      ) : (
+        <li className="flex items-center gap-2">
+          <MapPin className="size-4 shrink-0" aria-hidden />
+          <span className="truncate" title={activity.location}>{activity.location}</span>
+        </li>
+      )}
     </ul>
   )
 }
@@ -95,15 +105,19 @@ export function WhenWhere({
 export function SignupButton({
   activity,
   onChange,
-  size = 'default'
+  size = 'default',
+  variant
 }: {
   activity: Activity
   /** Reloads the list; passed to withViewTransition so the button-to-pill swap and moved rows animate. */
   onChange: () => Promise<unknown>
   size?: 'default' | 'sm'
+  /** Overrides Sign up's filled look, e.g. outline when something louder (hours to log) shares the page. */
+  variant?: 'default' | 'outline'
 }): React.JSX.Element {
   const join = useMutation('signups.join')
   const cancel = useMutation('signups.cancel')
+  // Set only while Undo can still take the cancel back; cleared the moment it's sent.
   const [leaving, setLeaving] = useState<{ undo: () => void } | null>(null)
   const full = activity.confirmed >= activity.capacity
 
@@ -139,8 +153,9 @@ export function SignupButton({
       if (state !== 'waiting') return
       state = 'sent'
       unsent.delete(commit)
-      const ok = (await cancel.run(activity.id)) !== undefined
+      // Past the point of no return: Undo goes now, and the button shows its spinner while the cancel is sent.
       setLeaving(null)
+      const ok = (await cancel.run(activity.id)) !== undefined
       if (!ok) return
       withViewTransition(onChange)
       refreshNavCounts()
@@ -189,7 +204,7 @@ export function SignupButton({
   return (
     // The visible label starts the accessible name, so voice control still matches "Sign up".
     <Button
-      variant={full ? 'outline' : 'default'}
+      variant={full ? 'outline' : (variant ?? 'default')}
       size={size}
       onClick={doJoin}
       pending={join.pending}
@@ -211,13 +226,13 @@ export function ActivityCard({
   return (
     // Named so signing up crossfades this card (button to pill, bar growing) in place.
     <article
-      className="flex flex-col overflow-hidden rounded-2xl border bg-card transition-colors duration-feedback hover:border-foreground/15"
+      className="flex flex-col overflow-hidden rounded-2xl border bg-card duration-feedback hover:border-foreground/15"
       style={{ viewTransitionName: `card-${activity.id}` }}
     >
       <TypeBand type={activity.type} className="h-16" shared={activity.id} />
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs text-muted-foreground">{activity.type}</span>
+          <span className="text-xs text-muted-foreground">{activity.type}</span>
           <span className="text-xs text-muted-foreground">{fmtDay(activity.startAt)}</span>
         </div>
         <h2 className="mt-1 font-medium">
@@ -259,13 +274,17 @@ export function ActivityCard({
             )}
           </ul>
         )}
-        <div className="mt-auto flex items-end gap-4 pt-4">
-          <CapacityBar activity={activity} className="flex-1" />
-          {activity.mySignup ? (
-            <SignupPill status={activity.mySignup} position={activity.myWaitlistPosition} />
-          ) : (
-            <SignupButton activity={activity} onChange={onChange} />
-          )}
+        {/* Wraps instead of squeezing: 185px is the 20 slot marks and their gaps, so the label never breaks first. */}
+        <div className="mt-auto flex flex-wrap items-end gap-4 pt-4">
+          <CapacityBar activity={activity} className="flex-1 basis-[185px]" />
+          {/* A pill and a button are the same height here, so neighbouring cards' capacity lines stay level. */}
+          <div className="ml-auto flex min-h-9 items-center">
+            {activity.mySignup ? (
+              <SignupPill status={activity.mySignup} position={activity.myWaitlistPosition} />
+            ) : (
+              <SignupButton activity={activity} onChange={onChange} />
+            )}
+          </div>
         </div>
       </div>
     </article>

@@ -27,6 +27,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
+import { TypeMark } from '@/components/activity'
 import { HourPill, Meter, Pill, SignupPill } from '@/components/status'
 import { CertificateView } from '@/components/certificate-view'
 import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
@@ -95,8 +96,8 @@ export function VolunteerDirectory(): React.JSX.Element {
                     <TableRow>
                       <TableHead className="pl-4">Volunteer</TableHead>
                       <TableHead>Skills</TableHead>
-                      <TableHead className="text-right">Approved hours</TableHead>
-                      <TableHead className="pr-4 text-right">Upcoming shifts</TableHead>
+                      <TableHead className="text-right whitespace-normal">Approved hours</TableHead>
+                      <TableHead className="pr-4 text-right whitespace-normal">Upcoming shifts</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -120,13 +121,13 @@ export function VolunteerDirectory(): React.JSX.Element {
                             </span>
                             <span className="min-w-0">
                               <span className="block font-medium">{v.fullName}</span>
-                              <span className="block text-xs break-all text-muted-foreground">
+                              <span className="block text-xs [overflow-wrap:anywhere] text-muted-foreground">
                                 {v.email}
                               </span>
                             </span>
                           </Link>
                         </TableCell>
-                        <TableCell className="min-w-48 whitespace-normal">
+                        <TableCell className="min-w-40 whitespace-normal">
                           <div className="flex flex-wrap gap-1">
                             {v.skills.length === 0 ? (
                               <span className="text-sm text-muted-foreground">None listed</span>
@@ -188,11 +189,11 @@ export function VolunteerRecord(): React.JSX.Element {
       <PageBody>
         <Loader query={q} skeleton="form">
           {({ profile, hours, signups, approvedHours }) => (
-            <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
               <div className="space-y-5">
                 <Panel title="Hours">
                   <p className="flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold tabular">
+                    <span className="text-[32px] leading-none font-medium tracking-[-0.02em] tabular">
                       {fmtHours(approvedHours)}
                     </span>
                     <span className="text-sm text-muted-foreground">
@@ -268,13 +269,17 @@ export function VolunteerRecord(): React.JSX.Element {
                         >
                           <Link
                             to={`/admin/activities/${activity.id}`}
-                            className="font-medium hover:underline"
+                            className="flex min-w-0 items-center gap-3 font-medium hover:underline"
                           >
-                            {activity.title}
+                            <TypeMark type={activity.type} />
+                            <span className="min-w-0">{activity.title}</span>
                           </Link>
-                          <span className="flex items-center gap-3 text-muted-foreground">
+                          <span className="flex shrink-0 items-center gap-3 whitespace-nowrap text-muted-foreground">
                             {fmtDay(activity.startAt)}
-                            <SignupPill status={status} />
+                            {/* One width for every status, so the dates line up. */}
+                            <span className="flex w-22 justify-end">
+                              <SignupPill status={status} />
+                            </span>
                           </span>
                         </li>
                       ))}
@@ -297,7 +302,12 @@ export function VolunteerRecord(): React.JSX.Element {
                       <TableBody>
                         {hours.map((h) => (
                           <TableRow key={h.id}>
-                            <TableCell>{h.activityTitle}</TableCell>
+                            <TableCell className="min-w-48 whitespace-normal">
+                              <span className="flex items-center gap-3">
+                                <TypeMark type={h.activityType} />
+                                <span className="min-w-0">{h.activityTitle}</span>
+                              </span>
+                            </TableCell>
                             <TableCell className="text-muted-foreground">
                               {fmtDate(h.date)}
                             </TableCell>

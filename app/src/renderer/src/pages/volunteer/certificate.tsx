@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState, PageBody, PageHeader } from '@/components/page'
 import { CertificateView } from '@/components/certificate-view'
 import { useMutation } from '@/lib/hooks'
+import { cn } from '@/lib/utils'
 import type { Certificate } from '@shared/types'
 
 export function CertificatePage(): React.JSX.Element {
@@ -44,7 +45,15 @@ export function CertificatePage(): React.JSX.Element {
       <PageBody>
         {cert ? (
           // The one celebration in the app: the certificate prints top to bottom the moment it's created.
-          <CertificateView cert={cert} className={justIssued ? 'animate-reveal' : undefined} />
+          // A clipping window slides down while the certificate inside holds still (transform only); nothing outside it casts a shadow, so the clip loses nothing.
+          <div
+            className={cn(
+              'mx-auto max-w-[760px]',
+              justIssued && 'wipe animate-reveal overflow-clip print:animate-none'
+            )}
+          >
+            <CertificateView cert={cert} className={justIssued ? 'ink' : undefined} />
+          </div>
         ) : (
           <EmptyState
             icon={<Award />}

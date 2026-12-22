@@ -9,8 +9,8 @@ import { Link } from 'react-router'
 import { ArrowUpRight, User, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CalendarButton, TypeMark } from '@/components/activity'
-import { SpotsRow } from '@/components/slots'
-import { fmtDay, fmtHours, fmtRange, tallyUnit } from '@/lib/format'
+import { Slots } from '@/components/slots'
+import { fmtDay, fmtHours, fmtRange, spotsLabel, tallyUnit } from '@/lib/format'
 import { Spring, project, rubberband, velocityTracker } from '@/lib/spring'
 import { cn } from '@/lib/utils'
 import type { Activity } from '@shared/types'
@@ -36,7 +36,7 @@ function useCountdown(stamp: string): string {
 function Countdown({ stamp }: { stamp: string }): React.JSX.Element {
   // Ticking text is hidden from screen readers; the date beside it says the same thing once.
   return (
-    <span className="font-mono text-foreground tabular-nums" aria-hidden>
+    <span className="text-foreground tabular-nums" aria-hidden>
       {useCountdown(stamp)}
     </span>
   )
@@ -62,6 +62,13 @@ export function When({ stamp }: { stamp: string }): React.JSX.Element {
 
 // ---------- Shift sheet ----------
 
+/** While the sheet is a modal the app behind is inert and the scrim takes clicks; leaving, both pass through at once. */
+function setModal(scrim: HTMLElement | null, on: boolean): void {
+  const root = document.getElementById('root')
+  if (root) root.inert = on
+  scrim?.classList.toggle('pointer-events-none', !on)
+}
+
 /** Rises from the bottom; drag it down, press Escape or click outside to put it away. */
 export function ShiftSheet({
   activity,
@@ -72,8 +79,10 @@ export function ShiftSheet({
 }): React.JSX.Element | null {
   const panel = useRef<HTMLDivElement>(null)
   const scrim = useRef<HTMLDivElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const spring = useRef<Spring | null>(null)
-  const drag = useRef({ active: false, startY: 0, startPos: 0, vel: velocityTracker() })
+  // `pointer` is the one pointer that owns the drag; a second finger or pen is ignored until it lets go.
+  const drag = useRef({ pointer: -1, startY: 0, startPos: 0, vel: velocityTracker() })
   const closing = useRef(false)
   // The sheet stays up while it animates away after the parent clears `activity`, so it keeps its own copy.
   const [shown, setShown] = useState<Activity | null>(null)
@@ -89,20 +98,24 @@ export function ShiftSheet({
   const close = useCallback((velocity?: number) => {
     if (!spring.current || closing.current) return
     closing.current = true
+    // The page answers clicks the moment the sheet starts leaving, and the parent puts focus back on the opener now.
+    setModal(scrim.current, false)
+    onCloseRef.current()
+    // Exits are quicker than entrances and never overshoot.
     spring.current.to(height() + 24, {
       velocity,
+      damping: 1,
+      response: 0.22,
       onRest: () => {
         closing.current = false
-        const root = document.getElementById('root')
-        if (root) root.inert = false
         setShown(null)
-        onCloseRef.current()
       }
     })
   }, [])
 
   useLayoutEffect(() => {
     if (!shown || !panel.current) return
+    closing.current = false
     const h = height() // read once: a read after each transform write would force layout every frame
     const apply = (y: number): void => {
       if (!panel.current || !scrim.current) return
@@ -111,50 +124,73 @@ export function ShiftSheet({
     }
     spring.current = new Spring(height() + 24, apply, 0.8, 0.3) // Apple's sheet: damping 0.8, response 0.3
     spring.current.to(0, { damping: 1 })
-    panel.current.focus()
+    closeButton.current?.focus()
     // Modal: the app behind can't be reached by keyboard or screen reader while the sheet is up.
-    const root = document.getElementById('root')
-    if (root) root.inert = true
+    setModal(scrim.current, true)
     const onKey = (e: KeyboardEvent): void => {
+      if (closing.current || !panel.current) return
       if (e.key === 'Escape') close()
+      if (e.key !== 'Tab') return
+      // Tab cycles inside the sheet; with the app behind inert, focus would otherwise fall out to the page body.
+      const items = [...panel.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)')]
+      const first = items[0]
+      const last = items[items.length - 1]
+      const at = document.activeElement
+      if (!first || !last) return
+      if (e.shiftKey ? at === first || !panel.current.contains(at) : at === last || !panel.current.contains(at)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      }
     }
     window.addEventListener('keydown', onKey)
+    const s = scrim.current
     return () => {
       window.removeEventListener('keydown', onKey)
       spring.current?.stop()
-      if (root) root.inert = false
+      setModal(s, false)
     }
   }, [shown, close])
 
   if (!shown) return null
 
   const onPointerDown = (e: React.PointerEvent): void => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('a, button')) return
     const d = drag.current
-    d.active = true
+    if (d.pointer !== -1 || e.button !== 0 || (e.target as HTMLElement).closest('a, button')) return
+    d.pointer = e.pointerId
     d.startY = e.clientY
     d.startPos = spring.current!.x
     spring.current!.stop()
-    closing.current = false
+    if (closing.current) {
+      // Caught on its way out: it's a modal again.
+      closing.current = false
+      setModal(scrim.current, true)
+    }
     d.vel.reset()
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   const onPointerMove = (e: React.PointerEvent): void => {
     const d = drag.current
-    if (!d.active) return
+    if (e.pointerId !== d.pointer) return
     let y = d.startPos + e.clientY - d.startY
     if (y < 0) y = -rubberband(-y, height()) // pulling up past the top resists
     spring.current!.set(y)
     d.vel.add(y)
   }
-  const onPointerUp = (): void => {
+  const onPointerUp = (e: React.PointerEvent): void => {
     const d = drag.current
-    if (!d.active) return
-    d.active = false
+    if (e.pointerId !== d.pointer) return
+    d.pointer = -1
     const v = d.vel.get()
     // Decide from where the flick is going, not where the pointer let go.
     if (spring.current!.x + project(v, 0.99) > height() / 2) close(v)
-    else spring.current!.to(0, { velocity: v, damping: 0.8, response: 0.3 })
+    // A flick back up overshoots a little; a slow let-go settles without one.
+    else spring.current!.to(0, { velocity: v, damping: Math.abs(v) > 300 ? 0.8 : 1, response: 0.3 })
+  }
+  const onPointerCancel = (e: React.PointerEvent): void => {
+    // The system took the pointer (a native scroll, a lost window): not a decision, so the sheet returns open.
+    if (e.pointerId !== drag.current.pointer) return
+    drag.current.pointer = -1
+    spring.current!.to(0, { damping: 1 })
   }
 
   return createPortal(
@@ -171,14 +207,14 @@ export function ShiftSheet({
         aria-modal="true"
         aria-labelledby="sheet-title"
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 mx-auto max-h-[90vh] w-full max-w-[560px] touch-pan-y overflow-y-auto rounded-t-3xl border border-b-0 bg-card text-foreground shadow-[0_-12px_40px_rgb(0_0_0/0.35)] outline-none"
+        className="absolute inset-x-0 bottom-0 mx-auto max-h-[90vh] w-full max-w-[560px] flex touch-pan-y flex-col rounded-t-3xl border border-b-0 bg-card text-foreground shadow-[0_-12px_40px_rgb(0_0_0/0.35)] outline-none"
         style={{ transform: 'translateY(100%)' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
       >
-        <div className="flex touch-none justify-center pt-2.5 pb-1" aria-hidden>
+        <div className="flex cursor-grab touch-none justify-center pt-2.5 pb-1 active:cursor-grabbing" aria-hidden>
           <span className="h-1 w-10 rounded-full bg-track" />
         </div>
         <div className="flex items-start gap-3 px-6 pt-3">
@@ -190,6 +226,7 @@ export function ShiftSheet({
             </h2>
           </div>
           <Button
+            ref={closeButton}
             variant="ghost"
             size="icon-sm"
             className="rounded-full"
@@ -199,20 +236,35 @@ export function ShiftSheet({
             <X />
           </Button>
         </div>
-        <dl className="mx-6 mt-5 divide-y rounded-xl border text-sm">
-          <div className="flex justify-between gap-4 px-4 py-3">
-            <dt className="text-muted-foreground">When</dt>
-            <dd className="text-right tabular-nums">
-              {fmtDay(shown.startAt)} · {fmtRange(shown.startAt, shown.endAt)}
-            </dd>
+        {/* Only the middle scrolls: the title and close stay above it, the actions below, so they never scroll away. */}
+        <div className="min-h-0 overflow-y-auto overscroll-contain pb-5">
+          <dl className="mx-6 mt-5 divide-y rounded-xl border text-sm">
+            <div className="flex justify-between gap-4 px-4 py-3">
+              <dt className="text-muted-foreground">When</dt>
+              <dd className="text-right tabular-nums">
+                {fmtDay(shown.startAt)} · {fmtRange(shown.startAt, shown.endAt)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4 px-4 py-3">
+              <dt className="shrink-0 text-muted-foreground">Where</dt>
+              <dd className="min-w-0 text-right [overflow-wrap:anywhere]">{shown.location}</dd>
+            </div>
+          </dl>
+          <div className="mx-6 mt-5">
+            <WhoIsGoing a={shown} settle />
+            <p
+              className={cn(
+                'mt-2 text-xs',
+                shown.mySignup === 'confirmed' ? 'text-success-fg' : 'text-warning'
+              )}
+            >
+              {shown.mySignup === 'confirmed'
+                ? 'Your spot is confirmed.'
+                : `You’re #${shown.myWaitlistPosition ?? '?'} on the waitlist. You’ll get the first spot that opens.`}
+            </p>
           </div>
-          <div className="flex justify-between gap-4 px-4 py-3">
-            <dt className="text-muted-foreground">Where</dt>
-            <dd className="truncate text-right">{shown.location}</dd>
-          </div>
-        </dl>
-        <WhoIsGoing a={shown} />
-        <div className="flex flex-wrap gap-2 px-6 pt-5 pb-7">
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2 border-t px-6 pt-4 pb-6">
           <CalendarButton activityId={shown.id} size="default" className="flex-1" />
           <Button variant="ghost" asChild>
             <Link to={`/activities/${shown.id}`} onClick={() => close()}>
@@ -226,75 +278,76 @@ export function ShiftSheet({
   )
 }
 
+/** The "Who's going" tiles settle in on the first sheet of the session only; after that the sheet is a tool. */
+let tilesPlayed = false
+
 /**
  * The shift's sign-up sheet at full size: a tile per spot, "You" on yours, taken spots filled, "Open" on the rest.
  * Volunteers only ever see their own records, so other people's spots carry no names.
  */
-/** The "Who's going" tiles settle in on the first sheet of the session only; after that the sheet is a tool. */
-let tilesPlayed = false
-
-function WhoIsGoing({ a }: { a: Activity }): React.JSX.Element {
-  const [play] = useState(() => !tilesPlayed)
+export function WhoIsGoing({
+  a,
+  settle = false
+}: {
+  a: Activity
+  /** The shift sheet's once-a-session entrance; the activity page draws them at rest. */
+  settle?: boolean
+}): React.JSX.Element {
+  const [play] = useState(() => settle && !tilesPlayed)
   useEffect(() => {
-    tilesPlayed = true
-  }, [])
+    if (settle) tilesPlayed = true
+  }, [settle])
   const open = Math.max(0, a.capacity - a.confirmed)
   const mine = a.mySignup === 'confirmed'
-  const status = mine
-    ? 'Your spot is confirmed.'
-    : `You’re #${a.myWaitlistPosition ?? '?'} on the waitlist. You’ll get the first spot that opens.`
-  if (a.capacity > 40) {
-    return (
-      <section aria-label="Who's going" className="mx-6 mt-5 space-y-2">
-        <SpotsRow confirmed={a.confirmed} capacity={a.capacity} waitlisted={a.waitlisted} />
-        <p className={cn('text-xs', mine ? 'text-success-fg' : 'text-warning')}>{status}</p>
-      </section>
-    )
-  }
   const tiles: ('you' | 'taken' | 'open')[] = [
     ...(mine ? ['you' as const] : []),
     ...Array.from({ length: a.confirmed - (mine ? 1 : 0) }, () => 'taken' as const),
     ...Array.from({ length: open }, () => 'open' as const)
   ]
   return (
-    <section aria-labelledby="going-title" className="mx-6 mt-5">
+    <section aria-labelledby="going-title">
       <div className="mb-2 flex items-baseline justify-between">
         <h3 id="going-title" className="text-sm font-medium">
           Who&rsquo;s going
         </h3>
-        <p className="font-mono text-xs text-text-2 tabular-nums">
-          {open ? `${open} of ${a.capacity} spots open` : `Full · ${a.capacity} of ${a.capacity}`}
+        <p className={cn('text-xs tabular-nums', open ? 'text-text-2' : 'text-warning')}>
+          {spotsLabel(a)}
         </p>
       </div>
-      <ul
-        className="grid grid-cols-[repeat(10,2.75rem)] gap-1.5"
-        aria-label={`${a.confirmed} of ${a.capacity} spots taken${mine ? ', one of them yours' : ''}`}
-      >
-        {tiles.map((t, i) => (
-          <li
-            key={i}
-            aria-hidden
-            className={cn(
-              'grid size-11 place-items-center rounded-md text-xs',
-              play && 'animate-tile',
-              t === 'you' && 'bg-primary font-medium text-primary-foreground',
-              // A light wash of the slot colour: taken spots read as filled without three dark blocks beside "You".
-              t === 'taken' && 'bg-[var(--slot-filled)]/12 text-[var(--slot-filled)]',
-              t === 'open' && 'border border-dashed border-input text-muted-foreground'
-            )}
-            style={play ? { animationDelay: `${step('tile', Math.min(i, 10))}ms` } : undefined}
-          >
-            {t === 'you' ? (
-              'You'
-            ) : t === 'taken' ? (
-              <User className="size-[18px]" strokeWidth={1.75} />
-            ) : (
-              'Open'
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className={cn('mt-2 text-xs', mine ? 'text-success-fg' : 'text-warning')}>{status}</p>
+      {a.capacity > 40 ? (
+        <Slots filled={a.confirmed} total={a.capacity} label={spotsLabel(a)} />
+      ) : (
+        <ul
+          // Ten across in the 560px sheet; fewer or more as the activity page's panel allows.
+          className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5"
+          aria-label={`${a.confirmed} of ${a.capacity} spots taken${mine ? ', one of them yours' : ''}`}
+        >
+          {tiles.map((t, i) => (
+            <li
+              key={i}
+              aria-hidden
+              className={cn(
+                'grid aspect-square place-items-center rounded-md text-xs',
+                play && 'animate-tile',
+                t === 'you' && 'bg-primary font-medium text-primary-foreground',
+                // A light wash of the slot colour: taken spots read as filled without three dark blocks beside "You".
+                t === 'taken' && 'bg-[var(--slot-filled)]/12 text-[var(--slot-filled)]',
+                t === 'open' && 'border border-dashed border-input text-muted-foreground'
+              )}
+              // A diagonal wave across the 10-column grid: column plus row, so later rows keep sweeping instead of landing in a lump.
+              style={play ? { animationDelay: `${step('tile', Math.min((i % 10) + Math.floor(i / 10), 12))}ms` } : undefined}
+            >
+              {t === 'you' ? (
+                'You'
+              ) : t === 'taken' ? (
+                <User className="size-[18px]" strokeWidth={1.75} />
+              ) : (
+                'Open'
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -330,11 +383,16 @@ export function TallyMarks({
   const groups = Array.from({ length: total / 5 }, (_, g) => marks.slice(g * 5, g * 5 + 5))
   const color = (m: Mark): string =>
     m === 'approved' ? 'var(--primary)' : m === 'pending' ? 'var(--pending-a)' : 'var(--track)'
-  const draw = (i: number, m: Mark): { className?: string; style?: React.CSSProperties } =>
+  // Drawn with the pen: an upright grows down from its top, the fifth stroke across from its start.
+  const draw = (i: number, m: Mark, slash: boolean): { className?: string; style?: React.CSSProperties } =>
     intro && m === 'approved'
       ? {
-          className: 'animate-tally [stroke-dasharray:1]',
-          style: { animationDelay: `${step('tally', Math.min(i, 24))}ms` }
+          className: cn(
+            'animate-tally [transform-box:fill-box]',
+            slash ? 'origin-bottom-left [--tally-from:0]' : 'origin-top'
+          ),
+          // Capped at the tenth stroke so the pen finishes with the figure's count-up.
+          style: { animationDelay: `${step('tally', Math.min(i, 10))}ms` }
         }
       : {}
   const left = Math.max(0, goal - approved)
@@ -375,8 +433,7 @@ export function TallyMarks({
               stroke={color(m)}
               strokeWidth={6}
               strokeLinecap="round"
-              pathLength={1}
-              {...draw(gi * 5 + i, m)}
+              {...draw(gi * 5 + i, m, false)}
             />
           ))}
           {g[4] !== 'open' && (
@@ -388,8 +445,7 @@ export function TallyMarks({
               stroke={color(g[4]!)}
               strokeWidth={5}
               strokeLinecap="round"
-              pathLength={1}
-              {...draw(gi * 5 + 4, g[4]!)}
+              {...draw(gi * 5 + 4, g[4]!, true)}
             />
           )}
         </svg>

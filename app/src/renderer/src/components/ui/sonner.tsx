@@ -22,6 +22,7 @@ const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
       }}
       style={
         {
+          fontFamily: "inherit", // Sonner sets its own system font
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",

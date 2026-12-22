@@ -16,6 +16,8 @@ export function openDb(file: string): Db {
   // Columns added after release: CREATE IF NOT EXISTS won't add them to an existing database.
   addColumn(db, 'signups', 'reminded_at TEXT')
   addColumn(db, 'certificates', 'activities TEXT')
+  addColumn(db, 'certificates', 'volunteer_name TEXT')
+  addColumn(db, 'certificates', 'organization TEXT')
   return db
 }
 
@@ -40,6 +42,9 @@ export function tx<T>(db: Db, fn: () => T): T {
     throw err
   }
 }
+
+/** A LIKE pattern for "contains q", with q's own % _ and \ taken literally. Use it with `LIKE ? ESCAPE '\'`. */
+export const contains = (q: string): string => `%${q.replace(/[\\%_]/g, '\\$&')}%`
 
 /** Shorthand: one row or undefined. */
 export function one<T>(db: Db, sql: string, ...params: (string | number | null)[]): T | undefined {

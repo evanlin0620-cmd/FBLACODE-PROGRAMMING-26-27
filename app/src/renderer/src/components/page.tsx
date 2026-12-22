@@ -97,11 +97,17 @@ export function LoadingSkeleton({ kind }: { kind: Shape }): React.JSX.Element {
         [0, 1, 2].map((i) => <Skeleton key={i} className="h-16 max-w-xl rounded-md" />)}
       {kind === 'home' && (
         <div className="space-y-6">
-          <Skeleton className="h-40 rounded-2xl" />
-          <Skeleton className="h-6 w-44" />
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {/* The Agenda's shape: the hours card, the 7-day strip, a day heading and its rows. */}
+          <Skeleton className="h-[92px] rounded-2xl" />
+          <div className="grid grid-cols-7 gap-1.5">
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <Skeleton key={i} className="h-[76px] rounded-xl" />
+            ))}
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-28" />
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-56 rounded-2xl" />
+              <Skeleton key={i} className="h-[68px] rounded-xl" />
             ))}
           </div>
         </div>

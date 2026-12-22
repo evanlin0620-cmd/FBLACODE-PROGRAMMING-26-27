@@ -4,7 +4,7 @@ import { CalendarDays } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Loader, PageBody, PageHeader } from '@/components/page'
 import { SignupPill } from '@/components/status'
-import { CalendarButton, DateTile, SignupButton } from '@/components/activity'
+import { CalendarButton, DateTile, SignupButton, TypeMark } from '@/components/activity'
 import { useQuery } from '@/lib/hooks'
 import { fmtDay, fmtRange } from '@/lib/format'
 
@@ -40,17 +40,25 @@ export function MyShifts(): React.JSX.Element {
                 {list.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-4 p-4">
                     <DateTile stamp={a.startAt} />
-                    <div className="min-w-0 flex-1">
+                    <TypeMark type={a.type} size={40} />
+                    {/* basis-64: a long title keeps a readable width; the actions wrap under it instead. */}
+                    <div className="min-w-0 flex-1 basis-64">
                       <Link to={`/activities/${a.id}`} className="font-medium hover:underline">
                         {a.title}
                       </Link>
-                      <p className="text-sm text-muted-foreground tabular">
-                        {fmtDay(a.startAt)} · {fmtRange(a.startAt, a.endAt)} · {a.location}
+                      {/* The tile beside it shows the date, so sighted readers only need the weekday. */}
+                      <p className="text-sm text-text-2 tabular">
+                        <span className="sr-only">{fmtDay(a.startAt)}</span>
+                        <span aria-hidden>{fmtDay(a.startAt).slice(0, 3)}</span> ·{' '}
+                        {fmtRange(a.startAt, a.endAt)}
                       </p>
+                      <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">{a.location}</p>
                     </div>
-                    <SignupPill status={a.mySignup!} position={a.myWaitlistPosition} />
-                    <CalendarButton activityId={a.id} />
-                    <SignupButton activity={a} onChange={q.reload} size="sm" />
+                    <div className="ml-auto flex shrink-0 items-center gap-4">
+                      <SignupPill status={a.mySignup!} position={a.myWaitlistPosition} />
+                      <CalendarButton activityId={a.id} />
+                      <SignupButton activity={a} onChange={q.reload} size="sm" />
+                    </div>
                   </li>
                 ))}
               </ul>

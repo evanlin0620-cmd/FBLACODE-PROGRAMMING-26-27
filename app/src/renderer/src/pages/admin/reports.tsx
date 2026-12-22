@@ -51,6 +51,7 @@ import {
 import { useSession } from '@/lib/session'
 import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
 import { step } from '@/lib/motion'
+import { typeInk } from '@/lib/activity-style'
 
 /** How a volunteer reads in the filter's suggestions; typing it exactly is what picks them. */
 const volunteerLabel = (v: { fullName: string; email: string }): string =>
@@ -114,7 +115,7 @@ const EntryLedger = memo(function EntryLedger({
               {m.drawn.map((r, i) => (
                 <li
                   key={i}
-                  className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 transition-colors duration-feedback hover:bg-foreground/[0.04] print:break-inside-avoid print:grid-cols-[minmax(0,1fr)_96px_56px] print:py-1.5"
+                  className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 duration-feedback hover:bg-foreground/[0.04] print:break-inside-avoid print:grid-cols-[minmax(0,1fr)_96px_56px] print:py-1.5"
                 >
                   {/* Not printed: thousands of icons made a year’s PDF slow and 5x larger; the type is named in text. */}
                   <span className="print:hidden">
@@ -128,7 +129,7 @@ const EntryLedger = memo(function EntryLedger({
                       {r.volunteerName} · {r.activityType}
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {fmtDay(r.date)}
                   </span>
                   <span className="text-right text-sm font-medium tabular-nums">
@@ -163,13 +164,14 @@ function VerifyCertificate(): React.JSX.Element {
       title="Verify a certificate"
       description="Enter the code printed on a certificate to confirm it’s real."
     >
-      <form onSubmit={submit} noValidate className="flex items-start gap-2">
-        <div className="flex-1">
-          <FormField label="Code" error={verify.fieldErrors._}>
-            {(p) => (
+      <form onSubmit={submit} noValidate>
+        <FormField label="Code" error={verify.fieldErrors._}>
+          {(p) => (
+            // The button sits in the input's row, so the two stay level when an error shows under them.
+            <div className="flex gap-2">
               <Input
                 {...p}
-                className="font-mono uppercase"
+                className="flex-1 font-mono uppercase"
                 placeholder="ABCD-1234"
                 maxLength={9}
                 value={code}
@@ -178,12 +180,12 @@ function VerifyCertificate(): React.JSX.Element {
                   verify.clearField('_')
                 }}
               />
-            )}
-          </FormField>
-        </div>
-        <Button type="submit" variant="outline" className="mt-[22px]" pending={verify.pending}>
-          <ShieldCheck aria-hidden /> Verify
-        </Button>
+              <Button type="submit" variant="outline" pending={verify.pending}>
+                <ShieldCheck aria-hidden /> Verify
+              </Button>
+            </div>
+          )}
+        </FormField>
       </form>
     </Panel>
   )
@@ -211,6 +213,15 @@ export function Reports(): React.JSX.Element {
   const pdf = useMutation('reports.savePdf')
   const entries = useShowMore(report.data?.rows, filter)
   const rangeError = report.error?.fields?.to
+  // A typed name that isn't one of the suggestions has no id, and the query would quietly widen to everyone.
+  const invalidVolunteer = who.trim() !== '' && volunteerId === undefined
+  // Exports belong to a result: this filter's, valid, loaded without error. A stale result (a filter just changed) waits.
+  const ready =
+    !invalidVolunteer &&
+    !report.error &&
+    report.data !== undefined &&
+    JSON.stringify(report.data.filter) === JSON.stringify(filter)
+  const updating = !invalidVolunteer && !report.error && report.data !== undefined && !ready
 
   return (
     <>
@@ -221,17 +232,17 @@ export function Reports(): React.JSX.Element {
           <>
             <Button
               variant="outline"
-              disabled={!report.data}
+              disabled={!ready}
               pending={csv.pending}
               onClick={async () => {
-                const r = await csv.run(filter)
+                const r = await csv.run(report.data!.filter)
                 if (r?.saved) toast.success('CSV saved.', { description: r.path })
               }}
             >
               <FileSpreadsheet aria-hidden /> Export CSV
             </Button>
             <Button
-              disabled={!report.data}
+              disabled={!ready}
               pending={pdf.pending}
               onClick={async () => {
                 flushSync(entries.showAll) // the PDF is this page, so it must hold every entry
@@ -245,7 +256,7 @@ export function Reports(): React.JSX.Element {
         }
       />
       <PageBody className="space-y-5">
-        <div className="grid gap-5 lg:grid-cols-[1fr_340px]" data-print-hide>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" data-print-hide>
           <Panel title="Filters">
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="From">
@@ -286,11 +297,7 @@ export function Reports(): React.JSX.Element {
                   email, so two people with the same name stay apart. */}
               <FormField
                 label="Volunteer"
-                error={
-                  who.trim() && volunteerId === undefined
-                    ? 'Pick a name from the suggestions.'
-                    : undefined
-                }
+                error={invalidVolunteer ? 'Pick a name from the suggestions.' : undefined}
               >
                 {(p) => (
                   <>
@@ -315,10 +322,20 @@ export function Reports(): React.JSX.Element {
           <VerifyCertificate />
         </div>
 
-        {rangeError ? null : (
+        {/* The room is always held, so the page doesn't jump when the note comes and goes. */}
+        <p role="status" className="-mb-2 h-5 text-sm text-muted-foreground" data-print-hide>
+          {updating ? 'Updating report…' : ''}
+        </p>
+        {invalidVolunteer ? (
+          <EmptyState
+            icon={<FileText />}
+            title="Choose a volunteer to see their hours"
+            description="Pick one from the suggestions, or clear the field to include everyone."
+          />
+        ) : rangeError ? null : (
           <Loader query={report} skeleton="table">
             {(r) => (
-              <div className="space-y-5">
+              <div className="space-y-5" aria-busy={updating}>
                 <div className="hidden print:block">
                   <h1 className="text-2xl font-semibold">Volunteer hours report</h1>
                   <p className="text-sm text-zinc-600">
@@ -384,6 +401,7 @@ export function Reports(): React.JSX.Element {
                               tickMargin={8}
                             />
                             <ChartTooltip
+                              isAnimationActive={false}
                               cursor={false}
                               content={<ChartTooltipContent hideIndicator />}
                             />
@@ -398,6 +416,8 @@ export function Reports(): React.JSX.Element {
                                 position="top"
                                 className="fill-foreground"
                                 fontSize={12}
+                                // Whole hours once they're long, so neighbours don't collide; the tooltip has the exact figure.
+                                formatter={(v) => (Number(v) < 100 ? fmtHours(Number(v)) : fmtCount(Math.round(Number(v))))}
                               />
                             </Bar>
                           </BarChart>
@@ -406,20 +426,24 @@ export function Reports(): React.JSX.Element {
                       <Panel title="Hours by activity type">
                         <ul className="space-y-3">
                           {r.byType.map((t, i) => (
-                            <li key={t.type}>
-                              <div className="mb-1 flex justify-between text-sm">
-                                <span>{t.type}</span>
-                                <span className="text-muted-foreground tabular">
-                                  {fmtHours(t.hours)} h ·{' '}
-                                  {Math.round((t.hours / r.totalHours) * 100)}%
-                                </span>
+                            <li key={t.type} className="flex items-center gap-3">
+                              <TypeMark type={t.type} size={32} />
+                              <div className="min-w-0 flex-1">
+                                <div className="mb-1 flex justify-between text-sm">
+                                  <span>{t.type}</span>
+                                  <span className="text-muted-foreground tabular">
+                                    {fmtHours(t.hours)} h ·{' '}
+                                    {Math.round((t.hours / r.totalHours) * 100)}%
+                                  </span>
+                                </div>
+                                <Meter
+                                  value={t.hours}
+                                  max={r.totalHours}
+                                  color={typeInk(t.type)}
+                                  label={`${t.type} share of hours`}
+                                  introDelay={step('meter', i)}
+                                />
                               </div>
-                              <Meter
-                                value={t.hours}
-                                max={r.totalHours}
-                                label={`${t.type} share of hours`}
-                                introDelay={step('meter', i)}
-                              />
                             </li>
                           ))}
                         </ul>

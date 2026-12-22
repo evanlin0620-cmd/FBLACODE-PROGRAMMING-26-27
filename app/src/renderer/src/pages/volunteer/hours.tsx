@@ -22,15 +22,22 @@ import {
 } from '@/components/ui/table'
 import { FieldGroup } from '@/components/ui/field'
 import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
+import { TypeMark } from '@/components/activity'
 import { HourPill } from '@/components/status'
 import { FormField, numberValue } from '@/components/form'
-import { useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
+import { useLiveCheck, useMutation, useQuery, useShowMore, type Query } from '@/lib/hooks'
 import { logHoursSchema } from '@shared/schemas'
+import type { ApiMap } from '@shared/api'
 import { fmtDate, fmtDay, fmtHours } from '@/lib/format'
 import { withViewTransition } from '@/lib/utils'
 
-function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.JSX.Element {
-  const shifts = useQuery('hours.loggable')
+function LogHoursForm({
+  shifts,
+  onLogged
+}: {
+  shifts: Query<ApiMap['hours.loggable']['out']>
+  onLogged: (id: number) => void
+}): React.JSX.Element {
   const log = useMutation('hours.log', { success: 'Hours sent for approval.' })
   // "Log hours" on the volunteer home links here with ?shift=<id>, so that shift is already picked.
   const [params] = useSearchParams()
@@ -97,7 +104,8 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
                 id={p.id}
                 aria-invalid={p['aria-invalid']}
                 aria-describedby={p['aria-describedby']}
-                className="w-full"
+                // Two lines at most: the date is what tells two shifts of one activity apart.
+                className="min-h-9 w-full py-1.5 text-left whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-2"
               >
                 <SelectValue placeholder="Pick a finished shift" />
               </SelectTrigger>
@@ -160,6 +168,8 @@ function LogHoursForm({ onLogged }: { onLogged: (id: number) => void }): React.J
 
 export function MyHours(): React.JSX.Element {
   const q = useQuery('hours.mine')
+  // Read here as well as in the form: while a shift still needs hours, sending them is the page's one filled button.
+  const shifts = useQuery('hours.loggable')
   const [fresh, setFresh] = useState<number | null>(null)
   const page = useShowMore(q.data)
   const approved =
@@ -171,7 +181,7 @@ export function MyHours(): React.JSX.Element {
         title="My hours"
         subtitle="Log hours after each shift. They count once an admin approves them."
         actions={
-          <Button asChild variant={approved > 0 ? 'default' : 'outline'}>
+          <Button asChild variant={shifts.data?.length === 0 && approved > 0 ? 'default' : 'outline'}>
             <Link to="/certificate">
               <Award aria-hidden /> Get my certificate
             </Link>
@@ -179,9 +189,10 @@ export function MyHours(): React.JSX.Element {
         }
       />
       <PageBody>
-        <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
           <Panel title="Log hours" description="For shifts you were confirmed for.">
             <LogHoursForm
+              shifts={shifts}
               onLogged={(id) => {
                 setFresh(id)
                 withViewTransition(q.reload)
@@ -207,26 +218,32 @@ export function MyHours(): React.JSX.Element {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Activity</TableHead>
-                          <TableHead className="w-32">Date</TableHead>
-                          <TableHead className="w-16 text-right">Hours</TableHead>
-                          <TableHead className="w-32">Status</TableHead>
+                          <TableHead className="w-28">Date</TableHead>
+                          <TableHead className="w-14 text-right">Hours</TableHead>
+                          <TableHead className="w-28">Status</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {page.shown.map((h) => (
                           // The row just logged holds a faint wash for a moment, so the eye finds what changed.
+                          // On each cell: a row can't hold a positioned layer.
                           <TableRow
                             key={h.id}
-                            className={h.id === fresh ? 'animate-flash' : undefined}
+                            className={h.id === fresh ? '[&>td]:flash-wash' : undefined}
                             style={{ viewTransitionName: `log-${h.id}` }}
                           >
                             <TableCell className="whitespace-normal">
-                              <p className="font-medium">{h.activityTitle}</p>
-                              {h.status === 'rejected' && h.reviewNote && (
-                                <p className="mt-0.5 text-sm text-destructive">
-                                  Reason: {h.reviewNote}
-                                </p>
-                              )}
+                              <div className="flex items-center gap-2.5">
+                                <TypeMark type={h.activityType} />
+                                <div className="min-w-0">
+                                  <p className="font-medium">{h.activityTitle}</p>
+                                  {h.status === 'rejected' && h.reviewNote && (
+                                    <p className="mt-0.5 text-sm text-destructive">
+                                      Reason: {h.reviewNote}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
                             </TableCell>
                             <TableCell className="text-muted-foreground">
                               {fmtDate(h.date)}

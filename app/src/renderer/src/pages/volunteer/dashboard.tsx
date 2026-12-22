@@ -3,15 +3,16 @@
  * Approved hours as a one-line tally, any finished shifts still owed hours, a 7-day strip that jumps to a day,
  * then one list of your shifts and the suggested ones, grouped by day, each row with its own action.
  */
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { CalendarX, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Loader, PageBody, PageHeader, EmptyState } from '@/components/page'
 import { SignupButton } from '@/components/activity'
+import { SignupPill } from '@/components/status'
 import { CountUp } from '@/components/count-up'
 import { ShiftSheet, TallyMarks, When } from '@/components/journey'
-import { TYPE_STYLE } from '@/lib/activity-style'
+import { typeInk } from '@/lib/activity-style'
 import { useQuery, useWelcome } from '@/lib/hooks'
 import { fmtDay, fmtHours, fmtTime, spotsLabel } from '@/lib/format'
 import { cn, entrance } from '@/lib/utils'
@@ -27,7 +28,9 @@ export function VolunteerDashboard(): React.JSX.Element {
   const q = useQuery('dashboard.volunteer')
   const welcome = useWelcome()
   // Once per login the page settles in top to bottom; rows stagger --enter-gap apart, capped so a long list doesn't wait.
-  const enter = (i: number): ReturnType<typeof entrance> => entrance(welcome, step('enter', Math.min(i, 8)), 6)
+  // The lead (hours) rises furthest and later blocks less (10/8/6/4px), so the wave isn't a metronome; 0 is opacity only.
+  const enter = (i: number, rise = 4): ReturnType<typeof entrance> =>
+    entrance(welcome, step('enter', Math.min(i, 8)), rise)
   const [open, setOpen] = useState<Activity | null>(null)
   const opener = useRef<HTMLElement | null>(null)
 
@@ -46,7 +49,7 @@ export function VolunteerDashboard(): React.JSX.Element {
           </Button>
         }
       />
-      <PageBody className="max-w-[760px]">
+      <PageBody className="mx-0 max-w-[760px]">
         <Loader query={q} skeleton="home">
           {(d) => {
             const mine = new Set(d.upcoming.map((a) => a.id))
@@ -64,90 +67,112 @@ export function VolunteerDashboard(): React.JSX.Element {
               dt.setDate(dt.getDate() + i)
               const k = dayKey(dt)
               const on = rows.filter((r) => r.a.startAt.startsWith(k))
-              return { dt, k, mine: on.filter((r) => !r.rec).length, sug: on.filter((r) => r.rec).length }
+              return {
+                dt,
+                k,
+                mine: on.filter((r) => !r.rec).length,
+                sug: on.filter((r) => r.rec).length
+              }
             })
             const left = Math.max(0, d.hourGoal - d.approvedHours)
-            const jump = (k: string): void => {
+            // A keyboard press jumps at once (keyboard actions never animate); a click scrolls smoothly.
+            const jump = (k: string, keyboard: boolean): void => {
               const day = document.getElementById(`agenda-${k}`)
               day?.scrollIntoView({
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                behavior:
+                  keyboard || matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'instant'
+                    : 'smooth',
                 block: 'start'
               })
               day?.querySelector('h2')?.focus({ preventScroll: true })
             }
-            let n = 3
+            let n = 2
             return (
               <div className="space-y-6">
-                {/* Hours, as one line: the number, the tally, what's left. */}
-                <section
-                  aria-label="Service hours"
-                  {...enter(0)}
-                  className={cn(
-                    'flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border bg-card px-5 py-4',
-                    enter(0).className
-                  )}
+                {/* One card for one topic: the hours line, then any finished shifts still owed hours, under a hairline. */}
+                <div
+                  {...enter(0, 10)}
+                  className={cn('divide-y rounded-2xl border bg-card px-5', enter(0, 10).className)}
                 >
-                  <div className="shrink-0 tabular-nums">
-                    <p>
-                      <span className="text-3xl font-medium tracking-[-0.02em]">
-                        <CountUp value={d.approvedHours} format={fmtHours} intro={welcome} delay={step('figure', 5)} />
-                      </span>
-                      <span className="ml-1.5 text-sm text-text-2">of {fmtHours(d.hourGoal)} h approved</span>
-                    </p>
-                    {/* Under the number, not after the tally, so the row never wraps at 960. */}
-                    <p className="mt-0.5 text-xs text-text-2">
-                      {d.pendingHours > 0 && <>{fmtHours(d.pendingHours)} waiting · </>}
-                      {left > 0 ? (
-                        `${fmtHours(left)} to go`
-                      ) : (
-                        <Link to="/certificate" className="font-medium text-foreground underline underline-offset-4">
-                          Goal reached: get my certificate
+                  {/* Hours, as one line: the number, the tally, what's left. */}
+                  <section
+                    aria-label="Service hours"
+                    className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4"
+                  >
+                    <div className="shrink-0 tabular-nums">
+                      <p>
+                        <span className="text-3xl font-medium tracking-[-0.02em]">
+                          <CountUp
+                            value={d.approvedHours}
+                            format={fmtHours}
+                            intro={welcome}
+                            delay={step('meter', 0)}
+                          />
+                        </span>
+                        <span className="ml-1.5 text-sm text-text-2">
+                          of {fmtHours(d.hourGoal)} h approved
+                        </span>
+                      </p>
+                      {/* Under the number, not after the tally, so the row never wraps at 960. */}
+                      <p className="mt-0.5 text-xs text-text-2">
+                        {d.pendingHours > 0 && <>{fmtHours(d.pendingHours)} waiting · </>}
+                        {left > 0 ? (
+                          `${fmtHours(left)} to go`
+                        ) : (
+                          <Link
+                            to="/certificate"
+                            className="font-medium text-foreground underline underline-offset-4 duration-feedback hover:decoration-primary not-focus-visible:active:text-primary"
+                          >
+                            Goal reached: get my certificate
+                          </Link>
+                        )}
+                      </p>
+                    </div>
+                    <TallyMarks
+                      approved={d.approvedHours}
+                      pending={d.pendingHours}
+                      goal={d.hourGoal}
+                      intro={welcome}
+                    />
+                  </section>
+
+                  {/* Hours to log: the one loud thing on the page. */}
+                  {d.toLog.length > 0 && (
+                    <section aria-label="Needs your hours" className="divide-y">
+                      {d.toLog.slice(0, 3).map((s) => (
+                        <div
+                          key={s.activityId}
+                          className="flex items-center justify-between gap-4 py-3"
+                        >
+                          <p className="min-w-0 text-sm">
+                            <span className="font-medium">{s.title}</span>{' '}
+                            <span className="text-text-2">
+                              finished {fmtDay(s.startAt)}, hours not logged
+                            </span>
+                          </p>
+                          <Button size="sm" asChild>
+                            <Link to={`/hours?shift=${s.activityId}`}>Log hours</Link>
+                          </Button>
+                        </div>
+                      ))}
+                      {d.toLog.length > 3 && (
+                        <Link
+                          to="/hours"
+                          className="inline-block py-2 text-sm underline underline-offset-4 duration-feedback hover:decoration-primary not-focus-visible:active:text-primary"
+                        >
+                          and {d.toLog.length - 3} more to log
                         </Link>
                       )}
-                    </p>
-                  </div>
-                  <TallyMarks
-                    approved={d.approvedHours}
-                    pending={d.pendingHours}
-                    goal={d.hourGoal}
-                    intro={welcome}
-                  />
-                </section>
-
-                {/* Hours to log: the one loud thing on the page. */}
-                {d.toLog.length > 0 && (
-                  <section
-                    aria-label="Needs your hours"
-                    {...enter(1)}
-                    className={cn('space-y-2', enter(1).className)}
-                  >
-                    {d.toLog.slice(0, 3).map((s) => (
-                      <div
-                        key={s.activityId}
-                        className="flex items-center justify-between gap-4 rounded-xl border bg-card py-3 pr-3 pl-4"
-                      >
-                        <p className="min-w-0 text-sm">
-                          <span className="font-medium">{s.title}</span>{' '}
-                          <span className="text-text-2">finished {fmtDay(s.startAt)}, hours not logged</span>
-                        </p>
-                        <Button size="sm" asChild>
-                          <Link to={`/hours?shift=${s.activityId}`}>Log hours</Link>
-                        </Button>
-                      </div>
-                    ))}
-                    {d.toLog.length > 3 && (
-                      <Link to="/hours" className="text-sm underline underline-offset-4">
-                        and {d.toLog.length - 3} more to log
-                      </Link>
-                    )}
-                  </section>
-                )}
+                    </section>
+                  )}
+                </div>
 
                 {/* The next seven days. */}
                 <nav
                   aria-label="Next seven days"
-                  {...enter(2)}
-                  className={cn('grid grid-cols-7 gap-1.5', enter(2).className)}
+                  {...enter(1, 8)}
+                  className={cn('grid grid-cols-7 gap-1.5', enter(1, 8).className)}
                 >
                   {strip.map(({ dt, k, mine: m, sug }, i) => {
                     const has = m + sug > 0
@@ -157,11 +182,14 @@ export function VolunteerDashboard(): React.JSX.Element {
                         key={k}
                         type="button"
                         disabled={!has}
-                        onClick={() => jump(days.find((x) => x >= k) ?? k)}
+                        onClick={(e) => jump(days.find((x) => x >= k) ?? k, e.detail === 0)}
                         className={cn(
-                          'flex flex-col items-center gap-0.5 rounded-xl border bg-card py-2 transition-[scale,border-color] duration-feedback ease-snappy',
-                          today && 'border-foreground font-semibold ring-1 ring-foreground ring-inset',
-                          has ? 'hover:border-input not-focus-visible:active:scale-[0.97]' : !today && 'text-muted-foreground'
+                          'flex flex-col items-center gap-0.5 rounded-xl border bg-card py-2 transition-transform duration-feedback ease-snappy',
+                          today &&
+                            'border-foreground font-semibold ring-1 ring-foreground ring-inset',
+                          has
+                            ? 'hover:border-input motion-safe:not-focus-visible:active:scale-[0.97]'
+                            : !today && 'text-muted-foreground'
                         )}
                       >
                         <span className="text-xs">
@@ -174,18 +202,25 @@ export function VolunteerDashboard(): React.JSX.Element {
                         </span>
                         <span className="flex h-2 items-center gap-1" aria-hidden>
                           {m > 0 && <span className="size-2 rounded-full bg-current" />}
-                          {sug > 0 && <span className="size-2 rounded-full border-[1.5px] border-current" />}
+                          {sug > 0 && (
+                            <span className="size-2 rounded-full border-[1.5px] border-current" />
+                          )}
                         </span>
                       </button>
                     )
                   })}
                 </nav>
-                <p {...enter(2)} className={cn('-mt-3 flex gap-4 text-xs text-text-2', enter(2).className)} aria-hidden>
+                <p
+                  {...enter(1, 8)}
+                  className={cn('-mt-3 flex gap-4 text-xs text-text-2', enter(1, 8).className)}
+                  aria-hidden
+                >
                   <span className="flex items-center gap-1.5">
                     <span className="size-2 rounded-full bg-foreground" /> your shift
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full border-[1.5px] border-foreground" /> suggested
+                    <span className="size-2 rounded-full border-[1.5px] border-foreground" />{' '}
+                    suggested
                   </span>
                 </p>
 
@@ -200,10 +235,23 @@ export function VolunteerDashboard(): React.JSX.Element {
                   <div aria-label="Your agenda" role="region" className="space-y-6">
                     {days.map((k) => {
                       const dayRows = rows.filter((r) => r.a.startAt.startsWith(k))
-                      const h = enter(n++)
+                      // The heading and its first row read as one unit, so they share a beat.
+                      const h = enter(n)
                       return (
-                        <section key={k} id={`agenda-${k}`} aria-label={fmtDay(dayRows[0]!.a.startAt)} className="scroll-mt-4">
-                          <h2 {...h} tabIndex={-1} className={cn('mb-2 flex items-baseline gap-2 text-sm font-medium outline-none', h.className)}>
+                        <section
+                          key={k}
+                          id={`agenda-${k}`}
+                          aria-label={fmtDay(dayRows[0]!.a.startAt)}
+                          className="scroll-mt-4"
+                        >
+                          <h2
+                            {...h}
+                            tabIndex={-1}
+                            className={cn(
+                              'mb-2 flex items-baseline gap-2 text-sm font-medium outline-none',
+                              h.className
+                            )}
+                          >
                             {fmtDay(dayRows[0]!.a.startAt)}
                             {(k === todayKey || k === tomorrowKey) && (
                               <span className="font-normal text-text-2">
@@ -218,23 +266,41 @@ export function VolunteerDashboard(): React.JSX.Element {
                                 <li
                                   key={a.id}
                                   {...r}
-                                  className={cn('flex items-stretch overflow-hidden rounded-xl border bg-card', r.className)}
+                                  // Your own shift: the whole row opens the sheet, so it hovers and presses as one object (0.985: a 0.97 shrink on a row this wide is 20px).
+                                  className={cn(
+                                    'relative flex items-stretch overflow-hidden rounded-xl border bg-card',
+                                    !rec &&
+                                      'transition-transform duration-feedback ease-snappy has-[[data-opener]:hover]:border-input motion-safe:has-[[data-opener]:active:not(:focus-visible)]:scale-[0.985]',
+                                    r.className
+                                  )}
                                 >
-                                  <span className="w-1 shrink-0" style={{ background: TYPE_STYLE[a.type].tint }} aria-hidden />
+                                  <span
+                                    className="w-1 shrink-0"
+                                    style={{ background: typeInk(a.type) }}
+                                    aria-hidden
+                                  />
                                   <span className="w-24 shrink-0 py-3 pl-3 text-sm tabular-nums">
                                     <span className="block font-medium">{fmtTime(a.startAt)}</span>
-                                    <span className="block text-xs text-text-2">to {fmtTime(a.endAt)}</span>
+                                    <span className="block text-xs text-text-2">
+                                      to {fmtTime(a.endAt)}
+                                    </span>
                                   </span>
                                   <div className="min-w-0 flex-1 py-3 pr-2">
                                     <h3 className="font-medium break-words">
                                       {rec ? (
-                                        <Link to={`/activities/${a.id}`} state={{ preview: a }} className="hover:underline">
+                                        <Link
+                                          to={`/activities/${a.id}`}
+                                          state={{ preview: a }}
+                                          className="hover:underline"
+                                        >
                                           {a.title}
                                         </Link>
                                       ) : (
                                         <button
                                           type="button"
-                                          className="text-left hover:underline"
+                                          data-opener
+                                          // after: stretches the hit area and the focus ring over the row (inset: the row clips overflow).
+                                          className="text-left after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid"
                                           aria-label={`${a.title}, shift details`}
                                           onClick={(e) => {
                                             opener.current = e.currentTarget
@@ -242,7 +308,6 @@ export function VolunteerDashboard(): React.JSX.Element {
                                           }}
                                         >
                                           {a.title}
-                                          <ChevronRight aria-hidden className="ml-0.5 inline size-4 align-[-3px] text-text-2" />
                                         </button>
                                       )}
                                     </h3>
@@ -259,12 +324,23 @@ export function VolunteerDashboard(): React.JSX.Element {
                                     {/* Why it was suggested: the strongest reason and the whole score, so the match is never a black box. */}
                                     {rec && (
                                       <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                                        {[...rec.factors].sort((x, y) => y.points / y.max - x.points / x.max)[0]?.note}
+                                        <span className="font-medium text-text-2">
+                                          Suggested · {rec.score}%
+                                        </span>
+                                        {' · '}
+                                        {
+                                          [...rec.factors].sort(
+                                            (x, y) => y.points / y.max - x.points / x.max
+                                          )[0]?.note
+                                        }
+                                        {/* A factor never breaks inside itself; the space before it is the break point. */}
                                         {rec.factors.map((f) => (
-                                          <span key={f.label}>
-                                            {' · '}
-                                            {f.label} {f.points}/{f.max}
-                                          </span>
+                                          <Fragment key={f.label}>
+                                            {' '}
+                                            <span className="whitespace-nowrap">
+                                              · {f.label} {f.points}/{f.max}
+                                            </span>
+                                          </Fragment>
                                         ))}
                                       </p>
                                     )}
@@ -272,24 +348,27 @@ export function VolunteerDashboard(): React.JSX.Element {
                                   <div className="flex shrink-0 items-center gap-2 py-3 pr-3">
                                     {rec ? (
                                       <>
-                                        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground tabular-nums">
-                                          Suggested · {rec.score}%
-                                        </span>
-                                        <SignupButton activity={a} onChange={q.reload} size="sm" />
+                                        {/* While hours are due, Log hours is the one filled button on the page. */}
+                                        <SignupButton
+                                          activity={a}
+                                          onChange={q.reload}
+                                          size="sm"
+                                          variant={d.toLog.length > 0 ? 'outline' : undefined}
+                                        />
                                       </>
                                     ) : (
-                                      <span
-                                        className={cn(
-                                          'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                          a.mySignup === 'waitlisted'
-                                            ? 'bg-warning-bg text-warning'
-                                            : 'bg-success-bg text-success-fg'
-                                        )}
-                                      >
-                                        {a.mySignup === 'waitlisted'
-                                          ? `Waitlisted${a.myWaitlistPosition ? ' #' + a.myWaitlistPosition : ''}`
-                                          : 'Confirmed'}
-                                      </span>
+                                      a.mySignup && (
+                                        <>
+                                          <SignupPill
+                                            status={a.mySignup}
+                                            position={a.myWaitlistPosition}
+                                          />
+                                          <ChevronRight
+                                            aria-hidden
+                                            className="size-4 text-text-2"
+                                          />
+                                        </>
+                                      )
                                     )}
                                   </div>
                                 </li>
@@ -301,8 +380,14 @@ export function VolunteerDashboard(): React.JSX.Element {
                     })}
                   </div>
                 )}
-                <p {...enter(n)} className={cn('flex justify-between text-sm text-text-2', enter(n).className)}>
-                  <Link to="/shifts" className="underline underline-offset-4">
+                <p
+                  {...enter(n, 0)}
+                  className={cn('flex justify-between text-sm text-text-2', enter(n, 0).className)}
+                >
+                  <Link
+                    to="/shifts"
+                    className="underline underline-offset-4 duration-feedback hover:decoration-primary not-focus-visible:active:text-primary"
+                  >
                     All my shifts ({d.upcoming.length})
                   </Link>
                   <Link to="/profile" className="hover:text-foreground">

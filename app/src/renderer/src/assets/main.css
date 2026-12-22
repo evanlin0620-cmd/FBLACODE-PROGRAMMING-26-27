@@ -55,6 +55,7 @@
   --slot-open: #dcd2c1;
   --pending-a: #b7d3be;
   --pending-b: #fffcf5;
+  --tint-lift: 0%; /* white mixed into an activity tint drawn as a bar or dot (typeInk) */
 }
 
 /*
@@ -106,6 +107,7 @@
   --slot-open: #3a352e;
   --pending-a: #2f5a3f;
   --pending-b: #1f1c18;
+  --tint-lift: 35%; /* the raw tints sink into charcoal; lifted they keep 3:1 */
 }
 
 @theme inline {
@@ -123,21 +125,26 @@
   /* Every page change: a quick fade and a 4px rise, short enough to never feel like waiting. */
   --animate-page: page 200ms var(--ease-snappy) both;
   /* A chart line drawing itself left to right, once per login. */
-  --animate-draw: draw 900ms var(--ease-glide) 120ms backwards;
+  --animate-draw: draw 640ms var(--ease-glide) 120ms backwards;
   /* A name on the sign-up sheet writing itself in, left to right at an even pen speed. Visible by default. */
   --animate-write: write 560ms linear backwards;
   /* The tally stroke drawing across the filled slot marks once the last name lands. */
   --animate-strike: strike 420ms var(--ease-snappy) 160ms backwards;
+  /*
+   * Put animate-write, animate-draw or animate-reveal and any delay on a transformable
+   * .wipe.overflow-clip window. Its equal-sized direct .ink child moves the opposite way.
+   * Filter bubbled animationend events by target. Use origin-left on animate-strike.
+   */
   @keyframes strike {
     from {
-      clip-path: inset(0 100% 0 0);
+      transform: scaleX(0);
     }
   }
   /* The "spots left" count stepping down as a name lands. */
   --animate-tick: tick 260ms var(--ease-snappy);
   @keyframes write {
     from {
-      clip-path: inset(0 100% 0 0);
+      translate: var(--wipe-x, -100%) 0;
     }
   }
   @keyframes tick {
@@ -154,10 +161,7 @@
   }
   @keyframes draw {
     from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
+      translate: var(--wipe-x, -100%) 0;
     }
   }
   @keyframes panel-enter {
@@ -173,28 +177,32 @@
   }
   @keyframes reveal {
     from {
-      clip-path: inset(0 0 100% 0 round 12px);
-    }
-    to {
-      clip-path: inset(0 0 0 0 round 12px);
+      translate: 0 var(--wipe-y, -100%);
     }
   }
   /* The sign-in clipboard settling onto the desk, once per visit. `backwards` keeps content visible by default. */
   --animate-settle: settle 600ms var(--ease-snappy) 80ms backwards;
+  /* Reduced motion's spinner: it pulses in place instead of turning, so a long wait still shows itself. */
+  --animate-pending-pulse: pending-pulse 1200ms ease-in-out infinite;
+  @keyframes pending-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
   /* A meter filling from empty, once per login. */
   --animate-fill: fill 600ms var(--ease-snappy) backwards;
   /* A ranked bar growing out from its left edge, once per login. Scale, never width. */
-  --animate-grow: grow 700ms var(--ease-snappy) backwards;
+  --animate-grow: grow 480ms var(--ease-snappy) backwards;
   @keyframes grow {
     from {
       scale: 0 1;
     }
   }
-  /* A tally mark drawn with the pen, once per login on the volunteer home. Needs pathLength=1 and stroke-dasharray 1. */
+  /* Each approved tally stroke drawn once per login: uprights grow down from the top, the fifth across from its start. Scale only. */
   --animate-tally: tally 420ms var(--ease-snappy) backwards;
   @keyframes tally {
     from {
-      stroke-dashoffset: 1;
+      scale: var(--tally-from, 1 0);
     }
   }
   /* The spots in the shift sheet's "Who's going" grid settling in as the sheet arrives. */
@@ -202,7 +210,6 @@
   @keyframes tile {
     from {
       opacity: 0;
-      translate: 0 6px;
       scale: 0.92;
     }
   }
@@ -220,17 +227,19 @@
       opacity: 0;
     }
   }
-  /* A row that just arrived (a new hour log) holds a faint green wash, then lets it go, so the change is seen. */
+  /* Used by the flash-wash utility below: put flash-wash on the row (on each td in a table). */
   --animate-flash: flash 1600ms var(--ease-glide) both;
   @keyframes flash {
     from {
-      background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
     }
   }
   @keyframes settle {
     from {
       opacity: 0;
-      filter: blur(4px);
       translate: 0 12px;
       scale: 0.98;
     }
@@ -322,20 +331,105 @@
   /* Once-per-login sequences, read by step(name, i) in lib/motion.ts: --<name>-start plus i times --<name>-gap. */
   --enter-gap: 45ms; /* panels and rows settling in */
   --figure-gap: 40ms; /* numbers counting up, left to right */
-  --count-up: 900ms; /* how long a number takes to count */
+  --count-up: 700ms; /* how long a number takes to count */
   --meter-start: 120ms; /* meters filling */
   --meter-gap: 50ms;
   --bar-start: 240ms; /* ranked bars growing */
   --bar-gap: 60ms;
   --tile-start: 120ms; /* "who's going" tiles */
   --tile-gap: 14ms;
-  --tally-start: 200ms; /* tally strokes */
+  --tally-start: 120ms; /* tally strokes */
   --tally-gap: 32ms;
   --sign-start: 900ms; /* names writing onto the sign-in sheet */
   --sign-gap: 640ms;
-  --chart-point-delay: 900ms; /* the chart's last point, once its line has drawn */
+  --chart-point-delay: 700ms; /* the last point fades in as the line reaches it */
   /* Hover intent before the first tooltip opens; neighbours then open at once. Not feedback: the trigger's own hover is. */
   --tooltip-delay: 250ms;
+}
+
+.wipe > .ink {
+  --wipe-x: 100%;
+  --wipe-y: 100%;
+  animation: inherit;
+}
+
+/* Keep Radix's distinct entrance/exit names and tw-animate's offsets without its blur filter. */
+@utility turnout-in {
+  animation: turnout-in var(--tw-duration, var(--transition-duration-pop)) var(--ease-snappy);
+}
+@utility turnout-out {
+  animation: turnout-out var(--tw-duration, var(--transition-duration-exit)) var(--ease-snappy) both;
+}
+
+/* A row that just arrived holds a faint green wash, then lets it go. The wash is a layer behind the content, so only its opacity animates. */
+@utility flash-wash {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    opacity: 0;
+    animation: var(--animate-flash);
+  }
+}
+@keyframes turnout-in {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
+      scale(var(--tw-enter-scale, 1));
+  }
+}
+@keyframes turnout-out {
+  to {
+    opacity: var(--tw-exit-opacity, 1);
+    transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0)
+      scale(var(--tw-exit-scale, 1));
+  }
+}
+
+/* Sonner changes height when a stack expands. Snap the geometry and keep dragging direct. */
+/* Toast buttons answer like the app's own: an instant hover, the 2px ring on keyboard focus (vendor styles give neither). */
+[data-sonner-toast] [data-button]:hover {
+  opacity: 0.85;
+}
+[data-sonner-toast] [data-close-button]:hover {
+  background: var(--accent) !important;
+}
+[data-sonner-toast] :is([data-button], [data-close-button]):focus-visible {
+  box-shadow: none !important;
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-sonner-toaster],
+  [data-sonner-toast]:not([data-swiping='true']) {
+    transition:
+      transform var(--transition-duration-travel) var(--ease-snappy),
+      opacity var(--transition-duration-change) var(--ease-snappy) !important;
+  }
+  [data-sonner-toaster]:is(:hover, :focus-within) [data-sonner-toast]:not([data-swiping='true']) {
+    transition-duration: var(--transition-duration-feedback) !important;
+  }
+  [data-sonner-toast] > * {
+    transition: opacity var(--transition-duration-feedback) var(--ease-snappy) !important;
+  }
+  [data-sonner-toast] :is([data-button], [data-close-button]) {
+    transition-property: opacity, scale !important;
+    transition-duration: var(--transition-duration-feedback) !important;
+    transition-timing-function: var(--ease-snappy) !important;
+  }
+  [data-sonner-toast] :is([data-button], [data-close-button]):active:not(:focus-visible) {
+    scale: 0.97;
+  }
+  [data-sonner-toast][data-swipe-out='true'] {
+    animation-duration: var(--transition-duration-change) !important;
+    animation-timing-function: var(--ease-snappy) !important;
+  }
 }
 
 @layer base {
@@ -393,14 +487,15 @@
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      animation-delay: 0s !important;
-      animation-iteration-count: 1 !important;
-      transition-delay: 0s !important;
-      transition-duration: 0.01ms !important;
+      animation: none !important;
+      transition: none !important;
+    }
+    .animate-spin {
+      animation: var(--animate-pending-pulse) !important;
     }
     /* View transitions (lists, card-to-page) animate pseudo-elements that `*` doesn't reach: swap instantly. */
     ::view-transition-group(*),
+    ::view-transition-image-pair(*),
     ::view-transition-old(*),
     ::view-transition-new(*) {
       animation: none !important;
@@ -413,9 +508,32 @@
    * passing through each other). Unnamed page content swaps instantly: crossfading it ghosted
    * headers and panel borders that had moved.
    */
+  /* React Router starts card navigation outside withViewTransition. Crossfade the band at
+   * its final size so its date and badge keep their proportions. Refreshes use FLIP in utils.ts. */
+  :root:not(:active-view-transition-type(refresh))::view-transition-group(*),
+  ::view-transition-group(root) {
+    animation-name: none;
+  }
   ::view-transition-group(*) {
+    transform-origin: top left;
     animation-duration: var(--vt-move);
     animation-timing-function: var(--ease-glide);
+  }
+  /* Use static blending so Chromium never animates isolation or mix-blend-mode. */
+  ::view-transition-image-pair(*) {
+    isolation: isolate;
+    animation-name: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-name: appear;
+    animation-duration: inherit;
+    animation-timing-function: inherit;
+    animation-fill-mode: both;
+    mix-blend-mode: plus-lighter;
+  }
+  ::view-transition-old(*) {
+    animation-direction: reverse;
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {

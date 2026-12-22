@@ -22,9 +22,9 @@ const SHORTCUTS = [
 function AnswerCard({ faq, best }: { faq: Faq; best?: boolean }): React.JSX.Element {
   return (
     // Asking is often an Enter press, so the new answer only fades (no slide) and stays quick.
-    <article className="animate-in rounded-2xl border bg-card p-5 duration-pop ease-snappy fade-in-0">
+    <article className="turnout-in rounded-2xl border bg-card p-5 duration-pop ease-snappy fade-in-0">
       {best && <Pill tone="green">Best answer</Pill>}
-      <h2 className="mt-3 text-lg font-semibold">{faq.question}</h2>
+      <h2 className="mt-3 text-[15px] font-medium">{faq.question}</h2>
       <p className="mt-2 max-w-[65ch] leading-relaxed">{faq.answer}</p>
       {faq.link && (
         <Button variant="secondary" size="sm" className="mt-4" asChild>
@@ -58,7 +58,7 @@ export function HelpPage(): React.JSX.Element {
         subtitle="Ask in your own words. Answers come from the built-in guide and work offline."
       />
       <PageBody>
-        <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5">
             <form onSubmit={ask} className="flex gap-2" role="search">
               <div className="relative flex-1">
@@ -126,7 +126,7 @@ export function HelpPage(): React.JSX.Element {
                       {i > 0 && ', '}
                       <button
                         type="button"
-                        className="text-primary underline underline-offset-3"
+                        className="text-primary underline underline-offset-3 transition-opacity duration-feedback hover:decoration-2 not-focus-visible:active:text-foreground not-focus-visible:active:opacity-70"
                         onClick={() => ask(undefined, s)}
                       >
                         {s}
@@ -143,13 +143,16 @@ export function HelpPage(): React.JSX.Element {
               <ul className="-mx-2 space-y-0.5">
                 {mine.map((f) => (
                   <li key={f.id}>
-                    <button
+                    {/* A row presses with a colour, not a scale, so its text never shifts under the pointer. */}
+                    <Button
                       type="button"
-                      className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+                      variant="ghost"
+                      aria-current={best?.id === f.id ? 'true' : undefined}
+                      className="h-auto w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal hover:bg-muted active:scale-100! not-focus-visible:active:bg-foreground/10 aria-current:bg-accent aria-current:font-medium"
                       onClick={() => ask(undefined, f.question)}
                     >
                       {f.question}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

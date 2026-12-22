@@ -21,7 +21,9 @@
     "build:win": "npm run build && electron-builder --win",
     "build:mac": "electron-vite build && electron-builder --mac",
     "build:linux": "electron-vite build && electron-builder --linux",
-    "test:qa": "electron-vite build && playwright test -c playwright.qa.config.ts"
+    "test:qa": "electron-vite build && playwright test -c playwright.qa.config.ts",
+    "test:breaks": "electron-vite build --mode stress && playwright test -c playwright.qa.config.ts breaks",
+    "test:gate": "electron-vite build && playwright test -c playwright.qa.config.ts gate"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",

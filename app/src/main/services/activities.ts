@@ -2,7 +2,7 @@
  * Activities (service events/shifts): browsing and searching for everyone,
  * plus create / edit / cancel / delete for admins.
  */
-import { all, one, run, tx, type Db } from '../db'
+import { all, contains, one, run, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
 import { activityFilterSchema, activitySchema, idSchema } from '@shared/schemas'
 import { prettyStamp } from '@shared/time'
@@ -114,8 +114,8 @@ export function listActivities(ctx: Ctx, filter: unknown = {}): Activity[] {
     params.push(ctx.now())
   }
   if (f.q) {
-    where.push('(a.title LIKE ? OR a.description LIKE ? OR a.location LIKE ?)')
-    const like = `%${f.q}%`
+    where.push("(a.title LIKE ? ESCAPE '\\' OR a.description LIKE ? ESCAPE '\\' OR a.location LIKE ? ESCAPE '\\')")
+    const like = contains(f.q)
     params.push(like, like, like)
   }
   if (f.from) {

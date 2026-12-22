@@ -4,7 +4,7 @@
  * "/" jumps to the page's search box, "?" opens Help.
  */
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   Award,
   Bell,
@@ -17,6 +17,7 @@ import {
   FileText,
   History,
   Home,
+  Loader2,
   LogOut,
   Mail,
   Monitor,
@@ -46,7 +47,7 @@ import { toast } from 'sonner'
 import { useSession, useUser, type ThemePref } from '@/lib/session'
 import { api } from '@/lib/api'
 import { fmtDay, initials, today } from '@/lib/format'
-import { TYPE_STYLE } from '@/lib/activity-style'
+import { typeInk } from '@/lib/activity-style'
 import { cn } from '@/lib/utils'
 import { BrandMark } from '@/components/brand-mark'
 import type { Activity } from '@shared/types'
@@ -153,7 +154,7 @@ const count = (n: number): string => (n > 99 ? '99+' : String(n))
 
 /** One sidebar row. Hover is a colour change only; the current page gets one surface step and a hairline. */
 const row =
-  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 transition-colors duration-feedback aria-[current=page]:transition-none hover:bg-foreground/[0.04] hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)]'
+  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 underline-offset-4 duration-feedback aria-[current=page]:transition-none hover:bg-foreground/[0.04] hover:text-foreground not-focus-visible:active:bg-foreground/10 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)] aria-[current=page]:hover:underline'
 
 function Section({
   label,
@@ -175,6 +176,7 @@ export function AppShell(): React.JSX.Element {
   const { logout, theme, themePref, setThemePref, org } = useSession()
   const navigate = useNavigate()
   const side = useSidebarData(user.role)
+  const [leaving, setLeaving] = useState(false)
   const { pathname, state } = useLocation()
   // A card flying into its page, or the once-per-login entrance, is already the motion: no second page fade.
   const nav = state as { preview?: unknown; welcome?: unknown } | null
@@ -196,7 +198,9 @@ export function AppShell(): React.JSX.Element {
         t.closest('input, textarea, select, [contenteditable="true"]') ||
         e.ctrlKey ||
         e.metaKey ||
-        e.altKey
+        e.altKey ||
+        // A dialog or the shift sheet is up: a shortcut would change the page behind it.
+        document.querySelector('[role="dialog"], [role="alertdialog"]')
       )
         return
       if (e.key === '/') {
@@ -247,7 +251,7 @@ export function AppShell(): React.JSX.Element {
                         <item.icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {badge > 0 && (
-                          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                          <span className="text-xs text-muted-foreground tabular-nums">
                             {/* Rolls to the new count, so an approval or a read message is seen happening. */}
                             <Odometer value={badge} text={count(badge)} />
                             <span className="sr-only">{count(badge)}</span>
@@ -272,22 +276,26 @@ export function AppShell(): React.JSX.Element {
               <ul className="space-y-0.5">
                 {side.soon.map((a) => (
                   <li key={a.id}>
-                    <Link
+                    <NavLink
                       to={detailPath(a)}
-                      className={cn(row, 'gap-3', side.fresh.has(a.id) && 'animate-flash')}
+                      className={cn(
+                        row,
+                        'gap-3',
+                        side.fresh.has(a.id) && 'flash-wash'
+                      )}
                       title={`${a.title}, ${a.type}`}
                     >
                       {/* The signature: every shift carries its activity-type dot. */}
                       <span
                         className="size-2 shrink-0 rounded-full"
-                        style={{ background: TYPE_STYLE[a.type].tint }}
+                        style={{ background: typeInk(a.type) }}
                         aria-hidden
                       />
                       <span className="min-w-0 flex-1 truncate">{a.title}</span>
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                         {fmtDay(a.startAt).replace(/^\w+, /, '')}
                       </span>
-                    </Link>
+                    </NavLink>
                   </li>
                 ))}
               </ul>
@@ -303,8 +311,9 @@ export function AppShell(): React.JSX.Element {
               ?
             </kbd>
           </NavLink>
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-feedback hover:bg-foreground/[0.04] data-[state=open]:bg-foreground/[0.04]">
+          {/* Not modal: a modal menu hides the app with aria-hidden while its controls stay focusable (axe aria-hidden-focus). */}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left duration-feedback hover:bg-foreground/[0.04] not-focus-visible:active:bg-foreground/10 data-[state=open]:bg-foreground/[0.04]">
               <span className="sr-only">Account menu for </span>
               <span
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-medium"
@@ -337,7 +346,8 @@ export function AppShell(): React.JSX.Element {
                 <DropdownMenuItem
                   key={item.to}
                   onSelect={() => navigate(item.to)}
-                  className={cn(pathname.startsWith(item.to) && 'font-medium')}
+                  aria-current={pathname.startsWith(item.to) ? 'page' : undefined}
+                  className="aria-[current=page]:font-medium"
                 >
                   <item.icon aria-hidden /> {item.label}
                 </DropdownMenuItem>
@@ -366,12 +376,22 @@ export function AppShell(): React.JSX.Element {
               </DropdownMenuSub>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onSelect={async () => {
-                  await logout()
-                  navigate('/login')
+                aria-busy={leaving || undefined}
+                onSelect={async (e) => {
+                  // The menu stays open with a spinner until the session has really ended.
+                  e.preventDefault()
+                  if (leaving) return
+                  setLeaving(true)
+                  try {
+                    await logout()
+                    navigate('/login')
+                  } catch {
+                    setLeaving(false)
+                    toast.error('Could not log out. Try again.')
+                  }
                 }}
               >
-                <LogOut aria-hidden /> Log out
+                {leaving ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <LogOut aria-hidden />} Log out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

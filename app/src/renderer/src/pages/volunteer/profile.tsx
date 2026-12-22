@@ -191,15 +191,15 @@ function InterestTiles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== t) : [...selected, t])}
             className={cn(
-              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-[scale,background-color,border-color,color] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
+              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
               on
-                ? 'border-foreground/25 bg-foreground/[0.04] text-foreground'
-                : 'text-muted-foreground hover:border-foreground/15 hover:text-text-2'
+                ? 'border-foreground/25 bg-foreground/[0.04] text-foreground hover:border-foreground/40'
+                : 'text-muted-foreground hover:border-foreground/30 hover:text-text-2'
             )}
           >
             <span
               className={cn(
-                'transition-[filter,opacity] duration-feedback',
+                'transition-opacity duration-feedback',
                 !on && 'opacity-45 grayscale'
               )}
             >
@@ -233,6 +233,7 @@ function SkillToggles({
     <div className="flex flex-wrap gap-2" role="group" aria-label="Skills">
       {skills.map((s) => {
         const on = selected.includes(s.id)
+        const Icon = on ? Check : Plus
         return (
           <button
             key={s.id}
@@ -240,13 +241,14 @@ function SkillToggles({
             aria-pressed={on}
             onClick={() => onChange(on ? selected.filter((v) => v !== s.id) : [...selected, s.id])}
             className={cn(
-              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-[scale,background-color,border-color,color] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97]',
+              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
               on
-                ? 'border-foreground/25 bg-foreground/[0.06] text-foreground'
-                : 'text-text-2 hover:border-foreground/15'
+                ? 'border-foreground/25 bg-foreground/[0.06] text-foreground hover:border-foreground/40'
+                : 'text-text-2 hover:border-foreground/30'
             )}
           >
-            {on && <Check className="-ml-0.5 size-3.5" aria-hidden />}
+            {/* Two icons of one size, so toggling never pushes the chips beside it. */}
+            <Icon className={cn('-ml-0.5 size-3.5', !on && 'text-muted-foreground')} aria-hidden />
             {s.name}
           </button>
         )
@@ -268,7 +270,7 @@ function WeekMap({ blocks }: { blocks: AvailabilityBlock[] }): React.JSX.Element
     <figure className="rounded-xl border p-4" aria-hidden>
       {WEEK.map((d) => (
         <div key={d} className="flex items-center gap-3 py-1">
-          <span className="w-8 font-mono text-xs text-muted-foreground">
+          <span className="w-8 text-xs text-muted-foreground">
             {WEEKDAYS[d]!.slice(0, 3)}
           </span>
           <div className="relative h-3 flex-1 rounded-full bg-track">
@@ -287,7 +289,7 @@ function WeekMap({ blocks }: { blocks: AvailabilityBlock[] }): React.JSX.Element
           </div>
         </div>
       ))}
-      <div className="mt-1 ml-11 flex justify-between font-mono text-xs text-muted-foreground">
+      <div className="mt-1 ml-11 flex justify-between text-xs text-muted-foreground tabular-nums">
         {['6 AM', '10 AM', '2 PM', '6 PM', '10 PM'].map((t) => (
           <span key={t}>{t}</span>
         ))}

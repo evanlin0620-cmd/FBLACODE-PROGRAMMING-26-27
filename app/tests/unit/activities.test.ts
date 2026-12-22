@@ -156,6 +156,9 @@ describe('search and filters', () => {
     expect(searchVolunteers(admin, { skillId: spanish }).map((v) => v.fullName)).toEqual([
       'Maria Lopez'
     ])
+    // _ and % are typed characters, not SQL wildcards: no name or email here contains them.
+    expect(searchVolunteers(admin, { q: '_' })).toEqual([])
+    expect(searchVolunteers(admin, { q: '%' })).toEqual([])
   })
 
   it('rejects overlapping availability blocks and bad phone numbers in a profile', () => {

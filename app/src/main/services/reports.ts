@@ -50,12 +50,12 @@ export function volunteerDashboard(ctx: Ctx): VolunteerDashboard {
 }
 
 /** Groups rows into totals with one pass and a Map. */
-function totalsBy<T>(
+function totalsBy<T, K extends string>(
   items: T[],
-  key: (t: T) => string,
+  key: (t: T) => K,
   value: (t: T) => number
-): { key: string; total: number }[] {
-  const map = new Map<string, number>()
+): { key: K; total: number }[] {
+  const map = new Map<K, number>()
   for (const item of items) map.set(key(item), (map.get(key(item)) ?? 0) + value(item))
   return [...map].map(([k, total]) => ({ key: k, total: Math.round(total * 100) / 100 }))
 }
@@ -63,7 +63,7 @@ function totalsBy<T>(
 export function impactStats(ctx: Ctx): ImpactStats {
   requireAdmin(ctx)
   const now = ctx.now()
-  const approved = all<{ title: string; type: string; start_at: string; hours: number }>(
+  const approved = all<{ title: string; type: ActivityType; start_at: string; hours: number }>(
     ctx.db,
     `SELECT a.title, a.type, a.start_at, h.hours FROM hour_logs h JOIN activities a ON a.id = h.activity_id WHERE h.status = 'approved'`
   )
@@ -98,6 +98,7 @@ export function impactStats(ctx: Ctx): ImpactStats {
       return {
         activityId: a.id,
         activityTitle: a.title,
+        activityType: a.type,
         startAt: a.startAt,
         missingSkills: a.skills.filter((s) => !covered.has(s.id)).map((s) => s.name)
       }
@@ -123,7 +124,11 @@ export function impactStats(ctx: Ctx): ImpactStats {
     )
       .sort((a, b) => b.total - a.total)
       .slice(0, 5)
-      .map((t) => ({ title: t.key, hours: t.total })),
+      .map((t) => ({
+        title: t.key,
+        type: approved.find((r) => r.title === t.key)!.type,
+        hours: t.total
+      })),
     hoursByType: totalsBy(
       approved,
       (r) => r.type,
@@ -252,20 +257,20 @@ function buildCertificate(
   code: string,
   userId: number,
   issuedAt: string,
-  activities: CertActivity[]
+  activities: CertActivity[],
+  /** The names saved with the certificate; certificates from before they were saved use today's. */
+  printed: { volunteerName?: string | null; organization?: string | null } = {}
 ): Certificate {
-  const name = one<{ full_name: string }>(
-    ctx.db,
-    'SELECT full_name FROM users WHERE id = ?',
-    userId
-  )!.full_name
+  const name =
+    printed.volunteerName ??
+    one<{ full_name: string }>(ctx.db, 'SELECT full_name FROM users WHERE id = ?', userId)!.full_name
   return {
     code,
     volunteerName: name,
     totalHours: activities.reduce((s, a) => s + a.hours, 0),
     issuedAt,
     activities,
-    organization: orgName(ctx)
+    organization: printed.organization ?? orgName(ctx)
   }
 }
 
@@ -289,13 +294,15 @@ export function issueCertificate(ctx: Ctx, volunteerId?: unknown): Certificate {
   const cert = buildCertificate(ctx, code, userId, issuedAt, activities)
   run(
     ctx.db,
-    'INSERT INTO certificates (code, user_id, total_hours, issued_at, issued_by, activities) VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT INTO certificates (code, user_id, total_hours, issued_at, issued_by, activities, volunteer_name, organization) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     code,
     userId,
     cert.totalHours,
     issuedAt,
     user.id,
-    JSON.stringify(activities)
+    JSON.stringify(activities),
+    cert.volunteerName,
+    cert.organization
   )
   audit(ctx.db, issuedAt, user.id, 'issue_certificate', 'user', userId, code)
   return cert
@@ -305,9 +312,15 @@ export function issueCertificate(ctx: Ctx, volunteerId?: unknown): Certificate {
 export function verifyCertificate(ctx: Ctx, input: unknown): Certificate {
   requireAdmin(ctx)
   const code = parse(certificateCodeSchema, input)
-  const row = one<{ user_id: number; issued_at: string; activities: string | null }>(
+  const row = one<{
+    user_id: number
+    issued_at: string
+    activities: string | null
+    volunteer_name: string | null
+    organization: string | null
+  }>(
     ctx.db,
-    'SELECT user_id, issued_at, activities FROM certificates WHERE code = ?',
+    'SELECT user_id, issued_at, activities, volunteer_name, organization FROM certificates WHERE code = ?',
     code
   )
   if (!row) throw new AppError('NOT_FOUND', 'No certificate has that code. Check for typos.')
@@ -315,5 +328,8 @@ export function verifyCertificate(ctx: Ctx, input: unknown): Certificate {
   const activities = row.activities
     ? (JSON.parse(row.activities) as CertActivity[])
     : approvedShifts(ctx, row.user_id, row.issued_at)
-  return buildCertificate(ctx, code, row.user_id, row.issued_at, activities)
+  return buildCertificate(ctx, code, row.user_id, row.issued_at, activities, {
+    volunteerName: row.volunteer_name,
+    organization: row.organization
+  })
 }

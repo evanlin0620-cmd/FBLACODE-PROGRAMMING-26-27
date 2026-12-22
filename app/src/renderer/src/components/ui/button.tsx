@@ -5,13 +5,13 @@ import { Slot } from "radix-ui"
 import { Loader2 } from "lucide-react"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform,scale] duration-feedback ease-snappy not-focus-visible:active:scale-[0.97] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[transform,scale] duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97] focus-visible:border-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary)_86%,black)]",
         destructive:
-          "bg-destructive text-white hover:bg-[color-mix(in_srgb,var(--destructive)_86%,black)] focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
+          "bg-destructive text-white hover:bg-[color-mix(in_srgb,var(--destructive)_86%,black)] dark:bg-destructive/60",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -44,7 +44,7 @@ const buttonVariants = cva(
  * and aria-busy says it's working. Pass `pending` (even false) only on buttons that send something.
  */
 const morph =
-  "relative [clip-path:inset(-6px_-6px_round_0px)] transition-[color,background-color,border-color,box-shadow,transform,scale,clip-path] duration-feedback data-[pending=true]:duration-change data-[pending=true]:text-transparent data-[pending=true]:[clip-path:inset(max(0px,calc(50%_-_var(--h)/2))_calc(50%_-_var(--h)/2)_round_var(--h))] data-[pending=true]:opacity-100!"
+  "relative [clip-path:inset(-6px_-6px_round_0px)] transition-[transform,scale,clip-path] duration-feedback data-[pending=true]:duration-change data-[pending=true]:text-transparent data-[pending=true]:[clip-path:inset(max(0px,calc(50%_-_var(--h)/2))_calc(50%_-_var(--h)/2)_round_var(--h))] data-[pending=true]:opacity-100!"
 
 const spinnerTone = {
   default: "text-primary-foreground",

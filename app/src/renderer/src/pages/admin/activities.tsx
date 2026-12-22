@@ -44,6 +44,7 @@ import {
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
 import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
+import { TypeMark } from '@/components/activity'
 import { CapacityBar, Pill } from '@/components/status'
 import { FormField, numberValue } from '@/components/form'
 import { useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
@@ -117,7 +118,7 @@ export function AdminActivities(): React.JSX.Element {
                     <TableRow>
                       <TableHead className="pl-4">Activity</TableHead>
                       <TableHead>When</TableHead>
-                      <TableHead className="w-[200px]">Spots</TableHead>
+                      <TableHead>Spots</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -128,15 +129,20 @@ export function AdminActivities(): React.JSX.Element {
                         className="cursor-pointer"
                         onClick={() => navigate(`/admin/activities/${a.id}`)}
                       >
-                        <TableCell className="pl-4">
-                          <Link
-                            to={`/admin/activities/${a.id}`}
-                            className="font-medium hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {a.title}
-                          </Link>
-                          <p className="text-xs text-muted-foreground">{a.type}</p>
+                        <TableCell className="min-w-44 pl-4 whitespace-normal">
+                          <div className="flex items-center gap-3">
+                            <TypeMark type={a.type} size={36} />
+                            <div className="min-w-0">
+                              <Link
+                                to={`/admin/activities/${a.id}`}
+                                className="font-medium hover:underline"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {a.title}
+                              </Link>
+                              <p className="text-xs text-muted-foreground">{a.type}</p>
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           {fmtDay(a.startAt)}
@@ -230,6 +236,7 @@ function ActivityForm({
   const set = <K extends keyof Draft>(k: K, v: Draft[K], field: string = k): void => {
     setD({ ...d, [k]: v })
     m.clearField(field)
+    if (k === 'date' || k === 'start') m.clearField('endAt')
   }
 
   const submit = async (ev: FormEvent): Promise<void> => {
@@ -311,7 +318,7 @@ function ActivityForm({
           )}
         </FormField>
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormField label="Date" error={check.error('startAt')}>
+          <FormField label="Date" error={!d.date && check.error('startAt') ? 'Pick a date' : undefined}>
             {(p) => (
               <Input
                 {...p}
@@ -322,17 +329,18 @@ function ActivityForm({
               />
             )}
           </FormField>
-          <FormField label="Start time">
+          <FormField label="Start time" error={d.date ? check.error('startAt') : undefined}>
             {(p) => (
               <Input
                 {...p}
                 type="time"
                 value={d.start}
                 onChange={(ev) => set('start', ev.target.value, 'startAt')}
+                onBlur={check.touch('startAt')}
               />
             )}
           </FormField>
-          <FormField label="End time" error={check.error('endAt')}>
+          <FormField label="End time" error={d.date ? check.error('endAt') : undefined}>
             {(p) => (
               <Input
                 {...p}
@@ -362,11 +370,11 @@ function ActivityForm({
             onClick={() => setMore(!more)}
             aria-expanded={more}
             aria-controls="more-options"
-            className="flex items-center gap-1.5 text-sm text-text-2 hover:text-foreground"
+            className="flex items-center gap-1.5 text-sm text-text-2 transition-transform duration-feedback ease-snappy hover:text-foreground motion-safe:not-focus-visible:active:scale-[0.97]"
           >
             <ChevronDown
               className={cn(
-                'size-4 transition-transform duration-change ease-snappy',
+                'size-4 motion-safe:transition-transform duration-change ease-snappy',
                 !more && '-rotate-90'
               )}
               strokeWidth={1.5}
@@ -377,16 +385,18 @@ function ActivityForm({
               <span className="text-muted-foreground"> · {d.skillIds.length} skills picked</span>
             )}
           </button>
-          {/* Always mounted: the row height animates open and closed (and reverses mid-way); inert while closed. */}
           <div
             id="more-options"
             inert={!more}
             className={cn(
-              'grid transition-[grid-template-rows,opacity] duration-change ease-snappy',
-              more ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              'overflow-clip',
+              !more && 'h-0'
             )}
           >
-            <div className="overflow-hidden">
+            <div className={cn(
+              'transition-[opacity,translate] duration-change ease-snappy motion-reduce:transition-none',
+              !more && 'opacity-0 motion-safe:-translate-y-1'
+            )}>
               <div className="pt-3">
                 <fieldset>
                   <legend className="mb-2 text-sm font-medium">Skills that help (optional)</legend>
@@ -394,7 +404,7 @@ function ActivityForm({
                     {skills.map((s) => (
                       <label
                         key={s.id}
-                        className="flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
+                        className="flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm hover:border-ring has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
                       >
                         <Checkbox
                           checked={d.skillIds.includes(s.id)}
@@ -437,7 +447,7 @@ export function NewActivity(): React.JSX.Element {
         title="New activity"
         subtitle="Volunteers can sign up as soon as you create it."
       />
-      <PageBody className="max-w-[760px]">
+      <PageBody className="mx-0 max-w-[760px]">
         <Loader query={skills} skeleton="form">
           {(s) => (
             <Panel>
@@ -463,19 +473,20 @@ function DangerZone({
   const del = useMutation('activities.delete', { success: 'Activity deleted.' })
   const navigate = useNavigate()
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   return (
     <Panel
       title="Cancel or delete"
       description="Cancelling keeps the history. Deleting removes it completely and isn’t allowed once hours are logged."
     >
       <div className="flex flex-wrap gap-2">
-        <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+        <AlertDialog open={confirmCancel} onOpenChange={(open) => !cancel.pending && setConfirmCancel(open)}>
           <AlertDialogTrigger asChild>
             <Button variant="outline" disabled={activity.status === 'cancelled'}>
               {activity.status === 'cancelled' ? 'Already cancelled' : 'Cancel activity'}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent>
+          <AlertDialogContent aria-busy={cancel.pending}>
             <AlertDialogHeader>
               <AlertDialogTitle>Cancel {activity.title}?</AlertDialogTitle>
               <AlertDialogDescription>
@@ -484,7 +495,7 @@ function DangerZone({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep it</AlertDialogCancel>
+              <AlertDialogCancel disabled={cancel.pending}>Keep it</AlertDialogCancel>
               <AlertDialogAction
                 pending={cancel.pending}
                 onClick={async (e) => {
@@ -499,11 +510,11 @@ function DangerZone({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        <AlertDialog>
+        <AlertDialog open={confirmDelete} onOpenChange={(open) => !del.pending && setConfirmDelete(open)}>
           <AlertDialogTrigger asChild>
             <Button variant="destructive">Delete</Button>
           </AlertDialogTrigger>
-          <AlertDialogContent>
+          <AlertDialogContent aria-busy={del.pending}>
             <AlertDialogHeader>
               <AlertDialogTitle>Delete {activity.title}?</AlertDialogTitle>
               <AlertDialogDescription>
@@ -511,7 +522,7 @@ function DangerZone({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep it</AlertDialogCancel>
+              <AlertDialogCancel disabled={del.pending}>Keep it</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-white hover:bg-[color-mix(in_srgb,var(--destructive)_86%,black)]"
                 pending={del.pending}
@@ -553,15 +564,15 @@ function SuggestedVolunteers({ activityId }: { activityId: number }): React.JSX.
             <ol className="divide-y">
               {list.map((v) => (
                 <li key={v.userId} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <Link
                       to={`/admin/volunteers/${v.userId}`}
                       className="block truncate text-sm font-medium hover:underline"
                     >
                       {v.fullName}
                     </Link>
-                    <p className="truncate text-xs text-muted-foreground">
-                      <span className="text-text-2 tabular-nums">{v.score}% match</span> · {v.note}
+                    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                      <span className="whitespace-nowrap text-text-2 tabular-nums">{v.score}% match</span> · {v.note}
                     </p>
                   </div>
                   {v.invited ? (
@@ -573,6 +584,7 @@ function SuggestedVolunteers({ activityId }: { activityId: number }): React.JSX.
                       size="sm"
                       variant="outline"
                       disabled={invite.pending}
+                      className="shrink-0"
                       pending={inviting === v.userId}
                       aria-label={`Invite ${v.fullName}`}
                       onClick={async () => {
@@ -636,7 +648,7 @@ export function ManageActivity(): React.JSX.Element {
       <PageBody>
         <Loader query={both} skeleton="form">
           {({ a, s }) => (
-            <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
               <div className="space-y-5">
                 <Panel
                   title="Details"
@@ -645,7 +657,7 @@ export function ManageActivity(): React.JSX.Element {
                   }
                 >
                   {past || a.status === 'cancelled' ? (
-                    <dl className="grid grid-cols-[120px_1fr] gap-y-2 text-sm">
+                    <dl className="grid grid-cols-[120px_minmax(0,1fr)] gap-y-2 text-sm">
                       <dt className="text-muted-foreground">Type</dt>
                       <dd>{a.type}</dd>
                       <dt className="text-muted-foreground">Location</dt>
@@ -685,7 +697,7 @@ export function ManageActivity(): React.JSX.Element {
                                 >
                                   {p.fullName}
                                 </Link>
-                                <p className="truncate text-xs text-muted-foreground">{p.email}</p>
+                                <p className="truncate text-xs text-muted-foreground" title={p.email}>{p.email}</p>
                               </div>
                               {p.status === 'confirmed' ? (
                                 <Pill tone="green">Confirmed</Pill>

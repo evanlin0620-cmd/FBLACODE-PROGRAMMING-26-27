@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ChartColumn, Check, UserSearch, X } from 'lucide-react'
+import { ChartColumn, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { FormField } from '@/components/form'
 import { ChartTable, EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
+import { TypeMark } from '@/components/activity'
 import { SpotsRow } from '@/components/slots'
 import { refreshNavCounts, useMutation, useQuery, useWelcome } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
@@ -26,7 +27,8 @@ import { fmtCount, fmtDay, fmtHours, fmtMonth, today } from '@/lib/format'
 import { cn, entrance } from '@/lib/utils'
 import { smoothPath } from '@/lib/chart'
 import { CountUp } from '@/components/count-up'
-import type { HourLog } from '@shared/types'
+import { typeInk } from '@/lib/activity-style'
+import type { HourLog, ImpactStats } from '@shared/types'
 import { motionMs, step } from '@/lib/motion'
 
 /** A stat card. On the once-per-login entrance it rises in and its figure counts up with it. */
@@ -84,8 +86,9 @@ function MonthChart({
   // The month in progress isn't a result yet: its segment is dashed, so a low December reads as "so far", not a collapse.
   const split = n > 1 ? pts[n - 2]![0] : 0
   return (
-    <figure>
-      <div className="relative h-[220px] pl-8">
+    // Fills the panel, which is as tall as the review stack beside it.
+    <figure className="flex flex-1 flex-col">
+      <div className="relative max-h-[380px] min-h-[220px] flex-1">
         {ticks.map((t) => (
           <div
             key={t}
@@ -93,16 +96,18 @@ function MonthChart({
             style={{ bottom: `${(t / max) * 100}%` }}
             aria-hidden
           >
-            <span className="absolute -top-2 -left-8 w-6 text-right font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="absolute -top-2 -left-8 w-6 text-right text-[11px] text-muted-foreground tabular-nums">
               {fmtCount(t)}
             </span>
           </div>
         ))}
-        <div className="relative h-full">
+        <div className="absolute inset-y-0 right-0 left-8">
+          {/* The line draws left to right: a clipping window slides open while the chart inside holds still. */}
+          <div className={cn('absolute inset-0', intro && 'wipe animate-draw overflow-clip [overflow-clip-margin:8px]')}>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             preserveAspectRatio="none"
-            className={cn('absolute inset-0 size-full overflow-visible', intro && 'animate-draw')}
+            className="ink absolute inset-0 size-full overflow-visible"
             aria-hidden
           >
             <defs>
@@ -138,6 +143,7 @@ function MonthChart({
               strokeLinecap="round"
             />
           </svg>
+          </div>
           {/* The current month's point and value, drawn in HTML so they stay round when the chart stretches. */}
           <span
             className={cn(
@@ -151,7 +157,7 @@ function MonthChart({
             }}
             aria-hidden
           >
-            <span className="mb-2 rounded-md bg-foreground px-1.5 font-mono text-[11px] leading-5 text-background tabular-nums">
+            <span className="mb-2 rounded-md bg-foreground px-1.5 text-[11px] font-medium leading-5 text-background tabular-nums">
               {fmtHours(last.hours)}
             </span>
             <span className="size-2.5 rounded-full border-2 border-card bg-primary shadow-[0_0_0_1px_var(--primary)]" />
@@ -186,7 +192,7 @@ function MonthChart({
           <span
             key={m.label}
             className={cn(
-              'min-w-0 flex-1 text-center font-mono text-[11px] leading-4',
+              'min-w-0 flex-1 text-center text-[11px] leading-4',
               i === n - 1 ? 'text-foreground' : 'text-muted-foreground'
             )}
           >
@@ -216,8 +222,8 @@ function SendBack({
     onClose()
   }
   return (
-    <Dialog open={entry !== null} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="sm:max-w-[440px]">
+    <Dialog open={entry !== null} onOpenChange={(o) => !o && !review.pending && close()}>
+      <DialogContent className="sm:max-w-[440px]" aria-busy={review.pending} showCloseButton={!review.pending}>
         <DialogHeader>
           <DialogTitle>Send these hours back?</DialogTitle>
           <DialogDescription>
@@ -257,7 +263,7 @@ function SendBack({
             )}
           </FormField>
           <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={close}>
+            <Button type="button" variant="outline" onClick={close} disabled={review.pending}>
               Keep reviewing
             </Button>
             <Button type="submit" variant="destructive" pending={review.pending}>
@@ -289,12 +295,15 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
   const top = list[0]
   const total = done + list.length
 
-  /** The card flies off, then the list reloads so the next one rises. */
-  const finish = async (e: HourLog, decision: Decision): Promise<void> => {
-    setLeaving(decision)
-    await new Promise((r) =>
-      setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : motionMs('transition-duration-leave'))
-    )
+  /**
+   * The card flies off while the ones behind rise into its place (one gesture), then the list reloads.
+   * A keyboard review or reduced motion skips the flight: keyboard actions stay still (DESIGN.md).
+   */
+  const finish = async (e: HourLog, decision: Decision, instant = false): Promise<void> => {
+    if (!instant && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setLeaving(decision)
+      await new Promise((r) => setTimeout(r, motionMs('transition-duration-leave')))
+    }
     setLog((l) => [{ e, decision }, ...l].slice(0, 5))
     await waiting.reload()
     setDone((n) => n + 1) // after the reload, so the total never counts the reviewed card twice
@@ -302,13 +311,13 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
     onChange()
     refreshNavCounts()
   }
-  const approve = async (): Promise<void> => {
+  const approve = async (instant = false): Promise<void> => {
     if (!top || leaving) return
     if (await review.run({ ids: [top.id], decision: 'approved', note: '' })) {
       toast(`Approved ${fmtHours(top.hours)} hours for ${top.volunteerName}`, {
         description: 'They’ve been notified.'
       })
-      await finish(top, 'approved')
+      await finish(top, 'approved', instant)
     }
   }
 
@@ -319,9 +328,14 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
           ? `${fmtCount(list.length)} hour ${list.length === 1 ? 'log' : 'logs'} to review`
           : 'Hour logs'
       }
+      className="flex flex-col"
     >
       <div
-        className="relative mx-auto mt-2 h-[232px] max-w-[380px] rounded-2xl"
+        className={cn(
+          'relative mx-auto mt-2 min-h-[232px] w-full max-w-[380px] rounded-2xl',
+          // "All caught up" fills the panel beside the chart; a card keeps its own height.
+          waiting.data && !top && 'max-w-none flex-1'
+        )}
         role="group"
         aria-roledescription="card stack"
         aria-label="Hour logs to review"
@@ -331,7 +345,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
           if (e.target !== e.currentTarget || !top || leaving || review.pending) return
           if (e.key === 'ArrowRight') {
             e.preventDefault()
-            void approve()
+            void approve(true)
           } else if (e.key === 'ArrowLeft') {
             e.preventDefault()
             setSendingBack(top)
@@ -358,6 +372,8 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         ) : (
           list.slice(0, 3).map((e, depth) => {
             const flying = depth === 0 && leaving
+            // The cards behind move up a slot during the flight, not after it.
+            const slot = leaving && depth > 0 ? depth - 1 : depth
             return (
               <article
                 key={e.id}
@@ -366,15 +382,19 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                   zIndex: 10 - depth,
                   transform: flying
                     ? `translate(${leaving === 'approved' ? 440 : -440}px, -24px) rotate(${leaving === 'approved' ? 14 : -14}deg)`
-                    : `translateY(${depth * 12}px) scale(${1 - depth * 0.05})`,
+                    : `translateY(${slot * 12}px) scale(${1 - slot * 0.05})`,
                   opacity: flying ? 0 : 1
                 }}
-                className="absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-leave ease-snappy"
+                className={cn(
+                  'absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-leave ease-snappy starting:opacity-0',
+                  // Thrown from its bottom edge, and the fade starts late (glide) so the stamp can be read.
+                  flying && 'origin-bottom [transition-timing-function:var(--ease-snappy),var(--ease-glide)]'
+                )}
               >
                 {flying && (
                   <span
                     className={cn(
-                      'absolute top-4 flex items-center gap-1 rounded-md border-2 px-2 py-0.5 text-sm font-medium',
+                      'absolute top-4 flex items-center gap-1 rounded-md border-2 bg-card px-2 py-0.5 text-sm font-medium',
                       leaving === 'approved'
                         ? 'left-4 border-primary text-primary'
                         : 'right-4 border-destructive text-destructive'
@@ -388,9 +408,12 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                     {leaving === 'approved' ? 'Approved' : 'Sent back'}
                   </span>
                 )}
-                <p className="font-mono text-xs text-muted-foreground">
-                  {depth + 1} of {fmtCount(list.length)} · {fmtDay(e.date)}
-                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <TypeMark type={e.activityType} size={40} />
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {depth + 1} of {fmtCount(list.length)} · {fmtDay(e.date)}
+                  </p>
+                </div>
                 <h3 className="mt-auto truncate text-xl font-medium">{e.volunteerName}</h3>
                 <p className="truncate text-sm text-text-2">{e.activityTitle}</p>
                 {e.note && (
@@ -418,7 +441,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
           <Button
             disabled={!top || !!leaving}
             pending={review.pending}
-            onClick={() => void approve()}
+            onClick={(e) => void approve(e.detail === 0)} // detail 0: Enter or Space, so no flight
             aria-label={
               top ? `Approve ${fmtHours(top.hours)} hours for ${top.volunteerName}` : 'Approve'
             }
@@ -429,7 +452,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
       )}
       {/* Progress through this sitting, not just a count going down: how far along, and how much is left. */}
       {total > 0 && (
-        <div className="mx-auto mt-5 max-w-[380px]">
+        <div className="mx-auto mt-5 w-full max-w-[380px]">
           <div className="flex justify-between text-xs text-text-2 tabular-nums">
             <span>
               {fmtCount(done)} of {fmtCount(total)} reviewed
@@ -511,7 +534,7 @@ function SkillGaps({
   gaps,
   upcoming
 }: {
-  gaps: { activityId: number; activityTitle: string; startAt: string; missingSkills: string[] }[]
+  gaps: ImpactStats['skillGaps']
   upcoming: number
 }): React.JSX.Element {
   return (
@@ -526,11 +549,7 @@ function SkillGaps({
         <ul className="divide-y">
           {gaps.slice(0, 4).map((g) => (
             <li key={g.activityId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-              <UserSearch
-                className="size-[18px] shrink-0 text-muted-foreground"
-                strokeWidth={1.5}
-                aria-hidden
-              />
+              <TypeMark type={g.activityType} size={32} />
               <p className="min-w-0 flex-1 text-sm">
                 <span className="font-medium">{g.activityTitle}</span>{' '}
                 <span className="text-text-2">
@@ -565,9 +584,10 @@ function ShortShifts(): React.JSX.Element | null {
         {short.map((a) => (
           <li
             key={a.id}
-            className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0"
           >
-            <span className="min-w-0 flex-1 truncate text-sm">
+            <TypeMark type={a.type} size={32} />
+            <span className="min-w-0 flex-1 truncate text-sm" title={`${a.title} · ${fmtDay(a.startAt)}`}>
               <Link to={`/admin/activities/${a.id}`} className="font-medium hover:underline">
                 {a.title}
               </Link>{' '}
@@ -585,14 +605,14 @@ export function ImpactDashboard(): React.JSX.Element {
   const q = useQuery('dashboard.impact')
   const w = useWelcome()
   const { org } = useSession()
-  const panels = entrance(w, step('figure', 3), 6) // chart and side panels arrive together, carried by their row
+  const panels = entrance(w, 0, 10) // top row first, in reading order; the stat cards below follow
   return (
     <>
       <PageHeader
         title="Impact"
         subtitle={org}
         actions={
-          <Button asChild>
+          <Button asChild variant={q.data?.pendingApprovals ? 'outline' : 'default'}>
             <Link to="/admin/reports">Create report</Link>
           </Button>
         }
@@ -630,7 +650,7 @@ export function ImpactDashboard(): React.JSX.Element {
                         value={s.totalApprovedHours}
                         format={fmtHours}
                         intro={w}
-                        delay={step('figure', 3)}
+                        delay={step('meter', 0)}
                       />
                       <span className="ml-2 text-sm font-normal tracking-normal text-muted-foreground">
                         approved hours, all time
@@ -663,7 +683,7 @@ export function ImpactDashboard(): React.JSX.Element {
                     value={s.volunteerCount}
                     note="With a Turnout account"
                     intro={w}
-                    delay={step('figure', 0)}
+                    delay={step('enter', 4)}
                     rise={10}
                   />
                   <Stat
@@ -671,7 +691,7 @@ export function ImpactDashboard(): React.JSX.Element {
                     value={s.upcomingActivities}
                     note="Open and scheduled"
                     intro={w}
-                    delay={step('figure', 1)}
+                    delay={step('enter', 5)}
                     rise={8}
                   />
                   <Stat
@@ -679,7 +699,7 @@ export function ImpactDashboard(): React.JSX.Element {
                     value={s.pendingApprovals}
                     note="Hour logs to review"
                     intro={w}
-                    delay={step('figure', 2)}
+                    delay={step('enter', 6)}
                     rise={8}
                   />
                 </div>
@@ -695,22 +715,23 @@ export function ImpactDashboard(): React.JSX.Element {
                     ) : (
                       <ol className="space-y-3">
                         {s.topActivities.map((t, i) => (
-                          <li key={t.title}>
-                            <div className="flex justify-between gap-3 text-sm">
-                              <span className="truncate">{t.title}</span>
-                              <span className="text-text-2 tabular-nums">{fmtHours(t.hours)}</span>
-                            </div>
-                            <div className="mt-1.5 h-1 rounded-full bg-track" aria-hidden>
-                              <div
-                                className={cn(
-                                  'h-full origin-left rounded-full bg-muted-foreground/60',
-                                  w && 'animate-grow'
-                                )}
-                                style={{
-                                  width: `${(t.hours / topMax) * 100}%`,
-                                  animationDelay: w ? `${step('bar', i)}ms` : undefined
-                                }}
-                              />
+                          <li key={t.title} className="flex items-center gap-3">
+                            <TypeMark type={t.type} size={32} />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex justify-between gap-3 text-sm">
+                                <span className="truncate" title={t.title}>{t.title}</span>
+                                <span className="shrink-0 text-text-2 tabular-nums">{fmtHours(t.hours)}</span>
+                              </div>
+                              <div className="mt-1.5 h-1.5 rounded-full bg-track" aria-hidden>
+                                <div
+                                  className={cn('h-full origin-left rounded-full', w && 'animate-grow')}
+                                  style={{
+                                    background: typeInk(t.type),
+                                    width: `${(t.hours / topMax) * 100}%`,
+                                    animationDelay: w ? `${step('bar', i)}ms` : undefined
+                                  }}
+                                />
+                              </div>
                             </div>
                           </li>
                         ))}

@@ -17,6 +17,10 @@ export const TYPE_STYLE: Record<ActivityType, { tint: string; Icon: LucideIcon }
   Health: { tint: '#196973', Icon: HeartPulse }
 }
 
+/** The tint as a bar or a dot on the page: lifted in the dark theme, where the raw tint is too close to the surface. */
+export const typeInk = (type: ActivityType): string =>
+  `color-mix(in srgb, ${TYPE_STYLE[type].tint}, white var(--tint-lift))`
+
 /** The band's background: the tint, darkening toward the bottom corner. */
 export const typeGradient = (type: ActivityType): string => {
   const { tint } = TYPE_STYLE[type]

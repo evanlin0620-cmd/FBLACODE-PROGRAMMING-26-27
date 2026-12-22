@@ -24,6 +24,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { EmptyState, Loader, PageBody, PageHeader, ShowMore } from '@/components/page'
+import { TypeMark } from '@/components/activity'
 import { HourPill } from '@/components/status'
 import { FormField } from '@/components/form'
 import { refreshNavCounts, useMutation, useQuery, useShowMore } from '@/lib/hooks'
@@ -34,6 +35,55 @@ import type { HourStatus } from '@shared/types'
 export function Approvals(): React.JSX.Element {
   const [tab, setTab] = useState<HourStatus>('pending')
   const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <>
+      <PageHeader
+        title="Hour approvals"
+        subtitle="Check each entry, then approve it or send it back with a reason. Volunteers are notified right away."
+      />
+      <PageBody>
+        {/* The table sits in a TabsContent so each tab's aria-controls points at a real panel. */}
+        <Tabs
+          value={tab}
+          onValueChange={(v) => setTab(v as HourStatus)}
+          className="flex-wrap items-center gap-3 data-[orientation=horizontal]:flex-row"
+        >
+            <TabsList>
+              <TabsTrigger disabled={busy} value="pending">Waiting</TabsTrigger>
+              <TabsTrigger disabled={busy} value="approved">Approved</TabsTrigger>
+              <TabsTrigger disabled={busy} value="rejected">Not approved</TabsTrigger>
+            </TabsList>
+            <div className="relative w-[280px]">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                data-page-search
+                aria-label="Search by volunteer or activity"
+                className="pl-9"
+                placeholder="Search volunteer or activity"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+          <ApprovalRows key={tab} tab={tab} q={q} clearSearch={() => setQ('')} busy={busy} setBusy={setBusy} />
+        </Tabs>
+      </PageBody>
+    </>
+  )
+}
+
+function ApprovalRows({
+  tab, q, clearSearch, busy, setBusy
+}: {
+  tab: HourStatus
+  q: string
+  clearSearch: () => void
+  busy: boolean
+  setBusy: (busy: boolean) => void
+}): React.JSX.Element {
   const [selected, setSelected] = useState<number[]>([])
   const [rejecting, setRejecting] = useState<number[] | null>(null)
   const [reason, setReason] = useState('')
@@ -62,66 +112,38 @@ export function Approvals(): React.JSX.Element {
     decision: 'approved' | 'rejected',
     note = ''
   ): Promise<boolean> => {
+    setBusy(true)
     const r = await review.run({ ids, decision, note })
-    setApproving(null)
-    if (!r) return false
+    if (!r) {
+      setApproving(null)
+      setBusy(false)
+      return false
+    }
     setSelected((s) => s.filter((id) => !ids.includes(id)))
     // No view transition here on purpose: the bordered card snaps shorter before rows can slide up,
     // so a sliding row hung outside it. A clean instant removal beats a glitchy one.
-    list.reload()
+    await list.reload()
     refreshNavCounts()
+    setApproving(null)
+    setBusy(false)
     return true
   }
 
   return (
     <>
-      <PageHeader
-        title="Hour approvals"
-        subtitle="Check each entry, then approve it or send it back with a reason. Volunteers are notified right away."
-      />
-      <PageBody>
-        {/* The table sits in a TabsContent so each tab's aria-controls points at a real panel. */}
-        <Tabs
-          value={tab}
-          onValueChange={(v) => {
-            setTab(v as HourStatus)
-            setSelected([])
-          }}
-          className="gap-0"
-        >
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <TabsList>
-              <TabsTrigger value="pending">Waiting</TabsTrigger>
-              <TabsTrigger value="approved">Approved</TabsTrigger>
-              <TabsTrigger value="rejected">Not approved</TabsTrigger>
-            </TabsList>
-            <div className="relative w-[280px]">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                data-page-search
-                aria-label="Search by volunteer or activity"
-                className="pl-9"
-                placeholder="Search volunteer or activity"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </div>
             {tab === 'pending' && picked.length > 0 && (
               <div className="ml-auto flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">{picked.length} selected</span>
                 <Button
                   variant="outline"
                   className="border-destructive/40 text-destructive hover:bg-destructive/5"
-                  disabled={review.pending}
+                  disabled={busy}
                   onClick={() => setRejecting(picked)}
                 >
                   Send back selected
                 </Button>
                 <Button
-                  disabled={review.pending}
+                  disabled={busy}
                   pending={approving === 'bulk'}
                   onClick={() => {
                     setApproving('bulk')
@@ -132,10 +154,8 @@ export function Approvals(): React.JSX.Element {
                 </Button>
               </div>
             )}
-          </div>
-
-          <TabsContent value={tab}>
-            <Loader query={list} skeleton="table">
+          <TabsContent value={tab} className="mt-1 w-full basis-full" aria-busy={busy || list.loading}>
+            <Loader query={list.error ? { ...list, data: undefined } : list} skeleton="table">
               {() =>
                 rows.length === 0 && q.trim() && list.data?.length ? (
                   // A search that matches nothing must not read as an empty queue while entries still wait.
@@ -143,7 +163,7 @@ export function Approvals(): React.JSX.Element {
                     icon={<SearchX />}
                     title="No entries match"
                     description={`Nothing matches “${q.trim()}”. ${fmtCount(list.data.length)} ${list.data.length === 1 ? 'entry is' : 'entries are'} in this tab.`}
-                    action={<Button onClick={() => setQ('')}>Clear search</Button>}
+                    action={<Button onClick={clearSearch}>Clear search</Button>}
                   />
                 ) : rows.length === 0 ? (
                   <EmptyState
@@ -164,14 +184,16 @@ export function Approvals(): React.JSX.Element {
                             <TableHead className="w-10 pl-4">
                               <Checkbox
                                 aria-label="Select all"
-                                checked={allChecked}
+                                disabled={busy}
+                                checked={allChecked ? true : picked.length > 0 ? 'indeterminate' : false}
                                 onCheckedChange={(c) =>
                                   setSelected(c ? page.shown.map((r) => r.id) : [])
                                 }
                               />
                             </TableHead>
                           )}
-                          <TableHead className={tab === 'pending' ? '' : 'pl-4'}>
+                          {/* A set share, so one very long name can't squeeze the activity and the actions in every row. */}
+                          <TableHead className={cn('lg:w-[28%]', tab !== 'pending' && 'pl-4')}>
                             Volunteer
                           </TableHead>
                           <TableHead>Activity</TableHead>
@@ -195,6 +217,7 @@ export function Approvals(): React.JSX.Element {
                               <TableCell className="pl-4">
                                 <Checkbox
                                   aria-label={`Select ${h.volunteerName}, ${h.activityTitle}`}
+                                  disabled={busy}
                                   checked={selected.includes(h.id)}
                                   onCheckedChange={(c) =>
                                     setSelected(
@@ -223,14 +246,22 @@ export function Approvals(): React.JSX.Element {
                                 {h.volunteerName}
                               </Link>
                             </TableCell>
-                            <TableCell className="min-w-36 whitespace-normal">
-                              {h.activityTitle}
-                              {h.note && (
-                                <p className="text-xs text-muted-foreground">“{h.note}”</p>
-                              )}
-                              {h.status === 'rejected' && h.reviewNote && (
-                                <p className="text-xs text-destructive">Reason: {h.reviewNote}</p>
-                              )}
+                            <TableCell className="min-w-32 whitespace-normal">
+                              <div className="flex items-center gap-3">
+                                {/* At 960px the mark gives its room to the title and the actions. */}
+                                <span className="max-lg:hidden">
+                                  <TypeMark type={h.activityType} />
+                                </span>
+                                <div className="min-w-0">
+                                  {h.activityTitle}
+                                  {h.note && (
+                                    <p className="text-xs text-muted-foreground">“{h.note}”</p>
+                                  )}
+                                  {h.status === 'rejected' && h.reviewNote && (
+                                    <p className="text-xs text-destructive">Reason: {h.reviewNote}</p>
+                                  )}
+                                </div>
+                              </div>
                             </TableCell>
                             <TableCell className="text-muted-foreground">
                               {fmtDate(h.date)}
@@ -245,11 +276,12 @@ export function Approvals(): React.JSX.Element {
                             )}
                             {tab === 'pending' && (
                               <TableCell className="pr-4 text-right">
-                                <div className="flex justify-end gap-1">
+                                {/* Wraps to a stack when a long name or note squeezes the table at 960px, so Approve stays on screen. */}
+                                <div className="flex flex-wrap justify-end gap-1 lg:flex-nowrap">
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    disabled={review.pending}
+                                    disabled={busy}
                                     onClick={() => setRejecting([h.id])}
                                     aria-label={`Send back ${h.volunteerName}, ${h.activityTitle}`}
                                   >
@@ -263,7 +295,7 @@ export function Approvals(): React.JSX.Element {
                                       setApproving(h.id)
                                       void decide([h.id], 'approved')
                                     }}
-                                    disabled={review.pending}
+                                    disabled={busy}
                                     aria-label={`Approve ${h.volunteerName}, ${h.activityTitle}`}
                                   >
                                     Approve
@@ -281,20 +313,18 @@ export function Approvals(): React.JSX.Element {
               }
             </Loader>
           </TabsContent>
-        </Tabs>
-      </PageBody>
 
       <Dialog
         open={rejecting !== null}
         onOpenChange={(o) => {
-          if (!o) {
+          if (!o && !busy) {
             setRejecting(null)
             setReason('')
             review.clearField('note')
           }
         }}
       >
-        <DialogContent>
+        <DialogContent aria-busy={busy} showCloseButton={!busy}>
           <DialogHeader>
             <DialogTitle>
               Send{' '}
@@ -321,12 +351,16 @@ export function Approvals(): React.JSX.Element {
             )}
           </FormField>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejecting(null)}>
+            <Button variant="outline" disabled={busy} onClick={() => {
+              setRejecting(null)
+              setReason('')
+              review.clearField('note')
+            }}>
               Keep reviewing
             </Button>
             <Button
               variant="destructive"
-              pending={review.pending && approving === null}
+              pending={(review.pending || busy) && approving === null}
               onClick={async () => {
                 if (rejecting && (await decide(rejecting, 'rejected', reason))) {
                   setRejecting(null)

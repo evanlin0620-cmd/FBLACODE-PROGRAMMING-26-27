@@ -37,7 +37,32 @@ export function withViewTransition(update: () => Promise<unknown>): void {
     return
   }
   // The timeout stops a slow or abandoned refresh from freezing the screen on the old snapshot.
-  document.startViewTransition(() => Promise.race([update(), new Promise((r) => setTimeout(r, motionMs('view-transition-cap')))]))
+  const t = document.startViewTransition({
+    update: () => Promise.race([update(), new Promise((r) => setTimeout(r, motionMs('view-transition-cap')))]),
+    types: ['refresh'] // main.css lets only refresh groups travel; card-to-page bands crossfade in place
+  })
+  void t.ready.then(flipGroups, () => {})
+}
+
+/**
+ * Chromium animates a moving group's width and height. A row that changed size instead holds its final size and
+ * travels by transform alone (translate plus a scale from its old size), so no layout runs per frame.
+ */
+function flipGroups(): void {
+  for (const a of document.getAnimations()) {
+    const fx = a.effect as KeyframeEffect | null
+    if (!fx?.pseudoElement?.startsWith('::view-transition-group')) continue
+    const [from, to] = fx.getKeyframes()
+    if (!from || !to || (from.width === to.width && from.height === to.height)) continue
+    const sx = parseFloat(String(from.width)) / parseFloat(String(to.width)) || 1
+    const sy = parseFloat(String(from.height)) / parseFloat(String(to.height)) || 1
+    const { duration, delay, fill } = fx.getTiming()
+    a.cancel()
+    document.documentElement.animate(
+      { transform: [`${String(from.transform)} scale(${sx}, ${sy})`, String(to.transform)] },
+      { duration, delay, fill, easing: String(from.easing ?? 'ease'), pseudoElement: fx.pseudoElement }
+    )
+  }
 }
 
 /**

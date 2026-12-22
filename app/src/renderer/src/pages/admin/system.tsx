@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils'
 
 const TYPE_LABELS: Record<string, string> = {
   welcome: 'Welcome',
+  shift_invite: 'Invitation',
   signup_confirmed: 'Sign-up',
   signup_waitlisted: 'Waitlist',
   signup_cancelled: 'Cancelled',
@@ -82,7 +83,7 @@ export function Outbox(): React.JSX.Element {
                 description="Emails appear here when volunteers sign up or hours are reviewed."
               />
             ) : (
-              <div className="grid min-h-[480px] overflow-hidden rounded-2xl border bg-card lg:grid-cols-[380px_1fr]">
+              <div className="grid min-h-[480px] overflow-hidden rounded-2xl border bg-card lg:grid-cols-[380px_minmax(0,1fr)]">
                 <ul className="max-h-[640px] divide-y overflow-y-auto border-r" aria-label="Emails">
                   {rows.map((n) => (
                     <li key={n.id}>
@@ -91,8 +92,10 @@ export function Outbox(): React.JSX.Element {
                         aria-current={open?.id === n.id}
                         onClick={() => setOpenId(n.id)}
                         className={cn(
-                          'w-full px-4 py-3 text-left hover:bg-muted/60',
-                          open?.id === n.id && 'bg-accent hover:bg-accent'
+                          'relative isolate w-full px-4 py-3 text-left focus-visible:-outline-offset-2 not-focus-visible:active:bg-muted',
+                          open?.id === n.id
+                            ? 'bg-accent before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-foreground/5 before:opacity-0 before:transition-opacity before:duration-feedback hover:before:opacity-100'
+                            : 'hover:bg-muted/60'
                         )}
                       >
                         <span className="flex items-center justify-between gap-2">
@@ -117,10 +120,10 @@ export function Outbox(): React.JSX.Element {
                   // Keyed by email so each pick fades in rather than swapping text in place; same quick fade as Help answers.
                   <article
                     key={open.id}
-                    className="animate-in p-6 duration-pop ease-snappy fade-in-0"
+                    className="turnout-in p-6 duration-pop ease-snappy fade-in-0"
                     aria-label="Email preview"
                   >
-                    <dl className="grid grid-cols-[64px_1fr] gap-y-1 border-b pb-4 text-sm">
+                    <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-y-1 border-b pb-4 text-sm">
                       <dt className="text-muted-foreground">From</dt>
                       <dd>Turnout &lt;no-reply@turnout.test&gt;</dd>
                       <dt className="text-muted-foreground">To</dt>
@@ -128,7 +131,7 @@ export function Outbox(): React.JSX.Element {
                       <dt className="text-muted-foreground">Sent</dt>
                       <dd>{fmtWhen(open.createdAt)}</dd>
                     </dl>
-                    <h2 className="mt-4 text-lg font-semibold">{open.subject}</h2>
+                    <h2 className="mt-4 text-[15px] font-medium">{open.subject}</h2>
                     <p className="mt-3 max-w-[65ch] leading-relaxed whitespace-pre-line">
                       {open.body}
                     </p>
@@ -144,6 +147,7 @@ export function Outbox(): React.JSX.Element {
 }
 
 const ACTION_LABELS: Record<string, string> = {
+  invite: 'Invited volunteer',
   approve_hours: 'Approved hours',
   reject_hours: 'Rejected hours',
   create: 'Created activity',
@@ -268,6 +272,7 @@ export function Settings(): React.JSX.Element {
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
   const create = useMutation('auth.createAdmin', { success: 'Admin account created.' })
   const reset = useMutation('demo.reset')
+  const [confirmReset, setConfirmReset] = useState(false)
   const { setUser, example } = useSession()
   const navigate = useNavigate()
 
@@ -283,7 +288,7 @@ export function Settings(): React.JSX.Element {
   return (
     <>
       <PageHeader title="Settings" />
-      <PageBody className="grid max-w-[1000px] gap-5 lg:grid-cols-2">
+      <PageBody className="mx-0 grid max-w-[1000px] gap-5 lg:grid-cols-2">
         <OrgName />
         <Panel
           title="Add an admin"
@@ -324,11 +329,11 @@ export function Settings(): React.JSX.Element {
             title="Example data"
             description="Put back the example organization, its volunteers, and activities. Use this before a presentation."
           >
-            <AlertDialog>
+            <AlertDialog open={confirmReset} onOpenChange={(open) => !reset.pending && setConfirmReset(open)}>
               <AlertDialogTrigger asChild>
                 <Button variant="outline">Reset demo data</Button>
               </AlertDialogTrigger>
-              <AlertDialogContent>
+              <AlertDialogContent aria-busy={reset.pending}>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Reset all data?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -337,7 +342,7 @@ export function Settings(): React.JSX.Element {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Keep my data</AlertDialogCancel>
+                  <AlertDialogCancel disabled={reset.pending}>Keep my data</AlertDialogCancel>
                   <AlertDialogAction
                     className="bg-destructive text-white hover:bg-[color-mix(in_srgb,var(--destructive)_86%,black)]"
                     pending={reset.pending}

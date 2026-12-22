@@ -1,0 +1,236 @@
+/**
+ * Break-UI sweep: every route in the Worst case, Empty and Demo data modes (src/renderer/src/dev/worst-case.ts),
+ * at 1280x800 and the 960x640 minimum, measured in the DOM rather than judged by eye:
+ * text spilling out of its box, content past the window, squished fixed-size boxes, truncation with no way to
+ * read the full value, raw NaN/undefined, wrong plurals, console errors. Writes tests/qa/out/breaks.json and
+ * a screenshot per state. Needs a stress build: `$env:VITE_STRESS_TEST='1'; npx electron-vite build`.
+ */
+import { test, expect, type Page } from '@playwright/test'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { call, signIn, signOut, start } from './scale-app'
+
+const OUT = join(__dirname, 'out', 'breaks')
+const MODES = ['worst', 'empty', 'demo'] as const
+const SIZES = [
+  [960, 640],
+  [1280, 800]
+] as const
+
+const VOLUNTEER = ['/dashboard', '/activities', '/activities/:a', '/shifts', '/hours', '/certificate', '/profile', '/notifications', '/help']
+const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications']
+
+interface Finding {
+  kind: string
+  where: string
+  text: string
+}
+
+/** Runs in the page: every measurable break on the current screen. */
+function probe(): Finding[] {
+  const out: Finding[] = []
+  const desc = (el: Element): string => {
+    const cls = typeof el.className === 'string' ? el.className.split(/\s+/).slice(0, 4).join('.') : ''
+    return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}`
+  }
+  const txt = (el: Element): string => (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 70)
+  const visible = (el: Element): boolean => {
+    const r = el.getBoundingClientRect()
+    if (r.width === 0 || r.height === 0) return false
+    const s = getComputedStyle(el)
+    return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0
+  }
+  const root = document.querySelector('[role="dialog"]') ?? document.querySelector('main') ?? document.body
+  const all = [...root.querySelectorAll('*')].filter(visible)
+  /** The nearest ancestor that clips or scrolls; content past it is cut or scrollable, not spilled. */
+  const clipper = (el: Element): Element | null => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const s = getComputedStyle(p)
+      if (s.overflowX !== 'visible' || s.overflowY !== 'visible') return p
+    }
+    return null
+  }
+  for (const el of all) {
+    const s = getComputedStyle(el)
+    const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())
+    const r = el.getBoundingClientRect()
+    // 1. Text wider than its own box with nothing clipping it: it paints over its neighbours.
+    if (hasText && s.overflowX === 'visible' && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && s.display !== 'inline')
+      out.push({ kind: 'text-spills-box', where: desc(el), text: txt(el) })
+    // 2. Past the window's right edge (not inside a horizontal scroller).
+    if (r.right > innerWidth + 1 && r.width < innerWidth * 2) {
+      const c = clipper(el)
+      const cs = c && getComputedStyle(c)
+      if (!cs || (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll' && c!.getBoundingClientRect().right > innerWidth))
+        out.push({ kind: 'past-window', where: desc(el), text: txt(el) })
+    }
+    // 3. Cut off by an ancestor that hides overflow, with no ellipsis to say so.
+    if (hasText && s.textOverflow !== 'ellipsis') {
+      const c = clipper(el)
+      if (c) {
+        const cs = getComputedStyle(c)
+        const cr = c.getBoundingClientRect()
+        if (cs.overflowX === 'hidden' && cs.textOverflow !== 'ellipsis' && r.right > cr.right + 2 && r.left < cr.right && !el.closest('[aria-hidden="true"]'))
+          out.push({ kind: 'clipped-no-ellipsis', where: desc(el), text: txt(el) })
+      }
+    }
+    // 4. Ellipsis with no title or label up the tree, and not a link or expander that leads to the full value.
+    if (s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1 && !el.closest('[title],[aria-label],[aria-expanded],a[href]'))
+      out.push({ kind: 'truncated-unreadable', where: desc(el), text: txt(el) })
+    // 5. A fixed square (size-* but not size-full) squished by its flex parent.
+    const cls = el.getAttribute('class') ?? ''
+    if (/(^|\s)size-(?!full)/.test(cls) && Math.abs(r.width - r.height) > 1.5)
+      out.push({ kind: 'squished', where: desc(el), text: `${Math.round(r.width)}x${Math.round(r.height)}` })
+    // 8. A box that scrolls sideways: its columns or actions hide past the edge (a table, a chip row).
+    if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1)
+      out.push({ kind: 'scrolls-sideways', where: desc(el), text: `${el.scrollWidth - el.clientWidth}px: ${txt(el).slice(0, 50)}` })
+    // 6. A control the person can't fully reach.
+    if (el.matches('button,a,input,select,textarea,[role="button"]') && (r.right > innerWidth + 1 || r.left < -1))
+      out.push({ kind: 'control-offscreen', where: desc(el), text: txt(el) || el.getAttribute('aria-label') || '' })
+  }
+  // 7. Two pieces of text painted on top of each other.
+  const leaves = all.filter(
+    (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && !el.closest('[aria-hidden="true"],[aria-label="Test data"]')
+  )
+  /** The part of an element actually on screen: its box cut by every ancestor that clips or scrolls. */
+  const shown = (el: Element): DOMRect | null => {
+    let r = el.getBoundingClientRect()
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const s = getComputedStyle(p)
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue
+      const c = p.getBoundingClientRect()
+      const l = Math.max(r.left, c.left), t = Math.max(r.top, c.top)
+      const w = Math.min(r.right, c.right) - l, h = Math.min(r.bottom, c.bottom) - t
+      if (w <= 1 || h <= 1) return null
+      r = new DOMRect(l, t, w, h)
+    }
+    return r
+  }
+  // Sticky and fixed bars sit over scrolled content by design; screen-reader-only text is 1px and clipped.
+  const layered = (el: Element): boolean => {
+    for (let p: Element | null = el; p; p = p.parentElement) {
+      const s = getComputedStyle(p)
+      if (s.position === 'sticky' || s.position === 'fixed' || s.clipPath !== 'none' || s.clip !== 'auto') return true
+    }
+    return false
+  }
+  const boxes = leaves
+    .filter((el) => !layered(el) && el.getClientRects().length < 2) // a wrapped inline span's box spans both lines
+    .map((el) => [el, shown(el)] as const)
+    .filter((x): x is readonly [Element, DOMRect] => x[1] !== null)
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, ra] = boxes[i]
+      const [b, rb] = boxes[j]
+      if (a.contains(b) || b.contains(a)) continue
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
+      if (w > 3 && h > 3) out.push({ kind: 'text-overlap', where: `${desc(a)} / ${desc(b)}`, text: `${txt(a).slice(0, 30)} / ${txt(b).slice(0, 30)}` })
+    }
+  const sc = document.querySelector('[data-app-frame] main') ?? document.scrollingElement!
+  if (sc.scrollWidth > sc.clientWidth + 1)
+    out.push({ kind: 'page-scrolls-sideways', where: desc(sc), text: `${sc.scrollWidth - sc.clientWidth}px` })
+  const text = (root as HTMLElement).innerText
+  for (const m of text.matchAll(/\b(NaN|undefined|null|\[object Object\]|Invalid Date|Infinity)\b/g))
+    out.push({ kind: 'raw-value', where: 'text', text: text.slice(Math.max(0, m.index! - 30), m.index! + 30) })
+  for (const m of text.matchAll(/(?<![\d.,])1 (spots|hours|volunteers|members|shifts|people|entries|activities|approvals|days|weeks|notifications|names|skills|emails|logs|sign-ups|signups|results|waitlisted|items|goals)\b/gi))
+    out.push({ kind: 'plural', where: 'text', text: text.slice(Math.max(0, m.index! - 20), m.index! + 25) })
+  for (const m of text.matchAll(/(?<![\d.,])0 (spot|hour|volunteer|shift|person|entry|activity|approval|day|notification|skill|result)\b(?!s)/gi))
+    out.push({ kind: 'plural', where: 'text', text: text.slice(Math.max(0, m.index! - 20), m.index! + 25) })
+  // Same element reported once per kind.
+  const seen = new Set<string>()
+  return out.filter((f) => {
+    const k = f.kind + f.where + f.text
+    return seen.has(k) ? false : (seen.add(k), true)
+  })
+}
+
+async function go(page: Page, mode: string, route: string): Promise<void> {
+  await page.evaluate(
+    ([mode, route]) => {
+      const u = new URL(location.href)
+      if (mode === 'demo') u.searchParams.delete('data')
+      else u.searchParams.set('data', mode)
+      u.hash = '#' + route
+      if (u.toString() === location.href) location.reload() // same URL: start the screen fresh
+      else location.assign(u.toString())
+    },
+    [mode, route] as const
+  )
+  await page.waitForLoadState('domcontentloaded')
+  await page.waitForTimeout(700) // reduced motion is on; this is data arriving, not animation
+}
+
+test('break-ui sweep', async () => {
+  test.setTimeout(15 * 60_000) // ~30 routes and states x 3 data modes x 2 sizes
+  mkdirSync(OUT, { recursive: true })
+  const dir = mkdtempSync(join(tmpdir(), 'servehub-qa-'))
+  const s = await start(dir)
+  const { page } = s
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await call(page, 'setup.example')
+  const rows: { state: string; findings: Finding[]; errors: string[] }[] = []
+  const toggle = await page
+    .getByRole('group', { name: 'Test data' })
+    .waitFor({ timeout: 10_000 })
+    .then(() => true, () => false)
+  if (!toggle) await s.app.close()
+  test.skip(!toggle, 'needs a stress build: npm run test:breaks')
+
+  /** `open` brings up a state a route alone doesn't show: a dialog, a sheet, validation errors. */
+  const sweep = async (label: string, route: string, open?: [string, (p: Page) => Promise<unknown>]): Promise<void> => {
+    for (const mode of MODES)
+      for (const [w, h] of SIZES) {
+        await page.setViewportSize({ width: w, height: h })
+        const before = s.errors.length
+        await go(page, mode, route)
+        if (open) await open[1](page).catch((e) => mode !== 'empty' && s.errors.push(`could not open ${open[0]}: ${String(e).slice(0, 120)}`))
+        if (open) await page.waitForTimeout(400)
+        const state = `${label} ${route}${open ? ' ' + open[0] : ''} ${mode} ${w}`
+        const findings = await page.evaluate(probe)
+        await page.screenshot({ path: join(OUT, `${label}${route.replace(/[/:]/g, '_')}${open ? '-' + open[0] : ''}-${mode}-${w}.png`) })
+        if (open) await page.keyboard.press('Escape')
+        rows.push({ state, findings, errors: s.errors.slice(before) })
+      }
+  }
+
+  for (const route of ['/login', '/signup']) await sweep('public', route)
+  await sweep('public', '/login', ['errors', (p) => p.getByRole('button', { name: 'Sign in' }).click()])
+  await sweep('public', '/signup', ['pick', (p) => p.getByRole('button', { name: /^(Pick|Join waitlist for) .+ on / }).first().click({ timeout: 3000 })])
+  for (const [role, email, password, routes] of [
+    ['volunteer', 'maria@servehub.test', 'Volunteer2026', VOLUNTEER],
+    ['admin', 'admin@servehub.test', 'ServeHub2026', ADMIN]
+  ] as const) {
+    await go(page, 'demo', '/login')
+    await signIn(page, email, password)
+    const acts = (await call(page, 'activities.list', role === 'admin' ? { includePast: true } : {})).data as { id: number }[]
+    const vols = role === 'admin' ? ((await call(page, 'volunteers.search', { q: 'maria' })).data as { userId: number }[]) : []
+    for (const r of routes) await sweep(role, r.replace(':a', String(acts[0].id)).replace(':v', String(vols[0]?.userId)))
+    const menu: [string, (p: Page) => Promise<unknown>] = ['menu', (p) => p.getByRole('button', { name: /^Account menu/ }).click()]
+    if (role === 'volunteer') {
+      await sweep(role, '/dashboard', ['sheet', (p) => p.getByRole('button', { name: /, shift details$/ }).first().click({ timeout: 3000 })])
+      await sweep(role, '/hours', ['errors', async (p) => {
+        await p.getByRole('combobox', { name: 'Shift' }).click({ timeout: 3000 })
+        await p.getByRole('option').first().click()
+        await p.getByLabel('Hours worked').fill('9')
+        await p.getByRole('button', { name: 'Send for approval' }).click()
+      }])
+      await sweep(role, '/profile', menu)
+    } else {
+      await sweep(role, '/admin/approvals', ['send-back', async (p) => {
+        await p.getByRole('button', { name: /^Send back / }).first().click({ timeout: 3000 })
+        await p.getByRole('dialog').getByRole('button', { name: 'Send back' }).click()
+      }])
+      await sweep(role, '/admin/activities/new', ['errors', (p) => p.getByRole('button', { name: 'Create activity' }).click()])
+      await sweep(role, '/admin', menu)
+    }
+    await go(page, 'demo', role === 'admin' ? '/admin' : '/dashboard')
+    await signOut(page)
+  }
+
+  writeFileSync(join(OUT, '..', 'breaks.json'), JSON.stringify(rows.filter((r) => r.findings.length || r.errors.length), null, 2))
+  await s.app.close()
+  const count = rows.reduce((n, r) => n + r.findings.length + r.errors.length, 0)
+  expect(count, 'UI breaks found (see tests/qa/out/breaks.json)').toBe(0)
+})

@@ -77,7 +77,8 @@ function RollChar({ char, up }: { char: string; up: boolean }): React.JSX.Elemen
   const [cur, setCur] = useState(char)
   const [old, setOld] = useState<string | null>(null)
   if (char !== cur) {
-    setOld(cur)
+    // Reduced motion turns animations off, so the roll-out would never end and its digit would stay on top.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setOld(cur)
     setCur(char)
   }
   return (

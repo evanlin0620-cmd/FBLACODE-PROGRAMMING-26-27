@@ -117,7 +117,10 @@ CREATE TABLE IF NOT EXISTS certificates (
   issued_at   TEXT NOT NULL,
   issued_by   INTEGER REFERENCES users(id),
   -- The shifts as printed, as JSON, so verifying shows exactly the paper copy.
-  activities  TEXT
+  activities  TEXT,
+  -- The names as printed, so a later rename of the volunteer or the organization doesn't change what verifying shows.
+  volunteer_name TEXT,
+  organization   TEXT
 );
 
 -- Install-wide settings (the organization's name). Not demo data, so a demo reset keeps them.

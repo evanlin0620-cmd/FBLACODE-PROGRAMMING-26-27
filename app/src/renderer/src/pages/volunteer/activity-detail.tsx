@@ -3,8 +3,9 @@ import { Link, useLocation, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Loader, PageBody, PageHeader, Panel } from '@/components/page'
-import { CapacityBar, Pill, SignupPill } from '@/components/status'
+import { Pill, SignupPill } from '@/components/status'
 import { CalendarButton, SignupButton, TypeBand, WhenWhere } from '@/components/activity'
+import { WhoIsGoing } from '@/components/journey'
 import type { Activity } from '@shared/types'
 import { useQuery } from '@/lib/hooks'
 import { fmtDay, fmtRange } from '@/lib/format'
@@ -34,7 +35,7 @@ export function ActivityDetail(): React.JSX.Element {
       <PageBody>
         <Loader query={q} skeleton="form">
           {(a) => (
-            <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
               <TypeBand type={a.type} shared={a.id} className="h-24 rounded-2xl lg:col-span-2">
                 {/* The band leads with the one thing people decide on, so it isn't an empty stripe. */}
                 <p className="relative flex h-full items-end px-5 pb-4 font-serif text-2xl leading-tight text-white">
@@ -45,7 +46,7 @@ export function ActivityDetail(): React.JSX.Element {
                 <p className="max-w-[65ch] leading-relaxed">{a.description}</p>
                 {a.skills.length > 0 && (
                   <>
-                    <h3 className="mt-6 text-sm font-semibold">Skills that help</h3>
+                    <h3 className="mt-6 text-sm font-medium">Skills that help</h3>
                     <ul className="mt-2 flex flex-wrap gap-1.5">
                       {a.skills.map((s) => (
                         <li key={s.id}>
@@ -55,10 +56,12 @@ export function ActivityDetail(): React.JSX.Element {
                     </ul>
                   </>
                 )}
+                <div className="mt-6 border-t pt-5">
+                  <WhoIsGoing a={a} />
+                </div>
               </Panel>
               <Panel title="When and where">
-                <WhenWhere activity={a} withDate />
-                <CapacityBar activity={a} className="mt-5" />
+                <WhenWhere activity={a} withDate wrap />
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   {a.mySignup && <SignupPill status={a.mySignup} position={a.myWaitlistPosition} />}
                   {/* Only a held spot goes on the calendar; on the waitlist it would read as a reservation. */}

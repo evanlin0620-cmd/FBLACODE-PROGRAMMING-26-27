@@ -1,25 +1,38 @@
 /** The volunteer's inbox of simulated emails: confirmations, waitlist moves, approvals. */
 import { useState } from 'react'
-import { BellOff, CheckCheck } from 'lucide-react'
+import { BellOff, CheckCheck, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Loader, PageBody, PageHeader, ShowMore } from '@/components/page'
+import { api } from '@/lib/api'
 import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { fmtWhen } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function NotificationsPage(): React.JSX.Element {
   const q = useQuery('notifications.mine')
-  const mark = useMutation('notifications.markRead')
   const markAll = useMutation('notifications.markRead')
+  // Rows whose mark-read is still being sent. Each row sends its own, so opening a second one fast is never dropped.
+  const [marking, setMarking] = useState<ReadonlySet<number>>(new Set())
   const [open, setOpen] = useState<number | null>(null)
   const unread = q.data?.filter((n) => !n.readAt).length ?? 0
   const page = useShowMore(q.data)
 
   const openOne = async (id: number, read: boolean): Promise<void> => {
     setOpen(open === id ? null : id)
-    if (!read) {
-      await mark.run([id])
-      q.reload()
+    if (read || marking.has(id) || markAll.pending) return
+    setMarking((s) => new Set(s).add(id))
+    try {
+      await api('notifications.markRead', [id])
+      await q.reload()
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setMarking((s) => {
+        const next = new Set(s)
+        next.delete(id)
+        return next
+      })
     }
   }
 
@@ -33,6 +46,7 @@ export function NotificationsPage(): React.JSX.Element {
             <Button
               variant="outline"
               pending={markAll.pending}
+              disabled={marking.size > 0}
               onClick={async () => {
                 await markAll.run([])
                 q.reload()
@@ -43,7 +57,7 @@ export function NotificationsPage(): React.JSX.Element {
           )
         }
       />
-      <PageBody className="max-w-[900px]">
+      <PageBody className="mx-0 max-w-[900px]">
         <Loader query={q} skeleton="table">
           {(list) =>
             list.length === 0 ? (
@@ -59,16 +73,24 @@ export function NotificationsPage(): React.JSX.Element {
                     <button
                       type="button"
                       aria-expanded={open === n.id}
+                      aria-busy={marking.has(n.id) || undefined}
                       onClick={() => openOne(n.id, !!n.readAt)}
-                      className="flex w-full items-start gap-3 p-4 text-left hover:bg-muted/50"
+                      className="flex w-full items-start gap-3 p-4 text-left transition-colors duration-feedback hover:bg-muted/50 not-focus-visible:active:bg-foreground/10"
                     >
-                      <span
-                        className={cn(
-                          'mt-1.5 size-2 shrink-0 rounded-full',
-                          n.readAt ? 'bg-transparent' : 'bg-primary'
+                      {/* The unread dot stays mounted and fades once the read is saved; a spinner holds its place meanwhile. */}
+                      <span className="mt-1 grid size-3.5 shrink-0 place-items-center">
+                        {marking.has(n.id) ? (
+                          <Loader2 aria-hidden className="size-3.5 animate-spin text-muted-foreground" />
+                        ) : (
+                          <span
+                            className={cn(
+                              'size-2 rounded-full bg-primary transition-opacity duration-feedback',
+                              n.readAt ? 'opacity-0' : 'opacity-100'
+                            )}
+                            aria-label={n.readAt ? undefined : 'Unread'}
+                          />
                         )}
-                        aria-label={n.readAt ? undefined : 'Unread'}
-                      />
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className={cn('block', !n.readAt && 'font-semibold')}>
                           {n.subject}

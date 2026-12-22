@@ -180,6 +180,8 @@ test('volunteer and admin flows', async () => {
   await page.getByRole('group', { name: 'Hour logs to review' }).press('ArrowRight')
   await expect(page.getByText(/^Approved .+ hours for /)).toBeVisible()
   await expect(approvalsNav).toContainText('2')
+  // Reduced motion has no animations to end, so the badge must swap its digit, not leave the old one on top ("32").
+  await expect(approvalsNav.locator('.animate-roll-out')).toHaveCount(0)
   await expect(page.getByText('2 hour logs')).toBeVisible()
 
   await page.getByRole('link', { name: 'Hour approvals' }).click()

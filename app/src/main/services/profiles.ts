@@ -2,7 +2,7 @@
  * Volunteer profiles (skills, availability, interests) and the admin's
  * volunteer directory.
  */
-import { all, one, run, tx, type Db } from '../db'
+import { all, contains, one, run, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
 import { idSchema, inviteSchema, profileSchema, volunteerSearchSchema } from '@shared/schemas'
 import type {
@@ -107,9 +107,9 @@ export function searchVolunteers(ctx: Ctx, input: unknown = {}): VolunteerSummar
   const params: (string | number)[] = []
   if (f.q) {
     // A text search also matches skill names, so typing "Spanish" finds translators.
-    where.push(`(u.full_name LIKE ? OR u.email LIKE ? OR EXISTS (
-      SELECT 1 FROM volunteer_skills v JOIN skills s ON s.id = v.skill_id WHERE v.user_id = u.id AND s.name LIKE ?))`)
-    const like = `%${f.q}%`
+    where.push(`(u.full_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR EXISTS (
+      SELECT 1 FROM volunteer_skills v JOIN skills s ON s.id = v.skill_id WHERE v.user_id = u.id AND s.name LIKE ? ESCAPE '\\'))`)
+    const like = contains(f.q)
     params.push(like, like, like)
   }
   if (f.skillId) {

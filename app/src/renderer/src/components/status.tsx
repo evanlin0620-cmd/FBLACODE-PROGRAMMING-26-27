@@ -19,7 +19,7 @@ const TONES: Record<Tone, string> = {
 
 export function Pill({ tone = 'gray', children, className }: { tone?: Tone; children: React.ReactNode; className?: string }): React.JSX.Element {
   return (
-    <span className={cn('inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap', TONES[tone], className)}>
+    <span className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap', TONES[tone], className)}>
       {children}
     </span>
   )
@@ -27,7 +27,7 @@ export function Pill({ tone = 'gray', children, className }: { tone?: Tone; chil
 
 export function SignupPill({ status, position }: { status: SignupStatus; position?: number | null }): React.JSX.Element {
   if (status === 'confirmed') return <Pill tone="green">Confirmed</Pill>
-  if (status === 'waitlisted') return <Pill tone="amber">Waitlist{position ? ` #${fmtCount(position)}` : ''}</Pill>
+  if (status === 'waitlisted') return <Pill tone="amber">Waitlisted{position ? ` #${fmtCount(position)}` : ''}</Pill>
   return <Pill tone="gray">Cancelled</Pill>
 }
 
@@ -50,7 +50,7 @@ export function CapacityBar({ activity, className }: { activity: Activity; class
   const label = spotsLabel({ confirmed, capacity, waitlisted })
   return (
     <div className={cn('min-w-0', className)}>
-      <p className={cn('font-mono text-xs whitespace-nowrap tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>{label}</p>
+      <p className={cn('text-xs tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>{label}</p>
       <div className="mt-1.5">
         <Slots filled={confirmed} total={capacity} label={`${activity.title}: ${label}`} />
       </div>
@@ -65,13 +65,14 @@ export function CapacityBar({ activity, className }: { activity: Activity; class
 export function Meter({
   value,
   max,
-  tone = 'green',
+  color,
   label,
   introDelay
 }: {
   value: number
   max: number
-  tone?: 'green' | 'amber'
+  /** An activity type's tint (typeInk) when the bar stands for a type; green otherwise. */
+  color?: string
   label: string
   introDelay?: number
 }): React.JSX.Element {
@@ -79,8 +80,8 @@ export function Meter({
   return (
     <div className="h-2 overflow-hidden rounded-full bg-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
       <div
-        className={cn(FILL, tone === 'green' ? 'bg-primary' : 'bg-warning', introDelay !== undefined && 'animate-fill')}
-        style={{ transform: `translateX(${pct - 100}%)`, ...(introDelay !== undefined && { animationDelay: `${introDelay}ms` }) }}
+        className={cn(FILL, 'bg-primary', introDelay !== undefined && 'animate-fill')}
+        style={{ background: color, transform: `translateX(${pct - 100}%)`, ...(introDelay !== undefined && { animationDelay: `${introDelay}ms` }) }}
       />
     </div>
   )

@@ -3,7 +3,7 @@
  * notify() puts a simulated email in the outbox, and audit() records
  * who changed what, so admins can trace any approval or edit.
  */
-import { all, run, type Db } from '../db'
+import { all, contains, run, type Db } from '../db'
 import { RECENT_LIMIT, type AuditEntry, type Notification } from '@shared/types'
 import { type Ctx, parse, requireAdmin, requireUser } from './context'
 import { idsSchema } from '@shared/schemas'
@@ -112,10 +112,10 @@ export function markRead(ctx: Ctx, ids: unknown): void {
 /** Admin view of every simulated email the system has "sent". */
 export function outbox(ctx: Ctx, q?: unknown): Notification[] {
   requireAdmin(ctx)
-  const search = typeof q === 'string' && q.trim() ? `%${q.trim()}%` : '%'
+  const search = contains(typeof q === 'string' ? q.trim() : '')
   return all<NotificationRow>(
     ctx.db,
-    `${NOTIFICATION_SELECT} WHERE u.email LIKE ? OR n.subject LIKE ? ORDER BY n.id DESC LIMIT ${RECENT_LIMIT}`,
+    `${NOTIFICATION_SELECT} WHERE u.email LIKE ? ESCAPE '\\' OR n.subject LIKE ? ESCAPE '\\' ORDER BY n.id DESC LIMIT ${RECENT_LIMIT}`,
     search,
     search
   ).map(toNotification)

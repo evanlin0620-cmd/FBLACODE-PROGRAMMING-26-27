@@ -16,6 +16,7 @@ import {
   CarTaxiFront,
   Check,
   Eye,
+  Loader2,
   EyeOff,
   Footprints,
   Lock,
@@ -31,7 +32,7 @@ import { Input } from '@/components/ui/input'
 import { FieldGroup } from '@/components/ui/field'
 import { FormField } from '@/components/form'
 import { TypeMark } from '@/components/activity'
-import { TYPE_STYLE } from '@/lib/activity-style'
+import { typeInk } from '@/lib/activity-style'
 import { TallyMarks } from '@/components/journey'
 import { Loader } from '@/components/page'
 import { Slots } from '@/components/slots'
@@ -92,9 +93,14 @@ function Clipboard(): React.JSX.Element {
   )
   const play = from < names.length
   const [landed, setLanded] = useState(from)
+  // Held (paused on its first frame) until the fonts are in and a frame has painted: on a cold launch the first raster dropped a fifth of the entrance's frames.
+  const [go, setGo] = useState(false)
   useEffect(() => {
     sheetPlayed = true
     if (newcomer) newcomerWritten = true
+    let id = 0
+    void document.fonts.ready.then(() => (id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setGo(true))))))
+    return () => cancelAnimationFrame(id)
   }, [])
   return (
     // A picture of the product: one short description for screen readers instead of every line of the sheet.
@@ -103,7 +109,8 @@ function Clipboard(): React.JSX.Element {
       aria-label={`Example sign-up sheet for Creek Cleanup with ${names.length} of ${SHEET.length} spots filled`}
       className={cn(
         'relative mx-auto w-full max-w-[340px] -rotate-1 rounded-2xl bg-[linear-gradient(180deg,#c9a57b,#bb9568)] p-4 pt-8 shadow-[0_1px_2px_rgb(0_0_0/0.1),0_18px_40px_-14px_rgb(40_25_10/0.5)]',
-        from === 0 && 'animate-settle'
+        from === 0 && 'animate-settle',
+        !go && '[animation-play-state:paused]! **:[animation-play-state:paused]!'
       )}
     >
       <div className="absolute top-[-12px] left-1/2 h-10 w-28 -translate-x-1/2 rounded-lg bg-[linear-gradient(180deg,#e4e4e4,#a9a9a9)] shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_2px_4px_rgb(0_0_0/0.25)]">
@@ -119,15 +126,16 @@ function Clipboard(): React.JSX.Element {
             <li key={i} className="flex h-7 items-end gap-3 border-b border-[#ddd5c6] pb-1">
               <span className="w-4 font-mono text-[11px] text-[#5e554a] tabular-nums">{i + 1}</span>
               {name && (
+                // The pen: a window slides open left to right while the name inside stays put (transform only).
                 <span
                   className={cn(
-                    'min-w-0 truncate font-hand text-[17px] leading-none text-[#26387a]',
-                    i >= from && 'animate-write'
+                    'min-w-0 overflow-clip font-hand text-[17px] leading-none text-[#26387a]',
+                    i >= from && 'wipe animate-write'
                   )}
                   style={i >= from ? { animationDelay: `${step('sign', i - from)}ms` } : undefined}
-                  onAnimationEnd={() => setLanded((n) => Math.max(n, i + 1))}
+                  onAnimationEnd={(e) => e.target === e.currentTarget && setLanded((n) => Math.max(n, i + 1))}
                 >
-                  {name}
+                  <span className="ink block truncate">{name}</span>
                 </span>
               )}
             </li>
@@ -154,7 +162,7 @@ function Clipboard(): React.JSX.Element {
               <span
                 aria-hidden
                 className={cn(
-                  'absolute top-1/2 left-[-3px] h-[2px] w-[39px] -translate-y-1/2 -rotate-[24deg] rounded-full bg-[#1d6a42]',
+                  'absolute top-1/2 left-[-3px] h-[2px] w-[39px] origin-left -translate-y-1/2 -rotate-[24deg] rounded-full bg-[#1d6a42]',
                   play && 'animate-strike'
                 )}
               />
@@ -217,8 +225,9 @@ function ExampleRoles(): React.JSX.Element {
           key={r.role}
           type="button"
           disabled={opening !== null}
+          aria-busy={opening === r.role || undefined}
           onClick={() => void open(r.role)}
-          className="group flex items-center gap-3.5 rounded-xl border border-paper-ink/15 bg-paper-ink/[0.04] px-4 py-3 text-left transition-[border-color,background-color,scale] duration-feedback ease-snappy hover:border-paper-ink/30 hover:bg-paper-ink/[0.07] not-focus-visible:active:scale-[0.97] disabled:opacity-60"
+          className="group flex items-center gap-3.5 rounded-xl border border-paper-ink/15 bg-paper-ink/[0.04] px-4 py-3 text-left transition-transform duration-feedback ease-snappy hover:border-paper-ink/30 hover:bg-paper-ink/[0.07] motion-safe:not-focus-visible:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60"
         >
           <span
             className="grid size-9 shrink-0 place-items-center rounded-full bg-paper-ink/10 text-xs font-medium"
@@ -232,11 +241,16 @@ function ExampleRoles(): React.JSX.Element {
             </span>
             <span className="block truncate text-[13px] text-paper-ink-2">{r.who}</span>
           </span>
-          <ArrowRight
-            className="size-4 shrink-0 text-paper-ink-2 transition-transform duration-feedback ease-snappy group-hover:translate-x-0.5"
-            strokeWidth={1.5}
-            aria-hidden
-          />
+          {/* The tile that was pressed spins in the arrow's place; the other one just disables. */}
+          {opening === r.role ? (
+            <Loader2 className="size-4 shrink-0 animate-spin text-paper-ink-2" aria-hidden />
+          ) : (
+            <ArrowRight
+              className="size-4 shrink-0 text-paper-ink-2 transition-transform duration-feedback ease-snappy motion-safe:group-hover:translate-x-0.5"
+              strokeWidth={1.5}
+              aria-hidden
+            />
+          )}
         </button>
       ))}
     </section>
@@ -294,7 +308,7 @@ function AuthFrame({
                 'grid flex-1 place-items-center py-6 [@media(max-height:720px)]:py-4',
                 // At 1280x800 the sheet plus both example tiles ran ~30px past the window; the sheet shrinks first.
                 aside &&
-                  '[@media(max-height:760px)]:hidden [@media(max-height:880px)]:py-3 [@media(max-height:880px)]:[zoom:0.84]'
+                  '[@media(max-height:760px)]:hidden [@media(max-height:880px)]:pt-8 [@media(max-height:880px)]:pb-1 [@media(max-height:880px)]:[zoom:0.8]'
               )}
             >
               <Clipboard />
@@ -563,11 +577,15 @@ export function WelcomePage(): React.JSX.Element {
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
 // All the sign-up choices use the same surface step, from the filters to the season goal.
-function selection(on: boolean): string {
+// `label`: the choice is a label around a native radio, which takes the focus, so the press guard looks inside it.
+function selection(on: boolean, label = false): string {
   return cn(
-    'border transition-[background-color,border-color,color,scale] duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
+    'border transition-transform duration-feedback ease-snappy',
+    label
+      ? 'motion-safe:not-has-focus-visible:active:scale-[0.97]'
+      : 'motion-safe:not-focus-visible:active:scale-[0.97]',
     on
-      ? 'border-foreground/60 bg-foreground/[0.06] text-foreground dark:bg-foreground/10'
+      ? 'border-foreground/60 bg-foreground/[0.06] text-foreground hover:border-foreground dark:bg-foreground/10'
       : 'bg-card text-text-2 hover:border-input hover:text-foreground dark:border-foreground/15'
   )
 }
@@ -698,7 +716,7 @@ function SignupShift({
         picked && 'overflow-hidden rounded-2xl border'
       )}
     >
-      <span className="self-stretch" style={{ background: TYPE_STYLE[shift.type].tint }} aria-hidden />
+      <span className="self-stretch" style={{ background: typeInk(shift.type) }} aria-hidden />
       <TypeMark type={shift.type} size={40} />
       <div className="min-w-0 py-3 [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-center gap-x-3">
@@ -717,12 +735,20 @@ function SignupShift({
             filled={shift.confirmed + (addMark ? 1 : 0)}
             total={shift.capacity}
             label={label}
-            lastClassName={addMark ? cn('bg-primary', fresh && 'motion-safe:animate-tick') : undefined}
+            // The step's view transition hides the live row until the shared row settles (--vt-shared), so the tick waits for it.
+            lastClassName={
+              addMark
+                ? cn(
+                    'bg-primary',
+                    fresh && 'motion-safe:animate-tick [animation-delay:var(--vt-shared)] [animation-fill-mode:backwards]'
+                  )
+                : undefined
+            }
           />
           <span
             aria-hidden
             className={cn(
-              'font-mono text-xs tabular-nums',
+              'text-xs tabular-nums',
               full ? 'text-warning' : 'text-muted-foreground'
             )}
           >
@@ -739,7 +765,7 @@ function SignupShift({
         variant={picked ? 'ghost' : 'outline'}
         className="min-w-20 justify-self-end px-3 shadow-none"
         disabled={disabled}
-        aria-label={`${!picked && full ? 'Join the waitlist for' : action} ${shift.title} on ${fmtDay(shift.startAt)}`}
+        aria-label={`${action}${!picked && full ? ' for' : ''} ${shift.title} on ${fmtDay(shift.startAt)}`}
         onClick={onClick}
       >
         {action}
@@ -797,7 +823,7 @@ function ShiftPicker({
       <div
         role="group"
         aria-label="Narrow the list (optional)"
-        className="grid grid-cols-[3rem_1fr] items-center gap-y-2 text-sm"
+        className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-y-2 text-sm"
       >
         <span className="text-xs font-medium text-muted-foreground">Type</span>
         <div className="grid grid-cols-4 gap-2">
@@ -824,7 +850,7 @@ function ShiftPicker({
             <button
               key={day}
               type="button"
-              aria-label={WEEKDAYS[day]}
+              // Named by its visible "Mon": an aria-label of "Monday" wouldn't contain the text people see (WCAG 2.5.3).
               aria-pressed={days.includes(day)}
               onClick={() => rerank(() => setDays((d) => flip(d, day)))}
               className={cn(
@@ -1017,7 +1043,7 @@ export function SignupPage(): React.JSX.Element {
             >
               <span
                 className={cn(
-                  'mb-1.5 block h-1 rounded-full transition-colors duration-change',
+                  'mb-1.5 block h-1 rounded-full duration-change',
                   i <= step ? 'bg-primary' : 'bg-track'
                 )}
               />
@@ -1037,14 +1063,15 @@ export function SignupPage(): React.JSX.Element {
               <p className="mt-1 text-sm text-text-2">{descriptions[stage]}</p>
             </div>
             {!skipped && (
-              <button
+              <Button
                 type="button"
-                className="shrink-0 rounded-sm text-sm font-medium underline decoration-muted-foreground underline-offset-4 hover:decoration-current"
+                variant="link"
+                className="h-auto shrink-0 px-0 py-0 font-medium text-text-2 underline decoration-muted-foreground hover:text-foreground hover:decoration-current"
                 disabled={pending}
                 onClick={() => go(stage === 'account' ? 'account' : 'goal', null)}
               >
                 Create an account without a shift
-              </button>
+              </Button>
             )}
           </div>
 
@@ -1118,7 +1145,7 @@ export function SignupPage(): React.JSX.Element {
                   <label
                     key={g}
                     className={cn(
-                      selection(goal === g),
+                      selection(goal === g, true),
                       'relative cursor-pointer rounded-xl p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
                     )}
                   >
@@ -1212,19 +1239,21 @@ export function SignupPage(): React.JSX.Element {
                         )}
                         onBlur={check.touch('password')}
                       />
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => setShow(!show)}
                         aria-label={show ? 'Hide password' : 'Show password'}
                         aria-pressed={show}
-                        className="absolute top-0.5 right-0.5 grid size-8 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+                        className="absolute top-0.5 right-0.5 text-muted-foreground hover:text-foreground"
                       >
                         {show ? (
                           <EyeOff className="size-4" strokeWidth={1.75} aria-hidden />
                         ) : (
                           <Eye className="size-4" strokeWidth={1.75} aria-hidden />
                         )}
-                      </button>
+                      </Button>
                     </span>
                   )}
                 </FormField>

@@ -43,7 +43,7 @@ export function SpotsRow({ confirmed, capacity, waitlisted = 0 }: { confirmed: n
   return (
     <span className="flex min-w-0 items-center gap-3">
       <Slots filled={confirmed} total={capacity} label={text} />
-      <span className="truncate font-mono text-xs text-muted-foreground tabular-nums" aria-hidden>
+      <span className="truncate text-xs text-muted-foreground tabular-nums" aria-hidden>
         {text}
       </span>
     </span>

@@ -204,11 +204,12 @@ export interface ImpactStats {
   upcomingActivities: number
   pendingApprovals: number
   hoursByMonth: { month: string; hours: number }[]
-  topActivities: { title: string; hours: number }[]
-  hoursByType: { type: string; hours: number }[]
+  topActivities: { title: string; type: ActivityType; hours: number }[]
+  hoursByType: { type: ActivityType; hours: number }[]
   skillGaps: {
     activityId: number
     activityTitle: string
+    activityType: ActivityType
     startAt: string
     missingSkills: string[]
   }[]
@@ -236,7 +237,7 @@ export interface HoursReport {
   totalHours: number
   volunteerCount: number
   byMonth: { month: string; hours: number }[]
-  byType: { type: string; hours: number }[]
+  byType: { type: ActivityType; hours: number }[]
   byVolunteer: { name: string; hours: number }[]
 }
 

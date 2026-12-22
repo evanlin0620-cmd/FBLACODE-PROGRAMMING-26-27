@@ -56,7 +56,7 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await page.getByRole('link', { name: 'Create an account' }).click()
   // Shifts come first: no form until the end.
   await expect(
-    page.getByRole('button', { name: /^(Pick|Join the waitlist for) / }).first()
+    page.getByRole('button', { name: /^(Pick|Join waitlist for) / }).first()
   ).toBeVisible()
   await expect(page.getByLabel('Full name')).toHaveCount(0)
   await expect(page.getByText(/Nothing is saved until you create your account/)).toBeVisible()
@@ -66,10 +66,10 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
     .getByRole('group', { name: /Narrow the list/ })
     .getByRole('button', { name: 'Tutoring' })
     .click()
-  const shifts = page.getByRole('button', { name: /^(Pick|Join the waitlist for) .+ on / })
+  const shifts = page.getByRole('button', { name: /^(Pick|Join waitlist for) .+ on / })
   const first = shifts.first()
   const pick = (await first.getAttribute('aria-label'))!.match(
-    /^(?:Pick|Join the waitlist for) (.+) on /
+    /^(?:Pick|Join waitlist for) (.+) on /
   )![1]!
   // Switching to another shift must clear both answers before we can confirm its plan.
   await shifts.nth(1).click()

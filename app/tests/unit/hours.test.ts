@@ -4,6 +4,7 @@ import { signUp } from '../../src/main/services/signups'
 import { approvedTotal, hoursForReview, logHours, reviewHours } from '../../src/main/services/hours'
 import { issueCertificate, verifyCertificate } from '../../src/main/services/reports'
 import { myNotifications } from '../../src/main/services/log'
+import { setOrgName } from '../../src/main/services/settings'
 import { AppError } from '../../src/shared/errors'
 
 /** A volunteer confirmed for a 3-hour shift that has already ended. */
@@ -114,6 +115,18 @@ describe('approvals and certificates', () => {
     expect(cert.totalHours).toBe(3)
     expect(cert.code).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/)
     expect(verifyCertificate(w.as(w.admin), cert.code.toLowerCase()).volunteerName).toBe(v.fullName)
+  })
+
+  it('verifies to the names as printed, after the volunteer and the organization are renamed', () => {
+    const { w, id, v } = finishedShift()
+    const log = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
+    reviewHours(w.as(w.admin), { ids: [log.id], decision: 'approved', note: '' })
+    const cert = issueCertificate(w.as(v))
+    w.db.prepare('UPDATE users SET full_name = ? WHERE id = ?').run('Someone Else', v.id)
+    setOrgName(w.as(w.admin), { name: 'Renamed Food Bank' })
+    const verified = verifyCertificate(w.as(w.admin), cert.code)
+    expect(verified.volunteerName).toBe(cert.volunteerName)
+    expect(verified.organization).toBe(cert.organization)
   })
 
   it('verifies to exactly the printed list, even after an approval in the same minute', () => {
