@@ -16,7 +16,7 @@ A working method handed over from the previous model on this project. These are 
    - *Ask*: the user's call (direction, deleting their files, anything outward-facing). Batch these into one question with a recommended option, asked early, not one at a time.
    - *Won't do, and why*: say it plainly in the report instead of doing a weak version.
 4. **List where the change must reach** before editing: callers, tests, fixtures, docs, exports. Grep for the old name or constant. This list is the plan.
-5. **Pick the smallest change that fully works.** Reuse what the repo already has (`app/CLAUDE.md` lists the helpers). A shared component changed once beats ten pages edited by hand.
+5. **Pick the smallest change that fully works.** Reuse what the repo already has (`app/AGENTS.md` lists the helpers). A shared component changed once beats ten pages edited by hand.
 
 ## 2. Break it into steps
 
@@ -27,11 +27,10 @@ A working method handed over from the previous model on this project. These are 
 - **Mark shortcuts where they live**, as a code comment: `// shortcut: <the limit>, <when to upgrade>`. Then list them in the report.
 - **Stop and re-plan when the ground moves**: a merge conflict, a file changed by someone else, a test that fails for a reason you didn't expect. Read first, then continue.
 
-Things that have bitten this repo (also in `CLAUDE.md`):
+Things that have bitten this repo (also in `AGENTS.md`):
 
 - PowerShell 5.1 text cmdlets corrupt UTF-8 punctuation. Use Edit or a Node script.
 - Inline `node -e` with nested quotes breaks in Git Bash. Write the script to a file and run it.
-- Some working files have CRLF endings (git `autocrlf`) and some LF; a multi-line string match from a script fails on the CRLF ones. The Edit tool handles both.
 - Never force-push to resolve "behind the remote". Fetch, read what landed, merge, re-run the checks.
 
 ## 3. Check your own work
@@ -40,9 +39,9 @@ Checks, cheapest first. Run the ones the change can affect.
 
 | Check | Command (from `app/`) | Catches |
 |---|---|---|
-| Types | `npm run typecheck` | broken contracts between UI and backend |
-| Rules | `npm test` | business logic, access control |
+| Types, rules, lint | `npm run check` | broken contracts between UI and backend, business logic, access control |
 | Real app | `npm run test:e2e` | wiring, navigation, anything a user sees |
+| Layout, motion, scale | `test:breaks`, `test:gate`, `test:qa` | see the table in `app/AGENTS.md`; use `ONLY=` while you iterate |
 | Eyes | open the screenshots in `tests/e2e/screenshots` | layout, truncation, dark mode |
 
 - **A passing test is not the same as having looked.** For UI work, view the screen at 1280x800 and at 960x640. Truncated text and overflow only show up when you look.

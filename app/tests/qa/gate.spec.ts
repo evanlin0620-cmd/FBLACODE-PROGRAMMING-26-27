@@ -16,7 +16,7 @@ import { test, expect, type CDPSession, type Page } from '@playwright/test'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { call, signIn, signOut, start } from './scale-app'
+import { call, settled, signIn, signOut, start, wanted } from './scale-app'
 
 const OUT = join(__dirname, 'out')
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
@@ -28,7 +28,7 @@ const CONFIGS = [
 ] as const
 
 const VOLUNTEER = ['/dashboard', '/activities', '/activities/:a', '/shifts', '/hours', '/certificate', '/profile', '/notifications', '/help']
-const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications']
+const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/certificates/:c', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications']
 
 interface Finding {
   kind: string
@@ -107,6 +107,9 @@ interface FrameReport {
   has_compositor_animation?: boolean
   has_main_animation?: boolean
 }
+/** States where Chrome reported enough animated frames to judge. Without them the jank check passes having seen nothing. */
+let framesJudged = 0
+
 /** Chrome's per-frame verdicts (PipelineReporter) while `act` runs and for `ms` after: dropped frames among animated ones. */
 async function frames(cdp: CDPSession, act: () => Promise<unknown>, ms: number): Promise<Finding[]> {
   const events: { name: string; ph: string; args?: { frame_reporter?: FrameReport } }[] = []
@@ -126,6 +129,7 @@ async function frames(cdp: CDPSession, act: () => Promise<unknown>, ms: number):
     .map((e) => e.args!.frame_reporter!)
     .filter((f) => f.has_compositor_animation || f.has_main_animation)
   const dropped = animated.filter((f) => f.state === 'STATE_DROPPED' && f.affects_smoothness).length
+  if (animated.length >= 6) framesJudged++
   return animated.length >= 6 && dropped / animated.length > 0.1
     ? [{ kind: 'jank', detail: `${dropped} of ${animated.length} animated frames dropped` }]
     : []
@@ -149,9 +153,11 @@ async function overflow(page: Page): Promise<Finding[]> {
   const r = await page.evaluate(() => {
     const doc = document.documentElement.scrollWidth - innerWidth
     const main = document.querySelector('[data-app-frame] main')
-    return { doc, main: main ? main.scrollWidth - main.clientWidth : 0 }
+    const failed = document.body.innerText.includes('load this page.')
+    return { doc, main: main ? main.scrollWidth - main.clientWidth : 0, failed }
   })
   return [
+    ...(r.failed ? [{ kind: 'load-failed', detail: 'the error panel is showing' }] : []),
     ...(r.doc > 0 ? [{ kind: 'overflow', detail: `document ${r.doc}px wider than the window` }] : []),
     ...(r.main > 1 ? [{ kind: 'overflow', detail: `main scroller ${r.main}px wider` }] : [])
   ]
@@ -164,10 +170,13 @@ async function focus(page: Page): Promise<Finding[]> {
   const seen = new Set<string>()
   for (let i = 0; i < 16; i++) {
     await page.keyboard.press('Tab')
-    await page.waitForTimeout(120) // the ring transition (feedback, 100ms) finishing
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate(async () => {
       const el = document.activeElement as HTMLElement | null
       if (!el || el === document.body) return null
+      // Painted, and any focus transition on the control or its wrapper finished.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const running = [el, el.parentElement].flatMap((e) => e?.getAnimations() ?? []).filter((a) => a.effect?.getTiming().iterations !== Infinity)
+      await Promise.all(running.map((a) => a.finished.catch(() => {})))
       const look = (): string => {
         const pick = (e: Element): string => {
           const s = getComputedStyle(e)
@@ -209,9 +218,21 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
       await page.getByRole('heading', { name: 'Sign in' }).waitFor()
     }
 
+    let errorsSeen = 0 // errors between two checks count toward the next one, so none goes unreported
+    let certificate = ''
+    let skipped: string | null = null
     /** Measures one state. `open` brings up what the route alone doesn't show: a dialog, sheet, menu or errors. */
     const check = async (state: string, route: string | null, open?: (p: Page) => Promise<unknown>, tabs = false): Promise<void> => {
-      const before = s.errors.length
+      if (!wanted(`${c.name} ${state}`)) {
+        skipped = route ?? skipped
+        return
+      }
+      if (!route && skipped) {
+        // This state opens on a route that ONLY left out.
+        await page.evaluate((r) => (location.hash = r), skipped)
+        await settled(page)
+      }
+      skipped = null
       const rec = page.evaluate(record, 1400)
       await page.waitForTimeout(30)
       const findings: Finding[] = []
@@ -222,11 +243,12 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
         }, 1400))
       )
       findings.push(...judgeMotion(await rec))
-      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {})
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => findings.push({ kind: 'state', detail: 'animations still running after 5 s' }))
       findings.push(...(await overflow(page)), ...(await axe(page)))
       if (tabs) findings.push(...(await focus(page)))
       if (open) await page.keyboard.press('Escape')
-      findings.push(...s.errors.slice(before).map((detail) => ({ kind: 'error', detail })))
+      findings.push(...s.errors.slice(errorsSeen).map((detail) => ({ kind: 'error', detail })))
+      errorsSeen = s.errors.length
       rows.push({ config: c.name, state, findings })
     }
 
@@ -242,8 +264,9 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
       await signIn(page, email, password)
       const acts = (await call(page, 'activities.list', role === 'admin' ? { includePast: true } : {})).data as { id: number }[]
       const vols = role === 'admin' ? ((await call(page, 'volunteers.search', { q: 'maria' })).data as { userId: number }[]) : []
+      if (role === 'volunteer') certificate = ((await call(page, 'certificates.issue')).data as { code: string }).code
       for (const r of routes) {
-        const route = r.replace(':a', String(acts[0].id)).replace(':v', String(vols[0]?.userId))
+        const route = r.replace(':a', String(acts[0].id)).replace(':v', String(vols[0]?.userId)).replace(':c', certificate)
         await check(`${role} ${r}`, route, undefined, true)
       }
       const menu = (p: Page): Promise<unknown> => p.getByRole('button', { name: /^Account menu/ }).click()
@@ -279,13 +302,17 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
       await page.evaluate((r) => (location.hash = r), role === 'admin' ? '/admin' : '/dashboard')
       await signOut(page)
     }
+    if (s.errors.length > errorsSeen) rows.push({ config: c.name, state: 'signing out', findings: s.errors.slice(errorsSeen).map((detail) => ({ kind: 'error', detail })) })
     await s.app.close()
   }
 
   writeFileSync(join(OUT, 'gate.json'), JSON.stringify(rows.filter((r) => r.findings.length), null, 2))
   const by: Record<string, number> = {}
   for (const r of rows) for (const f of r.findings) by[f.kind] = (by[f.kind] ?? 0) + 1
-  console.log('gate findings by kind:', JSON.stringify(by), 'states:', rows.length)
+  console.log('gate findings by kind:', JSON.stringify(by), 'states:', rows.length, 'with frames judged:', framesJudged)
+  expect(rows.length, 'states measured (does ONLY match any?)').toBeGreaterThan(0)
+  // A partial run can open the same route twice in a row, which moves nothing.
+  if (!process.env.ONLY) expect(framesJudged, 'states with enough animated frames to judge jank (normally all)').toBeGreaterThan(rows.length / 2)
   // Paint-only keyframes are reported for the motion review but don't fail the gate on their own.
   const hard = rows.reduce((n, r) => n + r.findings.filter((f) => f.kind !== 'paint-anim').length, 0)
   expect(hard, 'gate findings (see tests/qa/out/gate.json)').toBe(0)

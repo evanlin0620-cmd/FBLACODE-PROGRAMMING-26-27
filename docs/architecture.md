@@ -22,12 +22,12 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 
 | File | Job |
 |------|-----|
-| `index.ts` | Entry point. Opens the DB in `userData/servehub.db`, seeds demo data on first run, registers IPC, creates a sandboxed window (`contextIsolation`, no Node, `sandbox: true`). Blocks navigation away from the app and opens only `https://` links externally. |
+| `index.ts` | Entry point. Opens the DB in `userData/servehub.db`, marks old demo-seeded installs as the example (`migrateLegacyInstall`), registers IPC, creates a sandboxed window (`contextIsolation`, no Node, `sandbox: true`). Blocks navigation away from the app and opens only `https://` links externally. |
 | `window-state.ts` | Remembers the window's size, place and maximized state in `userData/window-state.json` (saved after each resize or move and on close). On launch it restores them, shrunk and pulled onto a screen that is connected now. |
 | `ipc.ts` | The single IPC channel `api`. Checks the sender is the app's own page, looks up the handler by name, builds a `Ctx`, and always returns `Result` (`{ ok, data }` or `{ ok: false, error }`). `AppError` becomes a friendly message; anything else is logged and returned as `INTERNAL`. Holds the logged-in `session` (main process only, the UI can't forge it). Also owns the two file-writing actions: CSV export and print-to-PDF via a save dialog. |
 | `db/index.ts` | `openDb` (foreign keys on, WAL for files), `tx` (`BEGIN IMMEDIATE` … `COMMIT`/`ROLLBACK`), and the `one` / `all` / `run` query helpers. |
-| `db/schema.ts` | `CREATE TABLE IF NOT EXISTS` for users, volunteer_profiles, skills, volunteer_skills, availability, activities, activity_skills, signups (with `reminded_at`, added by a guarded ALTER in `db/index.ts` for older databases), invites, hour_logs, notifications, certificates, audit_log. CHECK constraints repeat the key rules (hours 0–24, end after start, capacity > 0). |
-| `db/seed.ts` | `seedDemo`: wipes all tables and loads a demo nonprofit with dates relative to "now". Used on first run and by the admin "Reset demo data" button. Demo logins are in the file header and README. |
+| `db/schema.ts` | `CREATE TABLE IF NOT EXISTS` for users, volunteer_profiles, skills, volunteer_skills, availability, activities, activity_skills, signups (with `reminded_at`, added by a guarded ALTER in `db/index.ts` for older databases), invites, hour_logs, notifications, certificates, settings, audit_log. CHECK constraints repeat the key rules (hours 0–24, end after start, capacity > 0). |
+| `db/seed.ts` | `seedDemo`: wipes all tables and loads a demo nonprofit with dates relative to "now". Runs only when someone picks the example organization on Welcome, or resets it in Settings. A fresh install starts empty. Demo logins are in the file header and README. |
 | `services/context.ts` | `Ctx = { db, user, now }`, the RBAC guards `requireUser` / `requireAdmin` / `requireVolunteer`, and `parse` (zod → `AppError('VALIDATION', fields)`). Every service starts with a guard. |
 | `services/auth.ts` | scrypt password hashing, sign-up (always volunteer), login, admin-created admins. |
 | `services/activities.ts` | `loadActivities` (one query with sign-up counts and the viewer's status/waitlist position, plus one batched skills query), list/filter, create/update/cancel/delete, roster, `checkSkillsExist`. |
@@ -36,6 +36,8 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 | `services/profiles.ts` | Volunteer profile (skills, interests, availability, goal), admin directory search and volunteer record. |
 | `../shared/recommendations.ts` | Pure scoring (shared, so sign-up can score before an account exists): skills 50 + availability 30 + interest 20, minus 25 when full. No DB access. |
 | `services/reports.ts` | Volunteer dashboard, admin impact stats (incl. skill gaps), customizable hours report, CSV text, certificate issue/verify. Totals count approved hours only. |
+| `services/settings.ts` | Organization name, first-run setup (`setupStatus`, `createOrganization`), loading the example, and `migrateLegacyInstall`. |
+| `error-log.ts` | `logError`: unexpected errors go to `errors.log` in the data folder as well as the console. |
 | `services/log.ts` | `notify` (outbox row) and `audit` (audit row) write helpers, inbox, mark-read, admin outbox and audit list. |
 
 ### `src/preload`
@@ -48,9 +50,10 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 |------|-----|
 | `api.ts` | `ApiMap`: every call name with its input and output type. `ipc.ts` must implement all of them (typed `Handlers`), and the renderer's `api()` is typed from it, so a mismatch is a compile error. |
 | `schemas.ts` | zod schemas for every form. The UI uses them for messages; the services run them again because the UI is not trusted. `fieldErrors` turns zod issues into `{ field: message }`. |
-| `types.ts` | Data types (`Activity`, `HourLog`, `Profile`, …), `ACTIVITY_TYPES`, `WEEKDAYS`, `ORGANIZATION`, and `Result<T>`. |
+| `types.ts` | Data types (`Activity`, `HourLog`, `Profile`, …), `ACTIVITY_TYPES`, `WEEKDAYS`, `EXAMPLE_ORGANIZATION`, `DEFAULT_ORGANIZATION`, and `Result<T>`. |
 | `errors.ts` | `AppError(code, message, fields?)`, the only error services throw on purpose. |
 | `time.ts` | Stamps are local-time strings `YYYY-MM-DDTHH:mm` (they sort in time order, so SQL compares them directly). `toStamp`, `hoursBetween`, `weekdayOf`, `timeOf`, `prettyStamp`. |
+| `calendar.ts` | `toIcs`: a shift as an `.ics` calendar file. |
 | `help.ts` | FAQ content and search for the Help page. |
 
 ### `src/renderer` (React 19 + react-router hash routes + Tailwind 4 + shadcn/ui)
@@ -61,7 +64,7 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 - `lib/session.tsx`: mirrors the main-process session (`auth.me`) and the light/dark theme.
 - `lib/format.ts`: display formatting (`fmtDay`, `fmtRange`, `fmtHours`, `nowStamp`, `today`, …).
 - `lib/utils.ts`: `cn` and `returnFocusOnClose` (focus restore for state-driven dialogs).
-- `components/`: `app-shell` (sidebar nav with badge counts, keyboard shortcuts), `page` (header, body, `Loader`, empty/error states, `ChartTable` for screen readers), `form` (`FormField` with labels and announced errors), `status` (pills, capacity bar, meter), `activity` (card, sign-up button), `certificate-view`; `ui/` is generated shadcn/ui.
+- `components/`: `app-shell` (sidebar nav with badge counts, keyboard shortcuts), `page` (header, body, `Loader`, empty/error states, `ChartTable` for screen readers), `form` (`FormField` with labels and announced errors), `status` (pills, capacity bar, meter), `slots` (one mark per spot), `activity` (card, type marks, sign-up and calendar buttons), `journey` (shift sheet, Who's going, tally marks), `count-up`, `brand-mark`, `certificate-view`; `ui/` is generated shadcn/ui.
 - `pages/`: `auth`, `help`, `notifications`; `volunteer/` (dashboard, browse, activity-detail, shifts, hours, certificate, profile); `admin/` (impact, activities, approvals, volunteers, reports, system = outbox/audit/settings).
 
 ## A request end to end

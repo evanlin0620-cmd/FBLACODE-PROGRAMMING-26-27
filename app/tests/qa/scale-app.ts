@@ -8,7 +8,18 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const MAIN = join(__dirname, '../../out/main/index.js')
+// The stress build has its own folder, so it can't be left behind and mistaken for the real app.
+const MAIN = join(
+  __dirname,
+  '../..',
+  process.env.npm_lifecycle_event === 'test:breaks' ? 'out-stress' : 'out',
+  'main/index.js'
+)
+
+/** `ONLY=approvals npm run test:breaks` (or test:gate) measures just the states whose name matches. */
+export const wanted = (state: string): boolean =>
+  !process.env.ONLY || new RegExp(process.env.ONLY, 'i').test(state)
+
 type Api = {
   api: {
     call: (n: string, i?: unknown) => Promise<{ ok: boolean; data?: unknown; error?: unknown }>
@@ -32,12 +43,16 @@ export async function start(dataDir: string): Promise<Session> {
   const errors: string[] = []
   page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`))
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
-  app
-    .process()
-    .stderr?.on(
-      'data',
-      (d: Buffer) => /error/i.test(String(d)) && errors.push(`main: ${String(d).trim()}`)
-    )
+  app.process().stderr?.on('data', (d: Buffer) => {
+    for (const line of String(d).split('\n')) {
+      if (!/error/i.test(line)) continue
+      // Chromium's own log line, seen twice (2026-12-21) in full sweeps while Help was loading, and never in 9 runs of
+      // Help alone. The page was right both times and no app code is involved, so it's printed but doesn't fail the run.
+      if (line.includes('rejected by interface blink.mojom.WidgetHost'))
+        console.log('Chromium, not counted:', line)
+      else errors.push(`main: ${line.trim()}`)
+    }
+  })
   await page.setViewportSize({ width: 1280, height: 800 })
   return { app, page, errors }
 }
@@ -63,6 +78,33 @@ export const call = (
     name,
     input
   ] as const)
+
+/** Waits until the screen has its data: no loading skeleton left, and nothing in the DOM changed for 150 ms. */
+export const settled = (page: Page): Promise<void> =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done, fail) => {
+        const start = performance.now()
+        let last = start
+        const obs = new MutationObserver(() => (last = performance.now()))
+        obs.observe(document, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+          attributes: true
+        })
+        const check = (): void => {
+          const now = performance.now()
+          const loading =
+            !document.querySelector('main') || document.querySelector('[data-slot="skeleton"]')
+          if (!loading && now - last >= 150) done()
+          else if (now - start > 10_000) fail(new Error(`${location.hash} never settled`))
+          else return void setTimeout(check, 25)
+          obs.disconnect()
+        }
+        check()
+      })
+  )
 
 /** Logs out the way a person does: account menu, Log out. */
 export async function signOut(page: Page): Promise<void> {

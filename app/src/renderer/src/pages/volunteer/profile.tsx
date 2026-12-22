@@ -522,6 +522,7 @@ export function ProfilePage(): React.JSX.Element {
   const dash = useQuery('dashboard.volunteer')
   const { user, setUser } = useSession()
   const [version, setVersion] = useState(0)
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- remounts the form on the saved profile
   useEffect(() => setVersion((v) => v + 1), [profile.data])
   const all = {
     data:

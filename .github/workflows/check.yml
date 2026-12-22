@@ -1,0 +1,22 @@
+# Runs the quick checks on every push and marks the commit with a tick or a cross. It never changes or blocks anything.
+# The screen tests (e2e, breaks, gate, qa) need a real window and steady timing, so they stay on the PC.
+name: check
+on: push
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run check

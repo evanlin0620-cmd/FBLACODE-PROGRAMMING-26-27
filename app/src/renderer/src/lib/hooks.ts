@@ -33,6 +33,7 @@ export function useQuery<K extends ApiName>(name: K, ...args: Args<K>): Query<Ap
 
   useEffect(() => {
     let alive = true // ignore answers that arrive after the input changed
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the request starts here, so loading does too
     setLoading(true)
     api(name, ...((JSON.parse(key) === null ? [] : [JSON.parse(key)]) as Args<K>))
       // flushSync commits to the DOM right away, so the reload promise below resolves after the screen updated.

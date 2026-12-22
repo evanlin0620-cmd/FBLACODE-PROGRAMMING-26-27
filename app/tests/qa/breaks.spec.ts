@@ -3,13 +3,13 @@
  * at 1280x800 and the 960x640 minimum, measured in the DOM rather than judged by eye:
  * text spilling out of its box, content past the window, squished fixed-size boxes, truncation with no way to
  * read the full value, raw NaN/undefined, wrong plurals, console errors. Writes tests/qa/out/breaks.json and
- * a screenshot per state. Needs a stress build: `$env:VITE_STRESS_TEST='1'; npx electron-vite build`.
+ * a screenshot per state. Run it with `npm run test:breaks`, which makes the stress build it needs.
  */
 import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { call, signIn, signOut, start } from './scale-app'
+import { call, settled, signIn, signOut, start, wanted } from './scale-app'
 
 const OUT = join(__dirname, 'out', 'breaks')
 const MODES = ['worst', 'empty', 'demo'] as const
@@ -19,7 +19,7 @@ const SIZES = [
 ] as const
 
 const VOLUNTEER = ['/dashboard', '/activities', '/activities/:a', '/shifts', '/hours', '/certificate', '/profile', '/notifications', '/help']
-const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications']
+const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/certificates/:c', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications']
 
 interface Finding {
   kind: string
@@ -132,6 +132,8 @@ function probe(): Finding[] {
   if (sc.scrollWidth > sc.clientWidth + 1)
     out.push({ kind: 'page-scrolls-sideways', where: desc(sc), text: `${sc.scrollWidth - sc.clientWidth}px` })
   const text = (root as HTMLElement).innerText
+  // A tidy error panel would pass every other check here.
+  if (text.includes('load this page.')) out.push({ kind: 'load-failed', where: 'page', text: 'the error panel is showing' })
   for (const m of text.matchAll(/\b(NaN|undefined|null|\[object Object\]|Invalid Date|Infinity)\b/g))
     out.push({ kind: 'raw-value', where: 'text', text: text.slice(Math.max(0, m.index! - 30), m.index! + 30) })
   for (const m of text.matchAll(/(?<![\d.,])1 (spots|hours|volunteers|members|shifts|people|entries|activities|approvals|days|weeks|notifications|names|skills|emails|logs|sign-ups|signups|results|waitlisted|items|goals)\b/gi))
@@ -147,22 +149,16 @@ function probe(): Finding[] {
 }
 
 async function go(page: Page, mode: string, route: string): Promise<void> {
-  await page.evaluate(
-    ([mode, route]) => {
-      const u = new URL(location.href)
-      if (mode === 'demo') u.searchParams.delete('data')
-      else u.searchParams.set('data', mode)
-      u.hash = '#' + route
-      if (u.toString() === location.href) location.reload() // same URL: start the screen fresh
-      else location.assign(u.toString())
-    },
-    [mode, route] as const
-  )
-  await page.waitForLoadState('domcontentloaded')
-  await page.waitForTimeout(700) // reduced motion is on; this is data arriving, not animation
+  const u = new URL(page.url())
+  if (mode === 'demo') u.searchParams.delete('data')
+  else u.searchParams.set('data', mode)
+  u.hash = '#' + route
+  if (u.toString() === page.url()) await page.reload() // same URL: start the screen fresh
+  else await page.goto(u.toString())
+  await settled(page) // reduced motion is on; this is data arriving, not animation
 }
 
-test('break-ui sweep', async () => {
+test('break-ui sweep @breaks', async () => {
   test.setTimeout(15 * 60_000) // ~30 routes and states x 3 data modes x 2 sizes
   mkdirSync(OUT, { recursive: true })
   const dir = mkdtempSync(join(tmpdir(), 'servehub-qa-'))
@@ -170,34 +166,37 @@ test('break-ui sweep', async () => {
   const { page } = s
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await call(page, 'setup.example')
+  await page.reload() // the app reads the setup state once, at start
+  await page.getByRole('heading', { name: 'Sign in' }).waitFor()
   const rows: { state: string; findings: Finding[]; errors: string[] }[] = []
-  const toggle = await page
-    .getByRole('group', { name: 'Test data' })
-    .waitFor({ timeout: 10_000 })
-    .then(() => true, () => false)
-  if (!toggle) await s.app.close()
-  test.skip(!toggle, 'needs a stress build: npm run test:breaks')
+  await expect(page.getByRole('group', { name: 'Test data' }), 'the data toggle of a stress build').toBeVisible({ timeout: 10_000 })
+  let certificate = ''
+  let errorsSeen = 0 // errors between two states count toward the next one, so none goes unreported
 
-  /** `open` brings up a state a route alone doesn't show: a dialog, a sheet, validation errors. */
-  const sweep = async (label: string, route: string, open?: [string, (p: Page) => Promise<unknown>]): Promise<void> => {
+  /**
+   * `open` brings up a state a route alone doesn't show: a dialog, a sheet, validation errors.
+   * One that needs a row to click can't exist in Empty, where the route's own sweep already covers the screen.
+   */
+  const sweep = async (label: string, route: string, open?: [string, (p: Page) => Promise<unknown>, 'needs-data'?]): Promise<void> => {
     for (const mode of MODES)
       for (const [w, h] of SIZES) {
-        await page.setViewportSize({ width: w, height: h })
-        const before = s.errors.length
-        await go(page, mode, route)
-        if (open) await open[1](page).catch((e) => mode !== 'empty' && s.errors.push(`could not open ${open[0]}: ${String(e).slice(0, 120)}`))
-        if (open) await page.waitForTimeout(400)
         const state = `${label} ${route}${open ? ' ' + open[0] : ''} ${mode} ${w}`
+        if (!wanted(state) || (mode === 'empty' && open?.[2])) continue
+        await page.setViewportSize({ width: w, height: h })
+        await go(page, mode, route)
+        if (open) await open[1](page).catch((e) => s.errors.push(`could not open ${open[0]}: ${String(e).slice(0, 120)}`))
+        if (open) await settled(page)
         const findings = await page.evaluate(probe)
         await page.screenshot({ path: join(OUT, `${label}${route.replace(/[/:]/g, '_')}${open ? '-' + open[0] : ''}-${mode}-${w}.png`) })
         if (open) await page.keyboard.press('Escape')
-        rows.push({ state, findings, errors: s.errors.slice(before) })
+        rows.push({ state, findings, errors: s.errors.slice(errorsSeen) })
+        errorsSeen = s.errors.length
       }
   }
 
   for (const route of ['/login', '/signup']) await sweep('public', route)
   await sweep('public', '/login', ['errors', (p) => p.getByRole('button', { name: 'Sign in' }).click()])
-  await sweep('public', '/signup', ['pick', (p) => p.getByRole('button', { name: /^(Pick|Join waitlist for) .+ on / }).first().click({ timeout: 3000 })])
+  await sweep('public', '/signup', ['pick', (p) => p.getByRole('button', { name: /^(Pick|Join waitlist for) .+ on / }).first().click({ timeout: 3000 }), 'needs-data'])
   for (const [role, email, password, routes] of [
     ['volunteer', 'maria@servehub.test', 'Volunteer2026', VOLUNTEER],
     ['admin', 'admin@servehub.test', 'ServeHub2026', ADMIN]
@@ -206,22 +205,23 @@ test('break-ui sweep', async () => {
     await signIn(page, email, password)
     const acts = (await call(page, 'activities.list', role === 'admin' ? { includePast: true } : {})).data as { id: number }[]
     const vols = role === 'admin' ? ((await call(page, 'volunteers.search', { q: 'maria' })).data as { userId: number }[]) : []
-    for (const r of routes) await sweep(role, r.replace(':a', String(acts[0].id)).replace(':v', String(vols[0]?.userId)))
+    if (role === 'volunteer') certificate = ((await call(page, 'certificates.issue')).data as { code: string }).code
+    for (const r of routes) await sweep(role, r.replace(':a', String(acts[0].id)).replace(':v', String(vols[0]?.userId)).replace(':c', certificate))
     const menu: [string, (p: Page) => Promise<unknown>] = ['menu', (p) => p.getByRole('button', { name: /^Account menu/ }).click()]
     if (role === 'volunteer') {
-      await sweep(role, '/dashboard', ['sheet', (p) => p.getByRole('button', { name: /, shift details$/ }).first().click({ timeout: 3000 })])
+      await sweep(role, '/dashboard', ['sheet', (p) => p.getByRole('button', { name: /, shift details$/ }).first().click({ timeout: 3000 }), 'needs-data'])
       await sweep(role, '/hours', ['errors', async (p) => {
         await p.getByRole('combobox', { name: 'Shift' }).click({ timeout: 3000 })
         await p.getByRole('option').first().click()
         await p.getByLabel('Hours worked').fill('9')
         await p.getByRole('button', { name: 'Send for approval' }).click()
-      }])
+      }, 'needs-data'])
       await sweep(role, '/profile', menu)
     } else {
       await sweep(role, '/admin/approvals', ['send-back', async (p) => {
         await p.getByRole('button', { name: /^Send back / }).first().click({ timeout: 3000 })
         await p.getByRole('dialog').getByRole('button', { name: 'Send back' }).click()
-      }])
+      }, 'needs-data'])
       await sweep(role, '/admin/activities/new', ['errors', (p) => p.getByRole('button', { name: 'Create activity' }).click()])
       await sweep(role, '/admin', menu)
     }
@@ -229,8 +229,10 @@ test('break-ui sweep', async () => {
     await signOut(page)
   }
 
+  if (s.errors.length > errorsSeen) rows.push({ state: 'after the last state', findings: [], errors: s.errors.slice(errorsSeen) })
   writeFileSync(join(OUT, '..', 'breaks.json'), JSON.stringify(rows.filter((r) => r.findings.length || r.errors.length), null, 2))
   await s.app.close()
+  expect(rows.length, 'states measured (does ONLY match any?)').toBeGreaterThan(0)
   const count = rows.reduce((n, r) => n + r.findings.length + r.errors.length, 0)
   expect(count, 'UI breaks found (see tests/qa/out/breaks.json)').toBe(0)
 })

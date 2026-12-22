@@ -13,8 +13,8 @@ function Add-Result($area, $name, $ok, $detail) {
 $nodeVer = (node -v) 2>$null
 if ($nodeVer) {
   $v = [version]($nodeVer.TrimStart('v'))
-  $nodeOk = ($v.Major -eq 20 -and $v.Minor -ge 19) -or ($v.Major -eq 22 -and $v.Minor -ge 12) -or $v.Major -ge 23
-  Add-Result 'Runtime' 'Node >= 20.19 (needed by chrome-devtools-mcp)' $nodeOk $nodeVer
+  $nodeOk = ($v.Major -eq 22 -and $v.Minor -ge 13) -or $v.Major -eq 24 -or $v.Major -ge 26
+  Add-Result 'Runtime' 'Node 22.13+, 24 or 26+ (needed by the app''s tests: vitest, node:sqlite)' $nodeOk $nodeVer
 } else {
   Add-Result 'Runtime' 'Node installed' $false 'node not found on PATH'
 }
@@ -68,6 +68,8 @@ foreach ($d in $skillDirs) {
 }
 
 # --- MCP servers ---
+# Without this, a UTF-8 console makes PowerShell 5.1 send a BOM before the first message, and no server can read it.
+[Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false
 $servers = @{}
 foreach ($info in $installed.Values) {
   $pj = Join-Path $info.installPath '.claude-plugin\plugin.json'
@@ -98,10 +100,12 @@ foreach ($name in $servers.Keys) {
   $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
   $proc = [System.Diagnostics.Process]::Start($psi)
   $proc.StandardInput.WriteLine($init); $proc.StandardInput.Flush()
+  $errTask = $proc.StandardError.ReadToEndAsync()
   $readTask = $proc.StandardOutput.ReadLineAsync()
   $ok = $readTask.Wait(90000) -and $readTask.Result -match '"result"'
-  $detail = if ($ok) { 'initialize handshake OK' } else { ($proc.StandardError.ReadToEndAsync().Result -split "`n" | Select-Object -First 3) -join ' ' }
-  if (-not $proc.HasExited) { $proc.Kill() }
+  # Stop the whole tree first (cmd.exe started node): stderr only ends once every process holding it has gone.
+  if (-not $proc.HasExited) { & taskkill /T /F /PID $proc.Id 2>$null | Out-Null }
+  $detail = if ($ok) { 'initialize handshake OK' } elseif ($errTask.Wait(5000)) { ($errTask.Result -split "`n" | Select-Object -First 3) -join ' ' } else { 'no reply within 90 s' }
   Add-Result 'MCP' $name $ok $detail
   # Project servers are pinned (npx `@latest` re-resolves on every start and timed out); flag a pin that falls behind.
   if ($name -like 'project:*' -and $pkg -match '^(@?[^@\s]+)@(\d+\.\d+\.\d+)') {

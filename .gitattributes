@@ -1,0 +1,2 @@
+# One line ending everywhere, on every machine, so diffs, lint and scripted edits see the same text.
+* text=auto eol=lf

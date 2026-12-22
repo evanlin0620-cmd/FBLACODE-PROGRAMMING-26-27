@@ -33,5 +33,13 @@ export default defineConfig(
     files: ['src/renderer/src/components/ui/**', 'tests/**'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   },
-  eslintConfigPrettier
+  {
+    // These export a hook, a helper or a style variant beside their component. The cost is a full reload
+    // instead of a hot one when that file changes; splitting them would only move code around.
+    files: ['src/renderer/src/components/{form,ui/button,ui/tabs}.tsx', 'src/renderer/src/lib/session.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' }
+  },
+  eslintConfigPrettier,
+  // Lint reports mistakes, not layout: thousands of formatting warnings hid the real ones.
+  { rules: { 'prettier/prettier': 'off' } }
 )

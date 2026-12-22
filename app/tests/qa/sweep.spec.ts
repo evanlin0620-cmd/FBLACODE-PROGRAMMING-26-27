@@ -33,6 +33,7 @@ const ADMIN = [
   '/admin/volunteers',
   '/admin/volunteers/:maria',
   '/admin/reports',
+  '/admin/certificates/:code',
   '/admin/outbox',
   '/admin/audit',
   '/admin/settings',
@@ -87,6 +88,7 @@ test('production-scale sweep', async () => {
   await page.getByRole('heading', { name: 'Sign in' }).waitFor()
   const rows: Row[] = []
   const api: Record<string, number> = {}
+  let code = ''
 
   const time = async (name: string, input?: unknown): Promise<unknown> => {
     // Timed inside the window: what a screen waits for, not Playwright copying the result back to the test.
@@ -133,8 +135,11 @@ test('production-scale sweep', async () => {
       await time('activities.list', { q: 'creek' })
       const now = new Date().toISOString().slice(0, 16)
       ids[':future'] = String(list.find((a) => a.endAt > now)?.id)
-      const past = (await call(page, 'signups.mine')).data as { id: number }[]
-      ids[':past'] = String(past.at(-1)?.id ?? list[0].id)
+      await time('activities.get', Number(ids[':future']))
+      // signups.mine lists upcoming shifts only; an hour entry always belongs to a finished one.
+      const logged = (await call(page, 'hours.mine')).data as { activityId: number }[]
+      ids[':past'] = String(logged[0].activityId)
+      code = ((await time('certificates.issue')) as { code: string }).code
     } else {
       for (const n of [
         'dashboard.impact',
@@ -163,6 +168,8 @@ test('production-scale sweep', async () => {
         userId: number
       }[]
       ids[':maria'] = String(vols[0].userId)
+      ids[':code'] = code
+      await time('certificates.verify', code)
       await time('volunteers.get', vols[0].userId)
     }
 
@@ -183,9 +190,10 @@ test('production-scale sweep', async () => {
             document.scrollingElement!.scrollWidth - innerWidth
           )
         })
-        const empty = await page.evaluate(
-          () => (document.querySelector('main')?.innerText.trim().length ?? 0) < 20
-        )
+        const empty = await page.evaluate(() => {
+          const text = document.querySelector('main')?.innerText.trim() ?? ''
+          return text.length < 20 || text.includes('load this page.') // blank, or the error panel
+        })
         const nodes = await page.evaluate(() => document.querySelectorAll('main *').length)
         const name = `${role}${r.replace(/[/:]/g, '_')}-${w}`
         await page.screenshot({ path: join(OUT, `${name}.png`) })

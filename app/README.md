@@ -6,7 +6,7 @@ Volunteers find shifts, sign up (or join a waitlist), log their hours, and downl
 
 ## Run it
 
-You need Node.js 22 or newer.
+You need Node.js 22.13 or newer (22, 24 or 26).
 
 ```bash
 npm install
@@ -34,7 +34,7 @@ The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@
 | Requirement | Where it is |
 |---|---|
 | Volunteer profiles: contact info, skills, availability, interests | My profile (`pages/volunteer/profile.tsx`, `services/profiles.ts`) |
-| Track completed hours | My hours, plus the dashboard's journey rail (Signed up → Shift done → Hours logged → Approved) and hour tally toward a personal goal |
+| Track completed hours | My hours, plus the dashboard's hour tally toward a personal goal and a reminder of finished shifts still owed hours |
 | Admin can create, update, and delete activities | Activities (`pages/admin/activities.tsx`, `services/activities.ts`). Delete is refused once hours are logged; cancel instead. |
 | Volunteers browse and sign up for shifts | Find activities, then Sign up |
 | Log hours; admin approves or rejects | My hours and Hour approvals (bulk approve; rejecting requires a reason) |
@@ -78,7 +78,7 @@ Renderer (React UI)  --window.api.call(name, input)-->  Main process
 ```
 src/
   main/       index.ts (window + startup), ipc.ts (API router)
-              db/ (schema, helpers, seed)  services/ (auth, activities, signups, hours, profiles, reports, recommendations, log)
+              db/ (schema, helpers, seed)  services/ (auth, activities, signups, hours, profiles, reports, settings, log)
   preload/    the one bridge function exposed to the UI
   shared/     types, zod rules, API contract, help FAQ, date helpers (used by both sides)
   renderer/   React app: pages/, components/, lib/
@@ -108,7 +108,7 @@ All of these are open source. None are copied into our code; they're installed w
 | Recharts | 3 | MIT | Charts |
 | Sonner | 2 | MIT | Toast messages |
 | zod | 4 | MIT | Input validation |
-| Geist (via @fontsource-variable/geist) | 5 | SIL OFL 1.1 | Font, bundled so it works offline |
+| Allo (via @fontsource/allo) | 5 | SIL OFL 1.1 | Font, bundled so it works offline |
 | TypeScript | 5.9 | Apache-2.0 | Language |
 | Vitest | 5 | MIT | Unit tests |
 | Playwright | 1.65 | Apache-2.0 | End-to-end tests and screenshots |

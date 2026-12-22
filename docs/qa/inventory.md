@@ -8,8 +8,10 @@ This file lists what a person can do in Turnout, what "working" means for each i
 cd app
 npm run test:qa      # builds, seeds a throwaway database, runs the sweep and workflows W1–W12
 npm run test:breaks  # stress build, then the break-UI sweep (below)
-npm run test:gate    # the UI exit gate (below), about 9 minutes
+npm run test:gate    # the UI exit gate (below)
 ```
+
+How long each takes, and `ONLY=` for running just one screen's states, are in `app/AGENTS.md`. Every Playwright command first deletes test data folders over two hours old from the temp folder (`tests/clean-temp.ts`).
 
 **Break-UI sweep (`tests/qa/breaks.spec.ts`).** It visits every route, plus the shift sheet, the send-back dialog, the account menu and the form-error states. It does this in the Worst case, Empty and Demo data modes (`src/renderer/src/dev/worst-case.ts`), at 960x640 and 1280x800. The checks run in the DOM:
 - text spilling out of its box, overlapping text, and text clipped with no ellipsis;
@@ -17,9 +19,9 @@ npm run test:gate    # the UI exit gate (below), about 9 minutes
 - squished fixed-size boxes, and truncation with no way to read the full value;
 - raw `NaN`/`undefined`, wrong plurals, and console errors.
 
-It fails on any finding and writes `tests/qa/out/breaks.json` and a screenshot per state to `tests/qa/out/breaks/`. On a normal build it skips itself, since the data toggle only exists in the stress build (`.env.stress`).
+It fails on any finding and writes `tests/qa/out/breaks.json` and a screenshot per state to `tests/qa/out/breaks/`. The data toggle only exists in the stress build (`.env.stress`), which goes to its own folder, `out-stress/`; without the toggle the test fails. States that need a row to click (the shift sheet, send-back) aren't opened in Empty, where the plain route is already measured. It waits for each screen to settle (no skeleton, no DOM change for 150 ms) instead of a fixed time.
 
-**UI exit gate (`tests/qa/gate.spec.ts`, tagged `@gate`, so `test:qa` skips it).** 42 states (every route, plus dialogs, menus, the shift sheet, form errors, card-to-page, sign-up toasts and the review stack) at 960x640 and 1440x900, light and dark: 168 measurements. Each must have no console or page error, no sideways overflow (document or the main scroller), and no axe-core critical or serious violation (WCAG 2.2 AA plus best practice). On the sign-in and sign-up pages, 16 Tab stops must each show a visible focus change. Every animation must move only opacity or transform; a paint keyframe is reported, a layout one fails. Chrome's own frame reporter (CDP tracing, `PipelineReporter`) must drop no more than 10% of the frames that carry an animation. It writes `tests/qa/out/gate.json`. Each run starts on an empty profile, so the sign-in page is measured after one warm-up reload: the first paint of a new install fills Chromium's shader cache, a one-time ~40 ms stall at 1440.
+**UI exit gate (`tests/qa/gate.spec.ts`, tagged `@gate`, so `test:qa` skips it).** 43 states (every route, plus dialogs, menus, the shift sheet, form errors, card-to-page, sign-up toasts and the review stack) at 960x640 and 1440x900, light and dark: 172 measurements. Each must have no console or page error, no sideways overflow (document or the main scroller), and no axe-core critical or serious violation (WCAG 2.2 AA plus best practice). On every route, the first 16 Tab stops must each show a visible focus change. Every animation must move only opacity or transform; a paint keyframe is reported, a layout one fails. Chrome's own frame reporter (CDP tracing, `PipelineReporter`) must drop no more than 10% of the frames that carry an animation. It writes `tests/qa/out/gate.json`. Each run starts on an empty profile, so the sign-in page is measured after one warm-up reload: the first paint of a new install fills Chromium's shader cache, a one-time ~40 ms stall at 1440.
 
 - **Data.** `tests/qa/seed-scale.mjs` writes only into a new temp folder named `servehub-qa-*`, and it refuses any other path. The real database in `%APPDATA%/servehub` is never opened.
 - **Settings.** The app runs from the production build (`out/main`) with `NODE_ENV=production`.

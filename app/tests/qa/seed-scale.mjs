@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/explicit-function-return-type -- a standalone QA script run with node */
 /**
  * QA only: grows the example organization to production scale in a THROWAWAY database.
  * Run with the app closed:  node tests/qa/seed-scale.mjs <path to servehub.db>

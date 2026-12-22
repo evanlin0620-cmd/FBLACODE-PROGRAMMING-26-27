@@ -1,296 +1,63 @@
-# Turnout handoff (updated 2026-12-17)
+# Turnout handoff (updated 2026-12-21)
 
-## Start here
+What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
 
-**State.** `main` = `origin/main` = `009b909`. The overnight run of 2026-12-17 (below) is **uncommitted** in the working tree, waiting for the user to review it and say commit. On that tree: typecheck clean, 93 unit tests, 4 e2e tests and 16 QA tests (`npm test`, `npm run test:e2e`, `npm run test:qa` from `app/`), with 7 lint errors, all pre-existing.
+## State
 
-**Overnight run, 2026-12-17 (uncommitted).**
-- **Sign-up look.** The new sign-up look comes from the prototype in `prototypes/signup-look/`. It has a brief, three variants built by GPT Astra, Sonnet and GPT Astra, and a judge harness (`shoot.mjs`). GPT Sol scored the variants, and the verdict is in `VERDICT.md`. Variant A won: type tiles on the chips and shift rows, the organization and "Example data" in the header, labelled progress, a full-width picked-shift summary, direction-aware step slides, and a thicker strength meter. Switching shifts now clears the plan. Research with sources is in `docs/research/signup-ui-principles.md` (X and Instagram posts couldn't be fetched, so it cites the same authors' articles).
-- **Handoff items:**
-  - Suggested volunteers each get their own reason, said in the third person, and never a reason against them (tested).
-  - The activity page band shows the day and time.
-  - My hours says back what was just sent.
-  - Dark-mode chip borders and strength bars are stronger.
-  - The setup placeholder now reads "e.g. Eastside Food Shelf".
-  - The real lint count is 7 errors (`app/CLAUDE.md` updated). The vendored `components/ui` and the tests are exempt from the return-type rule.
-  - The `boot.spec` waitlist regex was fixed: `\d` inside a template literal had become a plain `d`.
-- **Reviews:** ponytail-review (one finding, fixed), mattpocock code-review on two axes (DESIGN.md drift, fixed), and a ponytail review of the fold-in by GPT Sol. GPT Sol found three timing bugs, all fixed:
-  - Submitting during a step change could still use the old pick.
-  - The sign-up deck listed shifts already under way, which sign-up refuses. They are now left out (tested). If a join still fails, the warning says the account was created without a spot.
-  - Quick chip taps could drop a filter.
-- **sleepytoken:** it failed to launch Claude on Windows (`claude.cmd: batch file arguments are invalid`). It works in its own folder rather than the repo, and it can't read Claude's usage, so `--reserve` doesn't limit it.
+The workflow pass and PDF fixes below are committed and pushed on top of `6c97960`.
 
-**What landed since `8700d69`** (the commit messages have the detail):
-- `4e368cc`: the Agenda layout is the volunteer home, with tally marks. Also audit items 1–3: sign-up writes in one transaction, a profile rename updates the session, and sign-in survives a reminder failure.
-- `b8df8f0`, `dc754e7`: sign-up starts with a shift; "Create account" stays on screen at 960x640.
-- `03defd9`, `17e76de` (pushed from another session): a waitlist e2e fix, `--disable-gpu` for Linux QA, and `relative` on `<main>`.
-- `46e13a5`: motion timing on tokens, plus the War Loops prototype (below).
-- `33175f5`: the root `package.json` now carries `allo-font` (committed at the user's request), plus the graph refresh.
-- `c6daa8d`: the audit fixes (below). `f0f04ec`: edge-case tests for them.
+Checks, from `app/`. The full gate ran before the PDF fixes; after them it ran on Reports only:
 
-**Motion timing rules (new).** Every duration, delay and stagger is a token in `app/src/renderer/src/assets/main.css` (`@theme static` for `duration-*` classes, `:root` for sequences). JS reads them through `motionMs()` and `step()` in `lib/motion.ts`. `tests/unit/motion-timing.test.ts` fails on hover or press feedback over 100 ms, page transitions over 1000 ms, a mutation or query with no loading state, and any hardcoded timing. Add new motion as a token, never a literal. The rules and token table are in DESIGN.md, "Motion timing". Confirm dialogs that do async work pass `pending` to `AlertDialogAction` and call `e.preventDefault()`, so the dialog stays open until the work finishes.
-
-**War Loops prototype** (`prototypes/war-loops/`, README there). The sign-in screen was captured from the real app, rebuilt as a static Pencil mirror and a moving Forge version, then scored at 1280, 768 and 390 wide. Every gate passes (visual ≥0.978, layout ≥0.974, style 1, motion ≥0.973). To rerun: `cd app && npx electron-vite build`, then from the repo root `node prototypes/war-loops/capture.mjs` and `node prototypes/war-loops/compare.mjs`. Its known gaps are listed in the README.
-
-**Audit of 2026-12-16: all six findings fixed.** Unexpected errors now also go to `errors.log` in the data folder (`main/error-log.ts`, unit-tested). The unused StateLine, JourneyRail and ShiftDeck are gone from `components/journey.tsx`. Sign-up and waitlist promotion share one `confirmedCount`. The reminder week counts calendar days, so daylight saving doesn't shift it. A new coordinator's audit entry commits with the account. The demo sign-ins live once in `shared/types.ts`.
-
-Edge cases now covered by unit tests: the reminder week's edges (exactly 7 days in, a minute later out, a shift starting now out), a month end, and the New York clock change; a failing audit entry rolling back the coordinator account, and a refused duplicate adding no entry; raising capacity promoting the waitlist in order while cancelled sign-ups hold no spot; and `logError` with `null`, objects, stackless errors and an unwritable file. Putting the old code back made the daylight-saving and coordinator tests fail. The daylight-saving test sets `process.env.TZ` while it runs and restores it afterwards.
-
-**Still open:**
-- Untracked 2026-12-20 (the user asked): `app/tests/e2e/screenshots/` and `graphify-out/` are in the root `.gitignore`. Both still regenerate locally: `npm run test:e2e` and `graphify update .`.
-- Fixed 2026-12-19 (uncommitted):
-  - The sign-in scrollbar shift. `AuthFrame` is its own scroller with a stable gutter, so app pages get no strip.
-  - The clipboard writes the newest volunteer's name onto line 5 on the next sign-in screen. The e2e sign-up test checks it.
-  - Who's going taken tiles are a light slot-filled wash with a larger person mark.
-  - In-app mono metadata is raised from 11px/10px to `text-xs`: activity type, notification time, impact caption, ledger date and profile week labels. The 11px is kept on the clipboard (an illustration), avatar initials, chart axis labels and the certificate seal.
-- The `scoreActivity` notes speak to the volunteer. `suggestVolunteers` rewrites them into the third person, and `fill-shift.test.ts` pins that wording.
-- Closed: `.agents/skills` stays, because it is the `npx skills` installer's source (`~/.agents/.skill-lock.json`) and Codex reads it. `EntryLedger` keeps `rows` plus `limit`: a `Paged` object is new on every render and would defeat its `memo`.
-
-**Floorplan.** `floorplan/` (excluded from git) was refreshed on 2026-12-16 with every file described. Its health check flags hardcoded passwords: these are the example organization's demo sign-ins (now in `shared/types.ts`), intended and listed in README.md.
-
-**Open product decisions.** These are the user's to make, so don't build them unasked.
-- The full-year PDF takes about 14 s against a 10 s target. Meeting the target would need a dedicated print document.
-- A 375px phone layout isn't possible: the window minimum is 960px.
-- Low-severity UI items, listed in the QA section below.
-
-**Suggested skills for the next agent**
-- `fable-playbook`: plan multi-file work and verify it before reporting.
-- `ponytail:ponytail` is already active through the SessionStart hook; `ponytail:ponytail-review` reviews a fix once it's done.
-- `emil-design-eng` or `animate` for motion work, keeping to the timing tokens.
-- `graphify`: answer "what connects to what". Run `graphify update .` after code edits.
-
-**House rules** (from `CLAUDE.md`, memory and the user):
-- Commit and push only when asked. `main` is the only branch. Never force-push. Fetch before pushing: other sessions push to `main` too.
-- Don't touch the real data in `%APPDATA%/ServeHub`. Tests use temp folders through `SERVEHUB_DATA_DIR`.
-- Edit with Edit or a node script, never PowerShell text cmdlets (they break UTF-8). Line endings are mixed CRLF and LF, so keep each file's own. In Git Bash, inline `node -e` loses backticks: use a heredoc script file.
-- Don't run Prettier on whole files. It reflows unrelated lines, and the review flagged that as noise.
-
-Everything below is history. Any "uncommitted" or "next step" in it is out of date: all of that work is committed.
-
-## Production-scale QA pass (2026-12-10, shipped in 91f53e1)
-
-`npm run test:qa` seeds a throwaway database: 2,009 users, 4,531 approved entries and odd names. It then runs the production build through a sweep of every route and API plus workflows W1–W12. Everything passes. The inventory, acceptance criteria and bug log (B1–B8) are in `docs/qa/inventory.md`.
-
-The fixes:
-- per-user indexes;
-- `useShowMore` paging on long lists;
-- cached Intl formatters;
-- approvals bulk actions limited to visible rows, plus a no-match state;
-- "newest 500" notices;
-- Reports volunteer filter changed to a typed field with suggestions;
-- PDF spinner, and buttons hidden in print.
-
-The same pass covered the sign-in and sign-up loop: 7 passes, stopping on success with a 4/5 judge score in every category and 0 axe critical or serious findings. It also made the window keep the person's size: it's remembered between launches, fitted to the current screen, and saved after each resize. Details and scores are in `docs/qa/inventory.md`.
-
-Open decisions:
-- A full-year PDF takes about 14 s against a 10 s target. Meeting the target means printing a dedicated report document instead of the live page.
-- The 375px width in the request can't be tested, because the window's minimum is 960px. It would need a phone layout.
-- Low-severity UI items: the scrollbar shifts the sign-in form about 6px, the setup placeholder reads like a value, the single-letter weekday chips repeat T and S, and the strength bars and chip borders are faint in dark mode.
-
-## Type: Allo at 17px (2026-12-10, shipped)
-
-The user tried five type systems in a throwaway prototype (Geist vs Allo, same and larger sizes, Allo replacing the serif) and picked C: Allo (@fontsource/allo, 400 to 700) for body and UI, with the root at 106.25% so every rem size and spacing is one step larger. The Sitka serif headlines stay. At 960x640 the recommendation card's score line wraps to two lines; acceptable. Also from a UI-principles pass: Log hours pre-fills the only finished shift and its length, and a new shift in the sidebar's Coming up arrives with the green flash (change blindness).
-
-## Logo "Counted in" (2026-12-10, shipped)
-
-The tally is now four ink bars with the fifth stroke drawn in green (`--primary`) through a paper channel. Haiku, GPT-6 Astra and GPT-6 Sol critiques led here; the prototype is [counted-in.html](prototypes/turnout-refresh/rounds/counted-in.html). Geometry and rules are in DESIGN.md under Brand mark.
-
-- Source of truth: `app/build/brand/make.mjs` (SVGs). Icons: `npx electron build/brand/render.cjs` from `app/` (unset `ELECTRON_RUN_AS_NODE` first) writes icon.png, .ico, .icns.
-- `components/brand-mark.tsx` draws four bars at every size; dark theme uses 26-wide bars. The three-bar small drawing is gone.
-
-## Current decision (2026-12-07)
-
-The user approved the shipping tally as the final mark. Round 12 is archived. The volunteer dashboard now shows the next shift once, followed by recommendations and service hours.
-
-## Previous critique — design critique and palette choice (2026-12-07)
-
-Two independent critiques of the app: GPT-6.2 Astra (medium) as a taste-led reviewer, and Claude using the Impeccable detector and the fable playbook. Both agree on the main gap: the paper and serif of the sign-in screen disappear once you are inside the app, which looks like a generic graphite dev tool.
-
-- **Palette prototype, waiting for the user's pick:** `node prototypes/palette/harness.mjs` (build `app/` first) opens the real app with a picker: 1 Graphite (current), 2 Community Hall, 3 Ballpoint, 4 Evergreen. D flips light and dark. Every pair passes WCAG contrast (checked by the script). Screenshots are in `prototypes/palette/shots/`. Both critiques recommend **Community Hall**, which uses warm paper first, deep civic green #1d6a42, and earthier activity tints. Promoting it means changing the `:root`/`.dark` tokens in `main.css`, `TYPE_STYLE` tints, and DESIGN.md. The prototype surface is deleted after the pick.
-- **Shipped fixes (uncommitted, all checks pass):**
-  - The shift-deck countdown says "in 6 days" and only ticks in the last 24 hours.
-  - The Impact chart dashes the month in progress, puts "so far" on its own line, and the point now sits on the line.
-  - An empty review stack now shows "All caught up" instead of a dashed hole with disabled buttons.
-  - "Add to calendar" appears only for confirmed spots, not waitlisted ones.
-  - Approvals says "Send back", not "Reject".
-  - The certificate is now a paper document with a double rule, the Turnout mark, the name in serif at 44px, a perforated code stub and an hours seal.
-  - The Welcome clipboard shrinks at heights up to 880px, so both example tiles fit at 1280x800.
-  - Browse bands drop the small duplicate icon.
-- **Next, from the critiques (not done):**
-  - The activity page's empty band.
-  - Suggested volunteers show identical reasons.
-  - My hours after submitting.
-  - The shift sheet's "Who's going" tiles.
-  - Smaller type metadata (11px).
-  - The welcome clipboard writing the new volunteer's name after sign-up.
-
-## Palette shipped: Community Hall (2026-12-07)
-
-The user chose Community Hall. The light paper theme is now the default (theme key `servehub-theme-v3`), and dark is warm charcoal. Changes:
-- tokens in `main.css`;
-- the `TYPE_STYLE` tints;
-- the certificate, toast and clipboard greens, now #1d6a42;
-- DESIGN.md;
-- the e2e theme step, which now flips to Dark and shoots `22-admin-impact-dark`.
-
-The palette prototype is deleted. Typecheck, 74 unit tests and 4 e2e tests pass.
-
-## Logo round 12 (2026-12-07)
-
-Open [rounds-12.html](prototypes/turnout-refresh/rounds/rounds-12.html) (generated by `r12.mjs`). The round 11 Soft stroke is now production-shaped:
-- The 2-unit optical shift is built into the coordinates ([r12-count-me-in.svg](prototypes/turnout-refresh/rounds/r12-count-me-in.svg)).
-- A small drawing for 20 px and under with the same square soft end ([r12-count-me-in-small.svg](prototypes/turnout-refresh/rounds/r12-count-me-in-small.svg)).
-- In the sidebar lockup it is drawn 10% larger than the tally, because an open shape looks lighter (Optic rule 1).
-
-It was judged beside the shipping tally in the Community Hall settings: the paper and charcoal sidebars, the certificate header, 64/32/20/16 px, and three app-icon tiles.
-- **Better than the tally:** it is clearer at 16 px, and warmer on paper.
-- **Worse:** the tally is denser and more distinctive on an icon tile.
-- **Best tile:** the green tile (paper figure on #1d6a42).
-- **Biggest open risk:** at 64 px the figure can read as a high kick, because the shoulder band looks like the other arm and the body like one leg. The next round should vary the body or shoulder, not the tip.
-
-Still to do: the real eroded path for reversed use, `svg_audit` (needs Python, which isn't installed), and a recognition test with people who haven't seen it.
-
-## Logo design after round 11 (2026-12-06)
-
-Round 11 kept the round 10 body and changed only the arm tip, then ran an optical pass using the six rules from Anthony Alexander's "Optical Alignment" page (weight, centre by eye, overshoot, gaps, stroke thickness, irradiation). Open [rounds-11.html](prototypes/turnout-refresh/rounds/rounds-11.html); [r11.mjs](prototypes/turnout-refresh/rounds/r11.mjs) generates everything.
-
-- **Recommended: Soft stroke** ([r11-soft-optical.svg](prototypes/turnout-refresh/rounds/r11-soft-optical.svg)). Parallel-sided arm with a square end and 11-unit corners. The leaf is gone, and the end matches the flat end of the shoulder on the left. The arm now narrows from 44.6 to 42 so it doesn't outweigh the 41-unit body (rule 5). Palm (round end) reads as a second head. Stroke (hard square end) looks too harsh beside the soft body.
-- **The tip only shows at large sizes.** At 26 and 16 px all four look the same, so the small drawing for 20 px and under stays as it is in round 10.
-- **Optical pass.** The ink centroid sits about 11 units above the box centre, so the figure looks like it floats. Moving it down helps the centring (rule 2) but costs the head's overshoot (rule 3). I settled on 2 units down, which leaves margins of top 33 and bottom 31.5. On the graphite sidebar, light-on-dark reads heavier (rule 6), so the reversed mark should be about 1 unit thinner on each side. The prototype fakes that with a background-coloured stroke; the real path needs offsetting before production. Gaps (rule 4) were measured at 26 units head-to-arm and about 30 head-to-shoulder, and left as they are.
-- Still open: the user has not chosen this for the app (the tally is still live), and no volunteers have tried recognising it.
-
-## Logo design after round 10 (previous)
-
-The user chose the **Turnout** name and wants a modern, welcoming logo with a clear connection to volunteering. The app currently uses the tally mark. **Count me in** is the recommended prototype after ten rounds. The user has not yet selected it for the app.
-
-Open the [rounds 8–10 visual comparison](prototypes/turnout-refresh/rounds/rounds-8-10.html) first. It shows the raised-hand revisions together, the mark beside the Geist wordmark in the sidebar, a single-colour certificate header, and the icon at 32, 20, and 16 px.
-
-- **Why this version leads.** The figure raises one hand as if offering to take a shift. Removing the early lowercase t’s foot resolved the impression of a bent leg. Round 8 cleaned up the diagonal cut, but the separated arm looked like a dash at sidebar size. Rounds 9 and 10 joined the shoulder and arm in a single sweep. The two drawings are the [primary mark](prototypes/turnout-refresh/rounds/r10-count-me-in.svg) and the [small icon for 20 px and below](prototypes/turnout-refresh/rounds/r10-count-me-in-small.svg).
-- **Closest alternative.** [Neighbours](prototypes/turnout-refresh/rounds/r9-neighbours.svg) conveys mutual help through two figures. The lower figure can look upside down. The [earlier critique](prototypes/turnout-refresh/rounds/critique.md) records rounds 1–7.
-- **Next design question.** The raised arm’s taper can look like a leaf, especially in green. For another iteration, keep round 10 as the baseline and vary just the arm tip. Compare the versions without the name at 16 and 26 px, then beside “Turnout” on graphite and in one colour on paper. Show the comparison inline so the user can judge the gesture. Recognition by volunteers is still untested.
-
-The sections below preserve the November app handoff, including its Git state and test results as recorded at the time.
-
-## 1. Goal
-
-ServeHub is the FBLA Coding & Programming 2026-27 entry: an offline Electron desktop app that runs **any** nonprofit's volunteer program, for volunteers and coordinators (admins). "Riverside Community Partners" is now only the **example organization**: loaded on request, always labelled "Example data".
-
-This round of work:
-- **Graphite redesign:** a left sidebar, dark by default, a month headline, a smooth Impact line chart, and motion work. Committed and pushed as `380f41d`.
-- **Review fixes:** five issues from `/ponytail-review` are fixed, also in `380f41d`:
-  - theme key `servehub-theme-v2`;
-  - the sidebar refreshes after sign-up or cancel;
-  - the navigation guard fails closed;
-  - the sidebar uses `signups.mine`;
-  - a misplaced doc comment.
-- **First-run setup:** a fresh install opens on Welcome, built from entry direction C ("Try it as…", chosen 2026-11-23). **Uncommitted.**
-- **Abandoned:** a Hallmark prototype (themes Overprint, Furrow, Console). The user disliked it; it is deleted and the hallmark skill is uninstalled (`~/.claude/skills`, `~/.agents/skills`, `~/.agents/.skill-lock.json`).
-
-## 2. Current state
-
-**Git**
-- `main` = `origin/main` = `7fa4540`. That commit is the user's own: it added `"ignoreDeprecations": "6.0"` to `app/tsconfig.node.json`.
-- **Uncommitted: the first-run setup and Welcome work** (about 20 files plus refreshed e2e screenshots and `graphify-out`). See section 4.
-
-**Checks (after the last code change)**
-- Typecheck: web is clean. **Node fails only because of `"ignoreDeprecations": "6.0"`**, which TS 5.9.3 rejects; with `--ignoreDeprecations 5.0` it is clean. The user has not decided whether to change it to `"5.0"`.
-- 61 unit tests pass, including 6 new ones in `tests/unit/setup.test.ts`.
-- 4 e2e tests pass. Two are new boot tests:
-  - a fresh install: setup, the password-mismatch error, landing on Impact, and a second setup being refused;
-  - the example sign-in.
-- Lint has no new errors. The old ones remain: `ipc.ts:34` return type, `session.tsx` exports, and the shadcn `ui/*` files.
-- Looked at:
-  - Welcome, dark and light, at 1280×800 (mid-animation and at rest), and at 960×640.
-  - Sign-in with the example, dark, at 1280×800.
-
-**Outside the repo**
-- The 21st CLI is **not signed in**. The 21st MCP works: free tier, AI generation off, 2 code retrievals a day.
-- `.claude/launch.json` is back to its original two entries (`servehub-dev` and `knowledge-graph`).
-
-## 3. Active files
-
-All paths are under `app/src/` unless another root is shown.
-
-| File | Why it matters |
-|---|---|
-| `main/services/settings.ts` | Setup functions:<br>• `setupStatus`<br>• `createOrganization` (public, empty install only, creates the first admin)<br>• `loadExample`<br>• `migrateLegacyInstall` (old demo-seeded installs become the example)<br>• `putSetting`<br>`createUser` runs its own `tx`, and `tx` does not nest. |
-| `main/index.ts` | No auto-seed on startup any more; calls `migrateLegacyInstall`. |
-| `main/db/seed.ts` | Writes the `org_name` = `EXAMPLE_ORGANIZATION` and `example_data` = `1` settings. |
-| `main/ipc.ts` | `setup.status`, `setup.create` (signs in), `setup.example`. `demo.reset` is refused unless the example is loaded. |
-| `shared/types.ts`, `schemas.ts`, `api.ts` | `EXAMPLE_ORGANIZATION`, `DEFAULT_ORGANIZATION` ("Your organization"), `SetupStatus`, `setupSchema`, the API entries. |
-| `renderer/src/lib/session.tsx` | Reads `setup.status` at boot and exposes `needsSetup`, `example` and `refreshSetup`. |
-| `renderer/src/App.tsx` | `/welcome` behind `SetupOnly`. `PublicOnly` sends to `/welcome` while setup is needed. |
-| `renderer/src/pages/auth.tsx` | `WelcomePage` (the setup form), `ExampleRoles` (the "Try as…" tiles, which load the example on a fresh install), the animated `Clipboard`, and `AuthFrame`'s `aside` slot. The old demo prefill buttons are gone. |
-| `renderer/src/assets/main.css` | `animate-write` and `animate-tick` keyframes. |
-| `renderer/src/pages/admin/system.tsx` | The Example data reset panel shows only while `example` is true. |
-| `app/tests/e2e/app.ts` | `launch({ example = true })` loads the example through the bridge and reloads. Pass `example: false` for an empty install. |
-| `app/DESIGN.md`, `app/PRODUCT.md`, `app/.21st/design.json` | The Welcome spec, "The Example Is Labelled Rule", and the direction C decision. |
-
-## 4. Changes made (uncommitted)
-
-**First-run setup**
-- **Fresh install:** it starts empty and opens on Welcome.
-  - "Create organization" names the nonprofit and creates its first coordinator, who is then signed in.
-  - "Try as a volunteer / coordinator" loads the example and signs in with one click.
-- **Setup runs once:** both actions are refused after any account exists, so the public demo admin no longer ships on real installs (the security risk from the earlier handoff).
-- **Example label:** Riverside appears only with the amber **Example data** tag. A real organization's sign-in shows no tiles.
-- **Demo reset:** only for the example, in both the UI and the backend.
-- **Legacy installs:** demo-seeded before setup existed, they are marked as the example and keep any name someone chose.
-
-**Welcome and sign-in look (direction C)**
-- **Shared left panel:** the paper panel with the brand, the serif headline, and the sign-up-sheet clipboard.
-- **Animation:** the sheet writes itself in once per app session (`animate-write`, 560ms linear, 640ms stagger). Each landing name fills its slot mark and ticks "spots left" down. There is no loop, and with reduced motion it shows finished.
-- **Example tiles:** with the tiles shown, the explainer line drops. Under 760px tall the sheet hides; the tiles sit at the bottom.
-- **Colour:** only theme tokens (`paper`, `paper-ink`, `warning`), so light and dark both work. The clipboard stays paper in both themes because it is an object, not a surface.
-
-**Rename to Turnout and the new mark (2026-11-25, uncommitted)**
-- Chosen from a prototype (`app/src/renderer/prototypes/brand.html`, keys 1–3 and T) built with the logo-design and unslop skills. Rejected directions: Alongside (tent), Muster (collar), Show Up (webcam/avatar), Handbill, Rota.
-- Mark: four tally bars with the fifth stroke cut out as a 30° channel. `components/brand-mark.tsx` (three-bar cut at 20 px and under) in the sidebar and sign-in panel. Masters and icon generator: `app/build/brand/make.mjs`. New `build/icon.png`, `build/icon.ico` (16–256, small cut for ≤24) and `resources/icon.png`; the window now uses the icon on every platform.
-- The visible name is Turnout everywhere (window, title, sidebar, sign-in, emails, outbox, docs). Internal ids stay: `servehub.db`, npm name, `servehub-theme-v2`, `servehub:counts`, `SERVEHUB_DATA_DIR`, demo `@servehub.test` accounts, AppUserModelId. `userData` is pinned to `%APPDATA%/ServeHub` so the productName change doesn't strand data.
-- Not done: `build/icon.icns` (macOS) is still the old icon; the wordmark is live Geist text, not outlines.
-
-## 5. Failed attempts
-
-| Tried | What went wrong | What replaced it |
+| Check | Result | Took (before) |
 |---|---|---|
-| Hallmark prototypes (Overprint, Furrow, Console) | The user disliked them | Deleted, skill uninstalled |
-| Built-in browser pane on `file://` | Renders a static snapshot with no CSS or JS | A Python `http.server` launch entry (since removed) |
-| A `tx` around `createUser` in `createOrganization` | `tx` uses `BEGIN IMMEDIATE`, which does not nest | Create the user first, then the settings |
-| `settings.ts` and `seed.ts` importing each other | A circular import | The seed writes its two settings inline |
-| Clipboard counter with class `.left` (preview) | Collided with the panel's class | Renamed |
-| The sheet as a `min-h-0 flex-1` child | It overlapped the tiles and blocked clicks (e2e timeout) | The explainer drops beside the tiles; the sheet hides under 760px |
-| Reduced-motion fill via `animationend` | The slots showed empty in screenshots | Reduced motion starts the sheet finished |
-| Setting the "played once" flag during render | React lint error | Set in `useEffect` |
-| `21st` CLI search | Not signed in | The 21st MCP `search` / `get_inspiration` tools |
+| `npm run check` (types, 94 unit tests, lint) | passes | 12 s (new) |
+| `npm run test:e2e` | 4 passed | 12 s (12 s) |
+| `npm run test:qa` | 16 passed, none skipped | 66 s (75 s) |
+| `npm run test:breaks` | 0 breaks | 65 s (196 s) |
+| `npm run test:gate` | 0 findings in 172 states | 6.9 min (8.7 min) |
 
-**Usefulness round (2026-11-25, uncommitted, with the count-up motion work)**
-- Decision: no three.js or landing page (offline desktop demo, no rubric credit). Plan: `~/.claude/plans/use-plan-help-me-agile-spindle-of-4ec55c17-dfbf-4420-97b2-0596eb25929d.md`.
-- Add to calendar: `shared/calendar.ts` (`toIcs`), `signups.calendarFile`, API `signups.calendar` (save dialog), `CalendarButton` on the ticket, My shifts and activity page.
-- Reminders: `signups.remindUpcoming` runs from the `auth.login` handler for volunteers; confirmed shifts in the next 7 days (not 72h: the example's next shift is 6 days out), once each via `signups.reminded_at`.
-- Fill-a-shift: `profiles.suggestVolunteers` / `inviteVolunteer` (in profiles.ts to avoid an activities↔profiles import cycle), new `invites` table, API `volunteers.suggest` / `volunteers.invite`, "Suggested volunteers" panel on the admin activity page.
-- Welcome: tally stroke (`animate-strike`) after the last name lands.
-- `docs/demo-script.md`; e2e now covers the calendar save (stubbed dialog), the reminder, and an invite to Creek Cleanup.
+## Workflow pass, 2026-12-21
 
-**Entries ledger (2026-11-25, uncommitted)**
-- Reports "All entries" is now a month-grouped ledger (`EntryLedger`, `TypeMark`), chosen from `app/src/renderer/prototypes/entries.html` with the impeccable and emil-design-eng skills.
-- Fixed a pre-existing bug: PDFs saved in dark theme printed dark cards with invisible titles. `reports.savePdf` now drops the dark class for the print and restores it.
+From two audits, by GPT 6.3 Astra and Opus 5.6.
 
-## 6. Specific next steps
+- **Codex now gets the rules.** It reads `AGENTS.md`, never `CLAUDE.md`, so until now it started with none of them. The rules moved to `AGENTS.md` and `app/AGENTS.md`; each `CLAUDE.md` imports the one beside it.
+- **Lint exits 0.** It used to fail every time, with 7 known errors among 4,511 formatting warnings. Formatting is no longer a lint rule, the known exceptions are recorded in `eslint.config.mjs` and in two comments, and one warning now fails it. `npm run format` is gone, because it did what the house rule forbids.
+- **LF everywhere** through `.gitattributes`. 106 working files had CRLF.
+- **The break sweep waits for the screen to settle**, not a fixed 700 ms. The fixed wait also hid that the sweep never waited for the page to load.
+- **`ONLY=`** runs one screen's states in `test:breaks` and `test:gate`.
+- **The stress build has its own folder**, `out-stress/`, so it can't be mistaken for the real app. Without the data toggle the break sweep now fails; it used to skip and look green.
+- **Coverage holes closed:** the sweep's "past activity" was really an upcoming one, and no suite opened the verified-certificate page (`/admin/certificates/:code`). Both sweeps now fail on the "We couldn’t load this page" panel (it used to pass as a tidy layout) and count errors that happen between two states. The gate also fails on animations that never end.
+- **The installer no longer packs** the tests, their screenshots or the agent notes.
+- **Temp folders are cleaned up.** Test runs had left 304 of them, 2.4 GB.
+- **Setup checker:** in a UTF-8 console it failed every MCP server (PowerShell sent a BOM first), and it could hang on a server that never answered. It also accepted Node versions the tests don't run on. Now 114/114 in 5 s.
 
-1. **Commit** the first-run setup work as one commit, then push if the user asks.
-2. **The tsconfig decision:** change `ignoreDeprecations` to `"5.0"` (recommended) or upgrade TypeScript. Until then, `npm run typecheck` fails.
-3. **Try it by hand:**
-   - Start with a fresh data folder (`SERVEHUB_DATA_DIR`) to see Welcome.
-   - Create an organization and check the sidebar name.
-   - Try both example tiles.
-   - Look at the sign-up page in light mode, which wasn't checked.
-4. **Docs:** update `docs/architecture.md` for the setup flow (not touched this round), and offer to "update the floorplan".
-5. **Still open from earlier:**
-   - Remove the old prototype at `app/src/renderer/prototypes/redesign/` and the setup-era files (`install.ps1`, `test-env/`, `scripts/verify-setup.ps1`, `shadcn-registry.md`).
-   - Whether to keep tracking the dated `graphify-out/<date>/` snapshots.
-   - The 6 unrequested 21st skills.
-   - Drag-to-throw on the real review stack (it needs `motion`, or the hand-written spring from the deleted prototype).
-   - A backend "undo review" endpoint.
-   - A screen-reader pass on the deck, the stack and the Welcome tiles.
-   - The rederive FBLA prep.
-6. **After code edits:** run `graphify update .`.
+- **GitHub runs `npm run check` on every push** (`.github/workflows/check.yml`) and marks the commit. It blocks nothing, and the screen tests stay local.
+- Deleted `install.ps1` and `shadcn-registry.md`, which nothing used.
+
+## Saved PDFs, 2026-12-21
+
+Looked at the certificate and the hours report, saved from light and dark. Two fixes:
+- **Text could not be copied or searched properly:** every "a" and some digits were missing ("completed 1 hours" for 10), because a PDF can't name the font's alternate glyphs. Print now turns `ss01` and tabular numbers off, so the "a" on paper is the two-storey one.
+- **The month chart kept its on-screen width on paper.** Reports now has a paper-width copy that shows only in print (`MonthBars`, `PAPER_WIDTH`).
+
+To check a PDF's text, run `pdftotext file.pdf -` (it ships with Git Bash here).
+
+## Watch for
+
+- `mojo ... rejected by interface blink.mojom.WidgetHost` in a break sweep. Seen twice, both times while Help loaded in a full sweep, never in 9 runs of Help alone, with the page correct. It's a Chromium log line, so the harness prints it and doesn't fail. Look again if it shows up on another page.
+- Certificates issued before `9b31e74` have no saved names and show today's.
+- `scoreActivity` notes speak to the volunteer. `suggestVolunteers` rewrites them into the third person, and `fill-shift.test.ts` pins that wording.
+- In the Impact review panel (a flex column), a block with `mx-auto` also needs `w-full`, or it shrinks to its text.
+- `EntryLedger` takes `rows` plus `limit` on purpose: a `Paged` object is new on every render and would defeat its `memo`.
+
+## Not checked
+
+- 200% zoom, and the sign-up steps after "pick", with worst-case data.
+
+## The user's decisions
+
+Don't build these unasked.
+
+- **Full-year PDF.** The target is 10 s. It was logged at about 14 s, but measured 6.3 s and 7.2 s in the two QA runs on 2026-12-21, so a dedicated print document may not be needed.
+- **A 375px phone layout** isn't possible while the window minimum is 960px.
+- **Mono type** is now only for codes, keycaps and the clipboard. The user was told and hasn't objected.
