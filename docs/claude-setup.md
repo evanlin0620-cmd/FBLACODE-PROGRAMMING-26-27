@@ -16,6 +16,7 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 - `ui-ux-pro-max` (plugin, `ui-ux-pro-max-skill` 2.15.0): searchable local data for UI/UX decisions: styles, palettes, font pairings, UX guidelines, icons, chart types and stack-specific implementation. Use it to pick a direction or check a rule, not to score a finished screen.
 - `unslop` (plugin): remove the AI-generated look, find a direction.
 - `emil-design-eng`, `apple-design`: interaction details and physical feel.
+- `better-typography` (project skill, from `jakubkrehel/skills`): type scale, spacing, wrapping, numerals and punctuation.
 - `learn-taste`: record design preferences in `docs/design-taste.md`.
 
 **Prototyping and testing UI**
