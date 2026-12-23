@@ -99,12 +99,13 @@ const EntryLedger = memo(function EntryLedger({
     drawn: m.rows.slice(0, Math.max(0, limit - before[i]!))
   }))
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-3">
       {months
         .filter((m) => m.drawn.length > 0)
         .map((m) => (
           <section key={m.month} aria-label={`${m.month}, ${fmtHours(m.hours)} hours`}>
-            <header className="flex items-baseline justify-between border-b pb-2">
+            {/* On paper a month never leaves its heading, or its last entry, alone on a page. */}
+            <header className="flex items-baseline justify-between border-b pb-2 print:break-after-avoid">
               <h3 className="text-sm font-medium">{m.month}</h3>
               <p className="text-xs text-muted-foreground tabular-nums">
                 {fmtCount(m.rows.length)} {m.rows.length === 1 ? 'entry' : 'entries'} ·{' '}
@@ -115,7 +116,7 @@ const EntryLedger = memo(function EntryLedger({
               {m.drawn.map((r, i) => (
                 <li
                   key={i}
-                  className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 duration-feedback hover:bg-foreground/[0.04] print:break-inside-avoid print:grid-cols-[minmax(0,1fr)_96px_56px] print:py-1.5"
+                  className="grid grid-cols-[28px_minmax(0,1fr)_96px_56px] items-center gap-3 rounded-lg px-2 py-2.5 duration-feedback hover:bg-foreground/[0.04] print:break-inside-avoid print:grid-cols-[minmax(0,1fr)_96px_56px] print:py-1 print:last:break-before-avoid"
                 >
                   {/* Not printed: thousands of icons made a year’s PDF slow and 5x larger; the type is named in text. */}
                   <span className="print:hidden">
@@ -311,7 +312,7 @@ export function Reports(): React.JSX.Element {
           </>
         }
       />
-      <PageBody className="space-y-5">
+      <PageBody className="space-y-5 print:pb-0">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" data-print-hide>
           <Panel title="Filters">
             <div className="grid gap-4 sm:grid-cols-2">

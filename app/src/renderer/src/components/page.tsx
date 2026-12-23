@@ -248,7 +248,7 @@ export function Panel({
   return (
     <section className={cn('rounded-2xl border bg-card p-6', className)} style={style}>
       {(title || action) && (
-        <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="mb-4 flex items-start justify-between gap-4 print:break-inside-avoid print:break-after-avoid">
           <div>
             {title && <h2 className="text-[15px] font-medium">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}

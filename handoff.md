@@ -36,9 +36,10 @@ From two audits, by GPT 6.3 Astra and Opus 5.6.
 
 ## Saved PDFs, 2026-12-21
 
-Looked at the certificate and the hours report, saved from light and dark. Two fixes:
+Looked at the certificate and the hours report, saved from light and dark. Three fixes:
 - **Text could not be copied or searched properly:** every "a" and some digits were missing ("completed 1 hours" for 10), because a PDF can't name the font's alternate glyphs. Print now turns `ss01` and tabular numbers off, so the "a" on paper is the two-storey one.
 - **The month chart kept its on-screen width on paper.** Reports now has a paper-width copy that shows only in print (`MonthBars`, `PAPER_WIDTH`).
+- **The last entry sat alone on a third page** (fixed 2026-12-22): the ledger prints tighter, and page-break rules keep a month's heading and its last two entries together, and a panel's title with its content.
 
 To check a PDF's text, run `pdftotext file.pdf -` (it ships with Git Bash here).
 
