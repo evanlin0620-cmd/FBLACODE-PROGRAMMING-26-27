@@ -28,51 +28,50 @@ colors:
 typography:
   display:
     fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "56px"
+    fontSize: "2.625rem"
     fontWeight: 500
     lineHeight: 1
-    letterSpacing: "-0.03em"
-    fontFeature: "'ss01', 'tnum'"
+    letterSpacing: "-0.02em"
+    fontFeature: "'tnum'"
   headline:
     fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
+    fontSize: "1.3125rem"
     fontWeight: 500
-    lineHeight: 1.4
-    fontFeature: "'ss01'"
+    lineHeight: 1.25
+    letterSpacing: "-0.015em"
   serif-headline:
     fontFamily: "Sitka Heading, Sitka Text, Georgia, Times New Roman, serif"
-    fontSize: "52px"
+    fontSize: "3rem"
     fontWeight: 400
-    lineHeight: 1.04
+    lineHeight: 1.05
     letterSpacing: "-0.02em"
   stat:
     fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "32px"
+    fontSize: "1.875rem"
     fontWeight: 500
     lineHeight: 1
     letterSpacing: "-0.02em"
-    fontFeature: "'ss01', 'tnum'"
+    fontFeature: "'tnum'"
   title:
     fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "15px"
+    fontSize: "1.125rem"
     fontWeight: 500
-    lineHeight: 1.5
-    fontFeature: "'ss01'"
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
   body:
     fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.43
-    fontFeature: "'ss01'"
+    lineHeight: 1.5
   label:
     fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
-    lineHeight: 1.33
-    fontFeature: "'ss01'"
+    lineHeight: 1.4
+    letterSpacing: "0.01em"
   hand:
     fontFamily: "Ink Free, Segoe Print, Bradley Hand, cursive"
-    fontSize: "1.125rem"
+    fontSize: "1rem"
 rounded:
   sm: "4px"
   md: "6px"
@@ -180,17 +179,27 @@ Dark mode swaps each token in the `.dark` block of `src/renderer/src/assets/main
 
 ## Typography
 
-**Body and UI:** Allo (a rounded sans built on Inter, OFL, bundled from @fontsource/allo, weights 400 to 700), stylistic set 1 (off in print, with tabular numbers: a PDF loses the text behind alternate glyphs). The root size is 17px (106.25%), one step above the browser default, so every rem size and spacing in this file renders about 6% larger; check the 960x640 window after layout changes. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in headline, the clipboard title, the certificate title, and the volunteer's name and initials on My profile. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono only for certificate codes, keycaps and the clipboard illustration. Counts, dates and chart labels are Allo with tabular numbers (changed 2026-12-21: small mono beside the rounded sans read as a dev tool).
+**Body and UI:** Allo (a rounded sans built on Inter, OFL, bundled from @fontsource/allo, weights 400 to 700), with its standard two-storey "a", which stays apart from "o" at small sizes (the round `ss01` one was dropped 2026-12-22). Tabular numbers are off in print: a PDF loses the text behind alternate glyphs. The root size is 17px (106.25%), one step above the browser default, so every rem size and spacing in this file renders about 6% larger; check the 960x640 window after layout changes. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in headline, the clipboard title, the certificate title, and the volunteer's name and initials on My profile. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono only for certificate codes, keycaps and the clipboard illustration. Counts, dates and chart labels are Allo with tabular numbers (changed 2026-12-21: small mono beside the rounded sans read as a dev tool).
 
 ### Hierarchy
-- **Display** (500, 44px, -0.02em): the all-time approved hours on Impact, and the hours on a review card.
-- **Headline** (500, 1.25rem): the page title in every page header, with the subtitle beside it on the same baseline.
-- **Stat** (500, 32px): stat cards.
-- **Title** (500, 15px): panel and section titles.
-- **Body** (400, 0.875rem) and **Label** (400, 0.75rem).
+One scale, defined in `@theme` in `assets/main.css`; each step carries its own line height and tracking, so a role is one class. No raw pixel sizes, and no `tracking-*` on top.
+
+| Role | Class | At the 17px root | Used for |
+|---|---|---|---|
+| Display | `text-4xl font-medium leading-none` | 45px | all-time hours on Impact, the hours on a review card |
+| Stat | `text-3xl font-medium leading-none` | 32px | stat cards |
+| Headline | `text-xl font-medium` | 22px | the page title, with its subtitle on the same baseline |
+| Title | `text-lg font-medium` | 19px | panel, dialog and day headings |
+| Item | `text-base font-medium` | 17px | a shift's name on a card or agenda row |
+| Reading | `text-base leading-relaxed` | 17px | descriptions, help answers, email bodies (65ch at most) |
+| Body | `text-sm` | 15px | everything else |
+| Label | `text-xs` | 13px | captions, dates beside titles, table column heads (medium, muted) |
+| Tick | `text-2xs` | 12px | chart axes, initials; nothing smaller |
 
 ### Named Rules
 **The Lined-Up Numbers Rule.** Hours, dates, times, counts and stats use tabular numbers.
+
+**The Medium Rule.** Titles are medium (500). Semibold is only for today, unread items and certificate totals.
 
 **The One Title Rule.** One headline per screen, in the page header.
 
@@ -282,7 +291,7 @@ Cards, panels, empty states: 16px. The shift sheet: 24px top corners. Inline lis
 `components/slots.tsx`. `Slots` draws one 6x12px mark per spot (filled = slot-filled, open = slot-open), up to 20 marks; bigger shifts scale and never look full or empty unless they are. `SpotsRow` adds the words. `CapacityBar` (status.tsx) wraps them with the words above, amber when full.
 
 ### Shift card band
-`TypeBand` (components/activity.tsx): an 80px (64px in Browse) band in the type's tint with its mark, and an optional white badge in the corner for a match score. Sits at the top of every catalog card, dealt card and deck card. On the activity page it is 96px and carries the shift's day and time in white serif at 24px, bottom left, so the band is never an empty stripe. Below it, "About this shift" ends with the same **Who's going** tiles as the shift sheet (at rest, no entrance), so the capacity isn't drawn twice on the page.
+`TypeBand` (components/activity.tsx): an 80px (64px in Browse) band in the type's tint with its mark, and an optional white badge in the corner for a match score. Sits at the top of every catalog card, dealt card and deck card. On the activity page it is 96px and carries the shift's day and time in white serif (`text-2xl`, lining numerals), bottom left, so the band is never an empty stripe. Below it, "About this shift" ends with the same **Who's going** tiles as the shift sheet (at rest, no entrance), so the capacity isn't drawn twice on the page.
 
 ### Type marks in lists
 Every row that names an activity starts with its `TypeMark`: 28px in dense tables (My hours, the volunteer record, Approvals from 1024px up, the ledger), 32px in Impact and Reports rankings, 36px on Activities, 40px on My shifts and the review card. The type or title is always written beside it.
@@ -297,7 +306,7 @@ One column, time first (`pages/volunteer/dashboard.tsx`). The sidebar omits its 
 - **Shift sheet** (`ShiftSheet`): rises from the bottom, 560px wide, a solid card with one soft neutral shadow (it floats over the page) and a grab handle; the title in Allo 500 beside the `TypeMark`. When and Where in a hairline list, then **Who's going**: one square tile per spot (about 44px, ten across in the sheet), "You" in primary, taken spots in slot-filled with a person mark, open spots dashed "Open"; over 40 spots it falls back to `SpotsRow`. Volunteers never see other volunteers' names. Add to calendar and Full details sit under a hairline at the bottom; only the middle scrolls, so the title and actions never scroll away. Drag down, Escape or the scrim closes it; the app behind is inert while it's up and focus returns to the row.
 
 ### My profile (volunteer)
-Two columns from 1024px: a 320px identity card (sticky) beside the editable sections. The card: initials in the serif in an 88px muted circle with an offset hairline ring, an earned milestone between two drawn laurel sprigs ("New volunteer", "First hours logged", "10-hour volunteer", "25-hour volunteer", "Hour goal reached", from real approved hours, never invented), the name in the serif at 32px, the email, the goal meter with the approved figure counting up, then Approved / Waiting / Upcoming as hairline-divided rows with 16px line icons. Below 1024px the avatar sits beside the name. Sections: "What you like doing" as activity-type tiles (TypeMark, faded and greyscale when off, a check when on; selection is a surface step, never a green wash), "Your skills" as round toggles (a plus when off, a check when on), "When you're free" with a week map (Monday first, 6 AM to 10 PM track, free blocks in primary at 80%) above the editable rows, then "About you". A save bar sticks to the bottom of the column.
+Two columns from 1024px: a 320px identity card (sticky) beside the editable sections. The card: initials in the serif in an 88px muted circle with an offset hairline ring, an earned milestone between two drawn laurel sprigs ("New volunteer", "First hours logged", "10-hour volunteer", "25-hour volunteer", "Hour goal reached", from real approved hours, never invented), the name in the serif (`text-3xl`), the email, the goal meter with the approved figure counting up, then Approved / Waiting / Upcoming as hairline-divided rows with 16px line icons. Below 1024px the avatar sits beside the name. Sections: "What you like doing" as activity-type tiles (TypeMark, faded and greyscale when off, a check when on; selection is a surface step, never a green wash), "Your skills" as round toggles (a plus when off, a check when on), "When you're free" with a week map (Monday first, 6 AM to 10 PM track, free blocks in primary at 80%) above the editable rows, then "About you". A save bar sticks to the bottom of the column.
 
 ### Entries ledger (Reports "All entries")
 `EntryLedger` in pages/admin/reports.tsx, chosen 2026-11-25 from three directions (a prototype in git history before 2026-12-01: Ledger, By volunteer, Stubs). Entries are grouped by month under a hairline header with the month in Title type and "N entries · H h" in muted mono-free label text. Each row: `TypeMark` (components/activity.tsx, the type's tint and Lucide mark in a 28px 8px-radius tile), the activity title with "volunteer · type" under it in muted, the date in `text-xs` (`fmtDay`), and the hours right-aligned in tabular 500 with a muted "h". Hover is a 4% ink fill, instant; no entrance motion, since people read it. Rows avoid page breaks when printed. Saving a PDF always prints in the light theme (ipc `reports.savePdf`).
@@ -312,7 +321,7 @@ Below the roster while a shift is upcoming with open spots: up to five volunteer
 Pending hour logs, oldest first, as up to three stacked cards (type mark, volunteer, activity, date, note, hours in 40px). Approve (or the right arrow while the stack has focus) throws the top card right with an "Approved" stamp; Send back (or the left arrow) asks for a 5+ character reason, then throws it left. A "Just reviewed" list keeps the last five decisions. Approving refreshes the chart, the stats and the tab badge. No undo: the backend can't reverse a review.
 
 ### Month chart
-One smooth green line (`smoothPath` in `lib/chart.ts`, clamped so it never dips below zero) over a faint green fill, solid hairline gridlines, 11px axis labels, a scale rounded up to a multiple of 4 with 20% headroom. It grows with the panel (220 to 380px), so it ends level with the review stack. Only the month in progress gets a point and a value label. Each month is a focusable column with a tooltip and a hairline on hover; a hidden table carries the numbers for screen readers.
+One smooth green line (`smoothPath` in `lib/chart.ts`, clamped so it never dips below zero) over a faint green fill, solid hairline gridlines, `text-2xs` axis labels, a scale rounded up to a multiple of 4 with 20% headroom. It grows with the panel (220 to 380px), so it ends level with the review stack. Only the month in progress gets a point and a value label. Each month is a focusable column with a tooltip and a hairline on hover; a hidden table carries the numbers for screen readers.
 
 ### Sign-up
 Shift first, account last, in one centred column ("Type-led shifts", `prototypes/signup-look/VERDICT.md`, following `prototypes/onboarding/VERDICT.md`). Turnout, the organization and the Example data tag when applicable sit above four labelled progress segments (three without a shift). Steps slide forward or back, carrying the picked row with them. "Create an account without a shift" stays one click away. Nothing is written until account creation.

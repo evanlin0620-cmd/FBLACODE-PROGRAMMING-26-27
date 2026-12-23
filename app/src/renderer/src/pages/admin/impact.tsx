@@ -54,7 +54,7 @@ function Stat({
       style={enter.style}
     >
       <p className="text-sm text-text-2">{label}</p>
-      <p className="mt-2 text-[32px] leading-none font-medium tracking-[-0.02em] tabular-nums">
+      <p className="mt-2 text-3xl leading-none font-medium tabular-nums">
         <CountUp value={value} format={fmtCount} intro={intro} delay={delay} />
       </p>
       <p className="mt-2 text-xs text-muted-foreground">{note}</p>
@@ -96,7 +96,7 @@ function MonthChart({
             style={{ bottom: `${(t / max) * 100}%` }}
             aria-hidden
           >
-            <span className="absolute -top-2 -left-8 w-6 text-right text-[11px] text-muted-foreground tabular-nums">
+            <span className="absolute -top-2 -left-8 w-6 text-right text-2xs text-muted-foreground tabular-nums">
               {fmtCount(t)}
             </span>
           </div>
@@ -157,7 +157,7 @@ function MonthChart({
             }}
             aria-hidden
           >
-            <span className="mb-2 rounded-md bg-foreground px-1.5 text-[11px] font-medium leading-5 text-background tabular-nums">
+            <span className="mb-2 rounded-md bg-foreground px-1.5 text-2xs font-medium leading-5 text-background tabular-nums">
               {fmtHours(last.hours)}
             </span>
             <span className="size-2.5 rounded-full border-2 border-card bg-primary shadow-[0_0_0_1px_var(--primary)]" />
@@ -192,7 +192,7 @@ function MonthChart({
           <span
             key={m.label}
             className={cn(
-              'min-w-0 flex-1 text-center text-[11px] leading-4',
+              'min-w-0 flex-1 text-center text-2xs leading-4',
               i === n - 1 ? 'text-foreground' : 'text-muted-foreground'
             )}
           >
@@ -419,7 +419,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                 {e.note && (
                   <p className="mt-1 truncate text-xs text-muted-foreground">“{e.note}”</p>
                 )}
-                <p className="mt-3 text-[40px] leading-none font-medium tracking-[-0.02em] tabular-nums">
+                <p className="mt-3 text-4xl leading-none font-medium tabular-nums">
                   {fmtHours(e.hours)}
                   <span className="ml-1 text-base font-normal text-muted-foreground">hours</span>
                 </p>
@@ -645,14 +645,14 @@ export function ImpactDashboard(): React.JSX.Element {
                       )
                     }
                   >
-                    <p className="-mt-1 mb-4 text-[44px] leading-none font-medium tracking-[-0.02em] tabular-nums">
+                    <p className="mb-6 text-4xl leading-none font-medium tabular-nums">
                       <CountUp
                         value={s.totalApprovedHours}
                         format={fmtHours}
                         intro={w}
                         delay={step('meter', 0)}
                       />
-                      <span className="ml-2 text-sm font-normal tracking-normal text-muted-foreground">
+                      <span className="ml-2 text-sm font-normal text-muted-foreground">
                         approved hours, all time
                       </span>
                     </p>

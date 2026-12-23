@@ -249,7 +249,7 @@ export function updateActivity(ctx: Ctx, id: unknown, input: unknown): Activity 
           p.user_id,
           'activity_changed',
           `Update: ${a.title}`,
-          `The time or place for "${a.title}" changed.\n\nNew time: ${prettyStamp(a.startAt)} to ${prettyStamp(a.endAt).split(' at ')[1]}\nLocation: ${a.location}`
+          `The time or place for “${a.title}” changed.\n\nNew time: ${prettyStamp(a.startAt)} to ${prettyStamp(a.endAt).split(' at ')[1]}\nLocation: ${a.location}`
         )
       }
     }
@@ -282,7 +282,7 @@ export function cancelActivity(ctx: Ctx, id: unknown): Activity {
         p.user_id,
         'activity_cancelled',
         `Cancelled: ${activity.title}`,
-        `Sorry, "${activity.title}" on ${prettyStamp(activity.startAt)} has been cancelled. You don’t need to do anything.`
+        `Sorry, “${activity.title}” on ${prettyStamp(activity.startAt)} has been cancelled. You don’t need to do anything.`
       )
     }
     audit(ctx.db, ctx.now(), admin.id, 'cancel', 'activity', activity.id, activity.title)
@@ -308,7 +308,7 @@ export function deleteActivity(ctx: Ctx, id: unknown): void {
         p.user_id,
         'activity_cancelled',
         `Cancelled: ${activity.title}`,
-        `Sorry, "${activity.title}" on ${prettyStamp(activity.startAt)} has been removed from the schedule.`
+        `Sorry, “${activity.title}” on ${prettyStamp(activity.startAt)} has been removed from the schedule.`
       )
     }
     run(ctx.db, 'DELETE FROM activities WHERE id = ?', activity.id)

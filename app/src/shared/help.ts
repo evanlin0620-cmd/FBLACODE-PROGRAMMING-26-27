@@ -139,7 +139,7 @@ export const FAQS: Faq[] = [
   {
     id: 'admin-find-volunteer',
     question: 'How do I find a volunteer with a certain skill?',
-    answer: 'Open Volunteers and type a name, email, or skill (like "Spanish"), or pick a skill from the filter.',
+    answer: 'Open Volunteers and type a name, email, or skill (like “Spanish”), or pick a skill from the filter.',
     keywords: ['find', 'search', 'volunteer', 'skill', 'directory', 'translator'],
     roles: ['admin'],
     link: '/admin/volunteers'

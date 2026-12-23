@@ -112,6 +112,41 @@
 
 @theme inline {
   --font-sans: 'Allo', ui-sans-serif, system-ui, sans-serif;
+  /*
+   * The type scale: every text size in the app, each with its line height and tracking. Never a raw pixel size.
+   * Rendered px at the 17px root: 2xs 11.7, xs 12.8, sm 14.9 (body), base 17, lg 19.1, xl 22.3, 2xl 25.5, 3xl 31.9, 4xl 44.6, 5xl 51.
+   * Small text opens up a little and large text tightens. sm and base reset tracking, for a unit set beside a big number.
+   */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.35;
+  --text-2xs--letter-spacing: 0.015em;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-xs--letter-spacing: 0.01em;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-sm--letter-spacing: 0em;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-base--letter-spacing: 0em;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.3;
+  --text-lg--letter-spacing: -0.01em;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.25;
+  --text-xl--letter-spacing: -0.015em;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.2;
+  --text-2xl--letter-spacing: -0.015em;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.15;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-4xl: 2.625rem;
+  --text-4xl--line-height: 1.1;
+  --text-4xl--letter-spacing: -0.02em;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1.05;
+  --text-5xl--letter-spacing: -0.02em;
   /* Strong ease-out for UI motion; the CSS keyword ease-out starts too softly. */
   --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
   /* Strong ease-in-out for things already on screen moving to a new spot (rows closing a gap). */
@@ -446,7 +481,6 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: 'ss01';
   }
   /* Numbers in tables and stats line up in columns. */
   .tabular,
@@ -477,6 +511,12 @@
   h2,
   h3 {
     text-wrap: balance;
+  }
+  /* No paragraph or list row ends on a single stranded word. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
   }
   /* Hours logged but not approved yet: hatched, so "pending" never depends on colour alone. */
   .cell-pending {
@@ -599,8 +639,8 @@
       background: #fff;
       color: #09090b;
     }
-    /* A PDF can't tell which letter an alternate glyph stands for, so with ss01 or tnum on, copying, searching and
-       screen readers lose every "a" and some digits. Paper uses the font's default shapes. */
+    /* A PDF can't tell which letter an alternate glyph stands for, so with tnum on, copying, searching and
+       screen readers lose some digits. Paper uses the font's default shapes. */
     *,
     *::before,
     *::after {

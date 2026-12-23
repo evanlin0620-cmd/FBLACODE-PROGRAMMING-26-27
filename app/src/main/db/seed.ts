@@ -149,8 +149,8 @@ export function seedDemo(db: Db, now: Date = new Date()): void {
               rejected ? 'hours_rejected' : 'hours_approved',
               rejected ? `Hours need changes: ${a.title}` : `Hours approved: ${a.title}`,
               rejected
-                ? `Hi ${v.name},\n\nYour hours for "${a.title}" weren’t approved.\nReason: The sign-in sheet shows you left an hour early.`
-                : `Hi ${v.name},\n\nYour ${hours} hours for "${a.title}" were approved. Thank you!`,
+                ? `Hi ${v.name},\n\nYour hours for “${a.title}” weren’t approved.\nReason: The sign-in sheet shows you left an hour early.`
+                : `Hi ${v.name},\n\nYour ${hours} hours for “${a.title}” were approved. Thank you!`,
               stamp(a.day + 2, 10),
               stamp(a.day + 3, 8)
             )
@@ -162,7 +162,7 @@ export function seedDemo(db: Db, now: Date = new Date()): void {
             userId,
             status === 'confirmed' ? 'signup_confirmed' : 'signup_waitlisted',
             status === 'confirmed' ? `You’re signed up: ${a.title}` : `You’re on the waitlist: ${a.title}`,
-            `Hi ${v.name},\n\n${status === 'confirmed' ? 'You’re confirmed' : 'You’re on the waitlist'} for "${a.title}" on ${prettyStamp(start)}.`,
+            `Hi ${v.name},\n\n${status === 'confirmed' ? 'You’re confirmed' : 'You’re on the waitlist'} for “${a.title}” on ${prettyStamp(start)}.`,
             stamp(-7, 10 + i)
           )
         }

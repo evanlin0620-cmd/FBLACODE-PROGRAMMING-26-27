@@ -57,7 +57,7 @@ export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position:
     if (clash) {
       throw new AppError(
         'CONFLICT',
-        `This overlaps with "${clash.title}" (${prettyStamp(clash.start_at)}). Cancel that one first if you want this shift.`
+        `This overlaps with “${clash.title}” (${prettyStamp(clash.start_at)}). Cancel that one first if you want this shift.`
       )
     }
 
@@ -93,8 +93,8 @@ export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position:
         ? `You’re signed up: ${a.title}`
         : `You’re on the waitlist: ${a.title}`,
       status === 'confirmed'
-        ? `Hi ${user.fullName},\n\nYou’re confirmed for "${a.title}" on ${prettyStamp(a.start_at)}. Thank you for helping out!`
-        : `Hi ${user.fullName},\n\n"${a.title}" is full right now. You’re #${position} on the waitlist, and we’ll email you if a spot opens.`
+        ? `Hi ${user.fullName},\n\nYou’re confirmed for “${a.title}” on ${prettyStamp(a.start_at)}. Thank you for helping out!`
+        : `Hi ${user.fullName},\n\n“${a.title}” is full right now. You’re #${position} on the waitlist, and we’ll email you if a spot opens.`
     )
     return { status, position }
   })
@@ -125,7 +125,7 @@ export function cancelSignup(ctx: Ctx, id: unknown): void {
       user.id,
       'signup_cancelled',
       `Cancelled: ${a.title}`,
-      `You’ve been removed from "${a.title}" on ${prettyStamp(a.start_at)}.`
+      `You’ve been removed from “${a.title}” on ${prettyStamp(a.start_at)}.`
     )
     if (s.status === 'confirmed') promoteFromWaitlist(ctx.db, ctx.now(), activityId)
   })
@@ -159,7 +159,7 @@ export function remindUpcoming(ctx: Ctx): number {
         `Coming up: ${d.title}`,
         `Hi ${user.fullName},
 
-A reminder that "${d.title}" is on ${prettyStamp(d.start_at)} at ${d.location}. You can add it to your calendar from My shifts.`
+A reminder that “${d.title}” is on ${prettyStamp(d.start_at)} at ${d.location}. You can add it to your calendar from My shifts.`
       )
       run(ctx.db, 'UPDATE signups SET reminded_at = ? WHERE id = ?', ctx.now(), d.signup)
     }
@@ -240,7 +240,7 @@ export function promoteFromWaitlist(db: Db, now: string, activityId: number): vo
       p.user_id,
       'waitlist_promoted',
       `A spot opened up: ${a.title}`,
-      `Good news, ${p.full_name}! A spot opened for "${a.title}" on ${prettyStamp(a.start_at)}, and you’re now confirmed.`
+      `Good news, ${p.full_name}! A spot opened for “${a.title}” on ${prettyStamp(a.start_at)}, and you’re now confirmed.`
     )
   }
 }

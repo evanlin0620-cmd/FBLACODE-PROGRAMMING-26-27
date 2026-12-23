@@ -394,7 +394,7 @@ export function Reports(): React.JSX.Element {
             {(r) => (
               <div className="space-y-5" aria-busy={updating}>
                 <div className="hidden print:block">
-                  <h1 className="text-2xl font-semibold">Volunteer hours report</h1>
+                  <h1 className="text-2xl font-medium">Volunteer hours report</h1>
                   <p className="text-sm text-zinc-600">
                     {org} · {r.filter.from ? fmtDate(r.filter.from) : 'All time'} to{' '}
                     {r.filter.to ? fmtDate(r.filter.to) : 'today'}
@@ -412,7 +412,7 @@ export function Reports(): React.JSX.Element {
                   ).map(([label, value, format], i) => (
                     <div key={label} className="rounded-2xl border bg-card p-5">
                       <p className="text-sm text-text-2">{label}</p>
-                      <p className="mt-2 text-[32px] leading-none font-medium tracking-[-0.02em] tabular-nums">
+                      <p className="mt-2 text-3xl leading-none font-medium tabular-nums">
                         <CountUp value={value} format={format} intro delay={step('figure', i)} />
                       </p>
                     </div>

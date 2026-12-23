@@ -24,7 +24,7 @@ function AnswerCard({ faq, best }: { faq: Faq; best?: boolean }): React.JSX.Elem
     // Asking is often an Enter press, so the new answer only fades (no slide) and stays quick.
     <article className="turnout-in rounded-2xl border bg-card p-5 duration-pop ease-snappy fade-in-0">
       {best && <Pill tone="green">Best answer</Pill>}
-      <h2 className="mt-3 text-[15px] font-medium">{faq.question}</h2>
+      <h2 className="mt-3 text-lg font-medium">{faq.question}</h2>
       <p className="mt-2 max-w-[65ch] leading-relaxed">{faq.answer}</p>
       {faq.link && (
         <Button variant="secondary" size="sm" className="mt-4" asChild>
@@ -96,7 +96,7 @@ export function HelpPage(): React.JSX.Element {
               {best && <AnswerCard key={best.id} faq={best} best />}
               {related.length > 0 && (
                 <div>
-                  <h2 className="mb-2 text-sm font-semibold">Related questions</h2>
+                  <h2 className="mb-2 text-lg font-medium">Related questions</h2>
                   <div className="flex flex-wrap gap-2">
                     {related.map((f) => (
                       <Button

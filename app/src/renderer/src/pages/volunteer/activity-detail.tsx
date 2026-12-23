@@ -38,7 +38,7 @@ export function ActivityDetail(): React.JSX.Element {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
               <TypeBand type={a.type} shared={a.id} className="h-24 rounded-2xl lg:col-span-2">
                 {/* The band leads with the one thing people decide on, so it isn't an empty stripe. */}
-                <p className="relative flex h-full items-end px-5 pb-4 font-serif text-2xl leading-tight text-white">
+                <p className="relative flex h-full items-end px-5 pb-4 font-serif text-2xl text-white lining-nums">
                   {fmtDay(a.startAt)} · {fmtRange(a.startAt, a.endAt)}
                 </p>
               </TypeBand>

@@ -102,7 +102,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                   >
                     <div className="shrink-0 tabular-nums">
                       <p>
-                        <span className="text-3xl font-medium tracking-[-0.02em]">
+                        <span className="text-3xl font-medium">
                           <CountUp
                             value={d.approvedHours}
                             format={fmtHours}
@@ -248,13 +248,13 @@ export function VolunteerDashboard(): React.JSX.Element {
                             {...h}
                             tabIndex={-1}
                             className={cn(
-                              'mb-2 flex items-baseline gap-2 text-sm font-medium outline-none',
+                              'mb-2 flex items-baseline gap-2 text-lg font-medium outline-none',
                               h.className
                             )}
                           >
                             {fmtDay(dayRows[0]!.a.startAt)}
                             {(k === todayKey || k === tomorrowKey) && (
-                              <span className="font-normal text-text-2">
+                              <span className="text-sm font-normal text-text-2">
                                 {k === todayKey ? 'Today' : 'Tomorrow'}
                               </span>
                             )}

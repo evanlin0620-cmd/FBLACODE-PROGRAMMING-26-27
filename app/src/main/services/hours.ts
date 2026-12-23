@@ -153,8 +153,8 @@ export function reviewHours(ctx: Ctx, input: unknown): { updated: number } {
         r.decision === 'approved' ? 'hours_approved' : 'hours_rejected',
         r.decision === 'approved' ? `Hours approved: ${row.title}` : `Hours need changes: ${row.title}`,
         r.decision === 'approved'
-          ? `Hi ${row.full_name},\n\nYour ${row.hours} hours for "${row.title}" were approved. Thank you!`
-          : `Hi ${row.full_name},\n\nYour ${row.hours} hours for "${row.title}" weren’t approved.\nReason: ${r.note}\n\nYou can log them again with the right details.`
+          ? `Hi ${row.full_name},\n\nYour ${row.hours} hours for “${row.title}” were approved. Thank you!`
+          : `Hi ${row.full_name},\n\nYour ${row.hours} hours for “${row.title}” weren’t approved.\nReason: ${r.note}\n\nYou can log them again with the right details.`
       )
       audit(ctx.db, ctx.now(), admin.id, r.decision === 'approved' ? 'approve_hours' : 'reject_hours', 'hour_log', id, `${row.full_name}: ${row.hours}h, ${row.title}`)
     }

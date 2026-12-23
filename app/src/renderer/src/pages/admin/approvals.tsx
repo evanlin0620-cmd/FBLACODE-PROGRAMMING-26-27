@@ -238,7 +238,7 @@ function ApprovalRows({
                                 className="flex items-center gap-2.5 font-medium hover:underline"
                               >
                                 <span
-                                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground"
+                                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-2xs font-medium text-accent-foreground"
                                   aria-hidden
                                 >
                                   {initials(h.volunteerName)}

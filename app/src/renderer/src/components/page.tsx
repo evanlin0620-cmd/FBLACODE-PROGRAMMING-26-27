@@ -250,8 +250,8 @@ export function Panel({
       {(title || action) && (
         <div className="mb-4 flex items-start justify-between gap-4 print:break-inside-avoid print:break-after-avoid">
           <div>
-            {title && <h2 className="text-[15px] font-medium">{title}</h2>}
-            {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+            {title && <h2 className="text-lg font-medium">{title}</h2>}
+            {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
           </div>
           {action}
         </div>

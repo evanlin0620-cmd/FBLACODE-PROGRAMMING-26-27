@@ -38,9 +38,9 @@ export function CertificateView({ cert, className }: { cert: Certificate; classN
             <div className="mt-10 text-center">
               <h2 className="font-serif text-2xl text-[#5e554a]">Community Service Certificate</h2>
               <p className="mt-6 text-sm text-[#5e554a]">This certifies that</p>
-              <p className="mt-1 font-serif text-[44px] leading-[1.1] tracking-[-0.01em] text-balance">{cert.volunteerName}</p>
+              <p className="mt-1 font-serif text-4xl text-balance">{cert.volunteerName}</p>
               <div className="mx-auto mt-4 h-px w-24 bg-[#1f1b16]/25" aria-hidden />
-              <p className="mx-auto mt-4 max-w-[460px] text-[15px] text-[#3d362e] text-pretty">
+              <p className="mx-auto mt-4 max-w-[460px] text-base text-[#3d362e]">
                 completed <strong className="font-semibold text-[#1f1b16] tabular-nums">{fmtHours(cert.totalHours)} hours</strong> of approved volunteer
                 service with {cert.organization}.
               </p>
@@ -83,9 +83,9 @@ export function CertificateView({ cert, className }: { cert: Certificate; classN
               <p className="text-xs text-[#5e554a]">Ask {cert.organization} to confirm this code.</p>
             </div>
             {/* The seal: the approved total inside the Turnout mark's green. */}
-            <div className="grid size-[84px] shrink-0 place-content-center rounded-full border-2 border-[#1d6a42] text-center text-[#1d6a42] outline outline-1 outline-offset-[3px] outline-[#1d6a42]/40">
-              <span className="text-[26px] leading-none font-medium tabular-nums">{fmtHours(cert.totalHours)}</span>
-              <span className="mt-0.5 text-[11px]">hours served</span>
+            <div className="grid size-24 shrink-0 place-content-center rounded-full border-2 border-[#1d6a42] text-center text-[#1d6a42] outline outline-1 outline-offset-[3px] outline-[#1d6a42]/40">
+              <span className="text-2xl leading-none font-medium tabular-nums">{fmtHours(cert.totalHours)}</span>
+              <span className="mt-0.5 text-2xs">hours served</span>
             </div>
           </div>
         </div>

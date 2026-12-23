@@ -131,7 +131,7 @@ export function Outbox(): React.JSX.Element {
                       <dt className="text-muted-foreground">Sent</dt>
                       <dd>{fmtWhen(open.createdAt)}</dd>
                     </dl>
-                    <h2 className="mt-4 text-[15px] font-medium">{open.subject}</h2>
+                    <h2 className="mt-4 text-lg font-medium">{open.subject}</h2>
                     <p className="mt-3 max-w-[65ch] leading-relaxed whitespace-pre-line">
                       {open.body}
                     </p>

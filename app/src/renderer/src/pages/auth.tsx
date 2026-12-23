@@ -59,7 +59,7 @@ const DEMO = { volunteer: DEMO_VOLUNTEER, admin: DEMO_ADMIN }
 
 function Brand({ className }: { className?: string }): React.JSX.Element {
   return (
-    <p className={cn('flex items-center gap-2 text-[17px] font-medium', className)}>
+    <p className={cn('flex items-center gap-2 text-base font-medium', className)}>
       <BrandMark size={24} />
       Turnout
     </p>
@@ -118,18 +118,18 @@ function Clipboard(): React.JSX.Element {
       </div>
       {/* The sheet is paper in both themes: it is an object on the desk, not a surface of the app. */}
       <div className="rounded-[4px] bg-[#fffdf8] px-5 pt-4 pb-3 text-[#1f1b16] shadow-[0_1px_2px_rgb(0_0_0/0.1)]">
-        <p className="font-mono text-[11px] text-[#5e554a]">Volunteer sign-up sheet</p>
-        <p className="mt-0.5 font-serif text-[22px] leading-tight">Creek Cleanup</p>
+        <p className="font-mono text-2xs text-[#5e554a]">Volunteer sign-up sheet</p>
+        <p className="mt-0.5 font-serif text-xl leading-tight">Creek Cleanup</p>
         <p className="mt-0.5 text-xs text-[#5e554a]">Sat, Dec 5, 8:00 AM to 12:00 PM</p>
         <ol className="mt-3">
           {SHEET.map((_, i) => names[i] ?? '').map((name, i) => (
             <li key={i} className="flex h-7 items-end gap-3 border-b border-[#ddd5c6] pb-1">
-              <span className="w-4 font-mono text-[11px] text-[#5e554a] tabular-nums">{i + 1}</span>
+              <span className="w-4 font-mono text-2xs text-[#5e554a] tabular-nums">{i + 1}</span>
               {name && (
                 // The pen: a window slides open left to right while the name inside stays put (transform only).
                 <span
                   className={cn(
-                    'min-w-0 overflow-clip font-hand text-[17px] leading-none text-[#26387a]',
+                    'min-w-0 overflow-clip font-hand text-base leading-none text-[#26387a]',
                     i >= from && 'wipe animate-write'
                   )}
                   style={i >= from ? { animationDelay: `${step('sign', i - from)}ms` } : undefined}
@@ -168,7 +168,7 @@ function Clipboard(): React.JSX.Element {
               />
             )}
           </span>
-          <span className="font-mono text-[11px] text-[#5e554a] tabular-nums">
+          <span className="font-mono text-2xs text-[#5e554a] tabular-nums">
             <span key={landed} className={cn('inline-block', play && landed > 0 && 'animate-tick')}>
               {SHEET.length - landed}
             </span>{' '}
@@ -236,10 +236,10 @@ function ExampleRoles(): React.JSX.Element {
             {r.initials}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-medium">
+            <span className="block text-base font-medium">
               {opening === r.role ? 'Opening…' : r.title}
             </span>
-            <span className="block truncate text-[13px] text-paper-ink-2">{r.who}</span>
+            <span className="block truncate text-xs text-paper-ink-2">{r.who}</span>
           </span>
           {/* The tile that was pressed spins in the arrow's place; the other one just disables. */}
           {opening === r.role ? (
@@ -289,13 +289,13 @@ function AuthFrame({
         {hero ?? (
           <>
             <Brand />
-            <p className="mt-10 max-w-[30rem] font-serif text-[44px] [@media(max-height:720px)]:mt-6 leading-[1.04] tracking-[-0.02em] lg:text-[52px]">
+            <p className="mt-10 max-w-[30rem] font-serif text-4xl [@media(max-height:720px)]:mt-6 lg:text-5xl">
               Every shift’s sign-up sheet, in one place
             </p>
             {/* With the example on offer the sheet explains enough, so this line gives it the room. */}
             <p
               className={cn(
-                'mt-5 max-w-[28rem] text-[17px] leading-7 text-paper-ink-2 [@media(max-height:720px)]:hidden',
+                'mt-5 max-w-[28rem] text-base leading-relaxed text-paper-ink-2 [@media(max-height:720px)]:hidden',
                 aside && 'hidden'
               )}
             >

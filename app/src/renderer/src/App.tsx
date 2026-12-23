@@ -74,7 +74,7 @@ function FriendlyError({
     <main className="grid min-h-svh place-items-center p-8">
       <div role="alert" className="max-w-md text-center">
         <AlertTriangle className="mx-auto size-10 text-warning" aria-hidden />
-        <h1 className="mt-4 text-2xl font-semibold">Something went wrong on this screen</h1>
+        <h1 className="mt-4 text-2xl font-medium">Something went wrong on this screen</h1>
         <p className="mt-2 text-muted-foreground">
           Your data is safe. Go back to your home page and try again.
         </p>

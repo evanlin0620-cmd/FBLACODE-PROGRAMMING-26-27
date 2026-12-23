@@ -1,12 +1,12 @@
-# Turnout handoff (updated 2026-12-21)
+# Turnout handoff (updated 2026-12-23)
 
 What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
 
 ## State
 
-The workflow pass and PDF fixes below are committed and pushed on top of `6c97960`.
+Everything below is committed and pushed.
 
-Checks, from `app/`. The full gate ran before the PDF fixes; after them it ran on Reports only:
+Checks, from `app/`. All run on 2026-12-22 with the typography pass in place; the certificate seal grew after the full gate, and its screens were rerun:
 
 | Check | Result | Took (before) |
 |---|---|---|
@@ -15,6 +15,14 @@ Checks, from `app/`. The full gate ran before the PDF fixes; after them it ran o
 | `npm run test:qa` | 16 passed, none skipped | 66 s (75 s) |
 | `npm run test:breaks` | 0 breaks | 65 s (196 s) |
 | `npm run test:gate` | 0 findings in 172 states | 6.9 min (8.7 min) |
+
+## Typography pass, 2026-12-22
+
+- **One type scale** in `@theme` (`assets/main.css`), each size with its own line height and tracking. It replaced 18 sizes, a third of them raw pixels. The table of roles is in `app/DESIGN.md`.
+- **Titles now read as titles:** panel, dialog and day headings are 19px over 15px body text (they were 15px). Table column heads are small and muted.
+- **The standard two-storey "a"** replaced the round `ss01` one, which looked like "o" at small sizes. To go back, put `font-feature-settings: 'ss01'` on `body`.
+- Titles are medium, never semibold. The organization name in the sidebar wraps to two lines instead of being cut off. New emails and notifications use curly quotes; ones already saved keep the straight ones.
+- **Allo stays** (2026-12-23), after a comparison with Inter, Figtree, Nunito Sans, Atkinson Hyperlegible Next, Hanken Grotesk and Source Sans 3 on four real screens. At the same letter size the others run 1 to 8% wider. Its one weak spot is that capital "I" and small "l" look nearly alike; certificate codes are in mono, so it does not matter there.
 
 ## Workflow pass, 2026-12-21
 
@@ -59,6 +67,6 @@ To check a PDF's text, run `pdftotext file.pdf -` (it ships with Git Bash here).
 
 Don't build these unasked.
 
-- **Full-year PDF.** The target is 10 s. It was logged at about 14 s, but measured 6.3 s and 7.2 s in the two QA runs on 2026-12-21, so a dedicated print document may not be needed.
+- **Full-year PDF.** The target is 10 s. It was logged at about 14 s, but measured 6.3 to 7.2 s on 2026-12-22 (9.1 s at the end of a full QA run), so a dedicated print document may not be needed.
 - **A 375px phone layout** isn't possible while the window minimum is 960px.
 - **Mono type** is now only for codes, keycaps and the clipboard. The user was told and hasn't objected.

@@ -119,7 +119,7 @@ function IdentityCard({
       {/* Beside the name on narrow windows, stacked and centred in the desktop column. */}
       <div className="flex items-center gap-6 lg:flex-col lg:gap-0 lg:text-center">
         <span
-          className="grid size-[88px] shrink-0 place-items-center rounded-full bg-muted font-serif text-[30px] text-text-2 ring-1 ring-border ring-offset-4 ring-offset-card"
+          className="grid size-[88px] shrink-0 place-items-center rounded-full bg-muted font-serif text-3xl text-text-2 ring-1 ring-border ring-offset-4 ring-offset-card"
           aria-hidden
         >
           {initials(profile.fullName)}
@@ -130,7 +130,7 @@ function IdentityCard({
             {milestone(dash.approvedHours, dash.hourGoal)}
             <Sprig flip />
           </p>
-          <h2 className="mt-1.5 font-serif text-[32px] leading-tight tracking-[-0.01em] text-balance">
+          <h2 className="mt-1.5 font-serif text-3xl">
             {profile.fullName}
           </h2>
           <p className="mt-1 max-w-full truncate text-sm text-muted-foreground">{profile.email}</p>
@@ -141,7 +141,7 @@ function IdentityCard({
         <div className="flex items-baseline justify-between">
           <p className="text-sm text-text-2">Toward your goal</p>
           <p className="text-sm text-muted-foreground tabular-nums">
-            <span className="text-[22px] font-medium text-foreground">
+            <span className="text-xl font-medium text-foreground">
               <CountUp value={dash.approvedHours} format={fmtHours} intro />
             </span>{' '}
             of {fmtHours(dash.hourGoal)} h

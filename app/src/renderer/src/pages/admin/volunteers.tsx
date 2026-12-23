@@ -114,7 +114,7 @@ export function VolunteerDirectory(): React.JSX.Element {
                             onClick={(e) => e.stopPropagation()}
                           >
                             <span
-                              className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground"
+                              className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-medium text-accent-foreground"
                               aria-hidden
                             >
                               {initials(v.fullName)}
@@ -193,7 +193,7 @@ export function VolunteerRecord(): React.JSX.Element {
               <div className="space-y-5">
                 <Panel title="Hours">
                   <p className="flex items-baseline gap-2">
-                    <span className="text-[32px] leading-none font-medium tracking-[-0.02em] tabular">
+                    <span className="text-3xl leading-none font-medium tabular">
                       {fmtHours(approvedHours)}
                     </span>
                     <span className="text-sm text-muted-foreground">

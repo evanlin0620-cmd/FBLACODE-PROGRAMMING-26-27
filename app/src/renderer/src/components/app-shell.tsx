@@ -226,12 +226,12 @@ export function AppShell(): React.JSX.Element {
   return (
     <div className="flex h-svh" data-app-frame>
       <aside className="flex w-60 shrink-0 flex-col border-r bg-sidebar" data-print-hide>
-        <div className="flex h-14 shrink-0 items-center gap-2.5 px-5">
+        <div className="flex min-h-16 shrink-0 items-center gap-2.5 px-5 py-2">
           <BrandMark size={24} />
           <span className="min-w-0">
-            <span className="block text-[15px] leading-tight font-medium">Turnout</span>
+            <span className="block text-base leading-tight font-medium">Turnout</span>
             <span
-              className="block truncate text-xs leading-tight text-muted-foreground"
+              className="line-clamp-2 text-xs leading-tight break-words text-muted-foreground"
               title={org}
             >
               {org}
@@ -316,7 +316,7 @@ export function AppShell(): React.JSX.Element {
             <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left duration-feedback hover:bg-foreground/[0.04] not-focus-visible:active:bg-foreground/10 data-[state=open]:bg-foreground/[0.04]">
               <span className="sr-only">Account menu for </span>
               <span
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-medium"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-2xs font-medium"
                 aria-hidden
               >
                 {initials(user.fullName)}
