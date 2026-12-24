@@ -63,25 +63,16 @@ export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position:
 
     const status: SignupStatus = confirmedCount(ctx.db, activityId) < a.capacity ? 'confirmed' : 'waitlisted'
 
-    if (existing) {
-      // Re-joining after cancelling goes to the back of the line.
-      run(
-        ctx.db,
-        'UPDATE signups SET status = ?, queued_at = ? WHERE id = ?',
-        status,
-        ctx.now(),
-        existing.id
-      )
-    } else {
-      run(
-        ctx.db,
-        'INSERT INTO signups (activity_id, user_id, status, queued_at) VALUES (?, ?, ?, ?)',
-        activityId,
-        user.id,
-        status,
-        ctx.now()
-      )
-    }
+    // Re-joining after cancelling starts over: a new row is last in line even within the same minute, and is reminded again.
+    if (existing) run(ctx.db, 'DELETE FROM signups WHERE id = ?', existing.id)
+    run(
+      ctx.db,
+      'INSERT INTO signups (activity_id, user_id, status, queued_at) VALUES (?, ?, ?, ?)',
+      activityId,
+      user.id,
+      status,
+      ctx.now()
+    )
 
     const position = status === 'waitlisted' ? waitlistPosition(ctx.db, activityId, user.id) : null
     notify(

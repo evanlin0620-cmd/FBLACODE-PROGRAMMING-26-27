@@ -22,7 +22,7 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 
 | File | Job |
 |------|-----|
-| `index.ts` | Entry point. Opens the DB in `userData/servehub.db`, marks old demo-seeded installs as the example (`migrateLegacyInstall`), registers IPC, creates a sandboxed window (`contextIsolation`, no Node, `sandbox: true`). Blocks navigation away from the app and opens only `https://` links externally. |
+| `index.ts` | Entry point. Opens the DB in `userData/servehub.db`, marks old demo-seeded installs as the example (`migrateLegacyInstall`), keeps to one running copy, registers IPC, handles text size (Ctrl with +, - or 0), creates a sandboxed window (`contextIsolation`, no Node, `sandbox: true`). Blocks navigation away from the app and opens only `https://` links externally. |
 | `window-state.ts` | Remembers the window's size, place and maximized state in `userData/window-state.json` (saved after each resize or move and on close). On launch it restores them, shrunk and pulled onto a screen that is connected now. |
 | `ipc.ts` | The single IPC channel `api`. Checks the sender is the app's own page, looks up the handler by name, builds a `Ctx`, and always returns `Result` (`{ ok, data }` or `{ ok: false, error }`). `AppError` becomes a friendly message; anything else is logged and returned as `INTERNAL`. Holds the logged-in `session` (main process only, the UI can't forge it). Also owns the two file-writing actions: CSV export and print-to-PDF via a save dialog. |
 | `db/index.ts` | `openDb` (foreign keys on, WAL for files), `tx` (`BEGIN IMMEDIATE` … `COMMIT`/`ROLLBACK`), and the `one` / `all` / `run` query helpers. |
@@ -31,7 +31,7 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 | `services/context.ts` | `Ctx = { db, user, now }`, the RBAC guards `requireUser` / `requireAdmin` / `requireVolunteer`, and `parse` (zod → `AppError('VALIDATION', fields)`). Every service starts with a guard. |
 | `services/auth.ts` | scrypt password hashing, sign-up (always volunteer), login, admin-created admins. |
 | `services/activities.ts` | `loadActivities` (one query with sign-up counts and the viewer's status/waitlist position, plus one batched skills query), list/filter, create/update/cancel/delete, roster, `checkSkillsExist`. |
-| `services/signups.ts` | Sign up (waitlist when full, no overlapping shifts), cancel, `promoteFromWaitlist`, my shifts. All writes in one `tx`. |
+| `services/signups.ts` | Sign up (waitlist when full, no overlapping shifts; signing up again after cancelling makes a new row, so it goes last in line and is reminded again), cancel, `promoteFromWaitlist`, my shifts. All writes in one `tx`. |
 | `services/hours.ts` | Log hours (confirmed, finished, ≤ shift length, no duplicates), approval queue, bulk approve/reject, `approvedTotal`. |
 | `services/profiles.ts` | Volunteer profile (skills, interests, availability, goal), admin directory search and volunteer record. |
 | `../shared/recommendations.ts` | Pure scoring (shared, so sign-up can score before an account exists): skills 50 + availability 30 + interest 20, minus 25 when full. No DB access. |

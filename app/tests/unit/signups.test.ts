@@ -86,6 +86,19 @@ describe('sign-ups and the waitlist', () => {
     expect(signUp(w.as(b), id)).toEqual({ status: 'waitlisted', position: 2 })
   })
 
+  it('sends them to the back even when everything happens within the same minute', () => {
+    const w = makeWorld()
+    const id = w.activity({ capacity: 1 })
+    const [a, b, c] = [w.volunteer(), w.volunteer(), w.volunteer()]
+    signUp(w.as(a), id)
+    signUp(w.as(b), id)
+    signUp(w.as(c), id)
+    cancelSignup(w.as(b), id)
+    expect(signUp(w.as(b), id)).toEqual({ status: 'waitlisted', position: 2 })
+    cancelSignup(w.as(a), id)
+    expect(getActivity(w.as(c), id).mySignup).toBe('confirmed')
+  })
+
   it('fills new spots from the waitlist when an admin raises the capacity', () => {
     const w = makeWorld()
     const id = w.activity({ capacity: 1 })

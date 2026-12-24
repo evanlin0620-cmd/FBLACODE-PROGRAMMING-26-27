@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeWorld } from './helpers'
-import { remindUpcoming, signUp } from '../../src/main/services/signups'
+import { cancelSignup, remindUpcoming, signUp } from '../../src/main/services/signups'
 import { myNotifications } from '../../src/main/services/log'
 
 describe('shift reminders at sign-in', () => {
@@ -33,6 +33,17 @@ describe('shift reminders at sign-in', () => {
     expect(remindUpcoming(w.as(v))).toBe(0) // a second sign-in sends nothing new
     w.clock.now = '2026-11-14T12:00'
     expect(remindUpcoming(w.as(v))).toBe(1) // Later is now inside the week
+  })
+
+  it('reminds again after a volunteer cancels and signs back up', () => {
+    const w = makeWorld('2026-11-01T12:00')
+    const v = w.volunteer()
+    const id = w.activity({ startAt: '2026-11-04T09:00', endAt: '2026-11-04T12:00' })
+    signUp(w.as(v), id)
+    expect(remindUpcoming(w.as(v))).toBe(1)
+    cancelSignup(w.as(v), id)
+    signUp(w.as(v), id)
+    expect(remindUpcoming(w.as(v))).toBe(1)
   })
 
   it('includes a shift starting exactly a week out, and nothing already started or past the week', () => {
