@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/explicit-function-return-type -- an Electron main script run on its own */
-// Renders build/brand/turnout-icon.svg to the app icons with Electron's own Chromium (no other rasterizer needed):
+// Renders build/brand/turnout-icon.svg (turnout-icon-small.svg at 16 px) to the app icons with Electron's own Chromium (no other rasterizer needed):
 // build/icon.png and resources/icon.png (512), build/icon.ico (16-256, PNG entries), build/icon.icns (128-1024).
 // Run from app/: `npx electron build/brand/render.cjs` (after `node build/brand/make.mjs`).
 const { app, BrowserWindow } = require('electron')
@@ -7,11 +7,13 @@ const { readFileSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 
 const root = join(__dirname, '../..')
-const svg = readFileSync(join(__dirname, 'turnout-icon.svg'), 'utf8')
+const read = (name) => readFileSync(join(__dirname, name), 'utf8')
+const icon = read('turnout-icon.svg')
+const small = read('turnout-icon-small.svg')
 
 // Draws the SVG onto a canvas at the exact size inside the page and returns the PNG bytes (keeps transparency).
 async function render(win, size) {
-  const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(size === 16 ? small : icon)
   const url = await win.webContents.executeJavaScript(`new Promise((ok, fail) => {
     const img = new Image(); img.onerror = fail
     img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = ${size}
