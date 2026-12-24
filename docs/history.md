@@ -2,6 +2,14 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Logo round 13, 2026-12-23 (the redrawn tally was picked and shipped)
+
+Four critics (two Claude, two Codex) all said to refine the tally, not replace it: it reads as a barcode or as crossed out, feels cold, and blurs at 16 px. Two blind judges ranked the redrawn tally, "Room for one more", first and today's mark third of four. The board is `prototypes/turnout-refresh/rounds/r13-concepts.png`, drawn by `r13.py`. The app still has the old mark.
+
+- **Judging round two** (dark mode, taskbar, photocopy): two new judges again put the redrawn tally first and today's mark last. Their fixes are in: 16-unit gaps beside a 32-unit green stroke, level feet, and a separate small drawing. The result is `r13-final.png`; it has not been judged again.
+- **Name risk, open:** TurnOut, Inc. (turnout.org, a California volunteer nonprofit) uses the same name for the same kind of service. The US trademark office lists registration 5182433 as claimed by it. Its 2019 mobile-app application (88704038) was abandoned on 2024-08-05, but it has a split-off application, 88984804. The live status of the last two could not be read; look both up on tsdr.uspto.gov.
+- **Shape:** UNDEFEATED (clothing) owns a "Five Strike" tally mark. Nothing close was found for volunteer software. This was a web search, not a legal clearance.
+
 ## Up to 2026-12-21 (commit 6c97960)
 
 **Visual pass, 2026-12-21.** It kept Community Hall and finished it where it dropped out. The rules are in `app/DESIGN.md`.

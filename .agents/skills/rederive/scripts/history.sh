@@ -6,13 +6,18 @@ set -u  # no -e or pipefail: head closing a pipe early is expected here
 
 repo="${1:-.}"
 here="$(cd "$(dirname "$0")" && pwd)"
-cd "$repo"
+cd "$repo" || exit 1
+
+# On Windows python3 can be a Microsoft Store stub that only prints an advert, so try each one.
+py=""
+for c in python3 python "py -3"; do $c -c "" >/dev/null 2>&1 && py="$c" && break; done
+[ -n "$py" ] || echo "NO_PYTHON: the code structure below will be missing." >&2
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "NOT_A_GIT_REPO: no history to read. Build the map from the code structure below."
   echo
-  python3 -I "$here/structure.py" .
-  exit 0
+  $py -I "$here/structure.py" .
+  exit $?
 fi
 
 # Lockfiles, build output and vendored code drown out the real changes.
@@ -68,4 +73,4 @@ git ls-files | grep -v -E "$noise" | awk -F/ 'NF > 1 { print $1 "/" } NF == 1 { 
 
 echo
 echo "# Code structure"
-python3 -I "$here/structure.py" .
+$py -I "$here/structure.py" .

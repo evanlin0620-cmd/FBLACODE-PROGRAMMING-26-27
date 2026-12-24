@@ -17,7 +17,7 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 - `unslop` (plugin): remove the AI-generated look, find a direction.
 - `emil-design-eng`, `apple-design`: interaction details and physical feel.
 - `better-typography` (project skill, from `jakubkrehel/skills`): type scale, spacing, wrapping, numerals and punctuation.
-- `learn-taste`: record design preferences in `docs/design-taste.md`.
+- `learn-taste`: turn design corrections into rules in `app/DESIGN.md`. The reasons from November are in `docs/design-taste.md`. Edited here to find that guide, so `skills update` would undo it.
 
 **Prototyping and testing UI**
 - `prototype`: side-by-side variants before committing to one.
@@ -35,8 +35,8 @@ What is installed, grouped by job, and which one to pick when several overlap. S
 **Understanding the code**
 - `graphify`: knowledge graph in `graphify-out/` (code and docs).
 - `codebase-memory` (MCP + hooks): symbol and call graph.
-- `floorplan` (plugin): the visual map in `floorplan/`.
-- `rederive` (plugin): quiz yourself on the design decisions before FBLA Q&A.
+- `floorplan` (own copy in `~/.claude/skills`, plugin off): the visual map in `floorplan/`.
+- `rederive` (own copy in `~/.claude/skills`, plugin off, because the plugin finds no import links on Windows): quiz yourself on the design decisions before FBLA Q&A.
 - `understand-anything` (plugin): `/understand` builds a graph with layers and guided tours, `/understand-dashboard` shows it in a browser, `/understand-explain` deep-dives one file, `/understand-onboard` writes a walkthrough. Building the graph runs subagents, so it costs tokens; run it only when asked.
 
 **Writing**

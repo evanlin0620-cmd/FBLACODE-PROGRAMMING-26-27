@@ -8,6 +8,7 @@ Covers JS/TS, Python, Go and Rust. Output is capped so it fits in context.
 """
 import json
 import os
+import posixpath  # git prints forward slashes everywhere, so paths inside the repo must be joined the same way on Windows
 import re
 import subprocess
 import sys
@@ -46,7 +47,7 @@ def list_files():
         for root, dirs, names in os.walk(repo):
             dirs[:] = [d for d in dirs if not d.startswith(".")]
             for n in names:
-                files.append(os.path.relpath(os.path.join(root, n), repo))
+                files.append(os.path.relpath(os.path.join(root, n), repo).replace(os.sep, "/"))
     return [f for f in files if not NOISE.search(f)]
 
 
@@ -73,7 +74,7 @@ if "go.mod" in fileset:
 def resolve_js(src, spec):
     if not spec.startswith("."):
         return None
-    base = os.path.normpath(os.path.join(os.path.dirname(src), spec))
+    base = posixpath.normpath(posixpath.join(posixpath.dirname(src), spec))
     candidates = [base] + [base + e for e in JS_EXT] + [base + "/index" + e for e in JS_EXT]
     for c in candidates:
         if c in fileset:
@@ -84,26 +85,26 @@ def resolve_js(src, spec):
 def resolve_py(src, module, names):
     if module.startswith("."):
         dots = len(module) - len(module.lstrip("."))
-        pkg = os.path.dirname(src)
+        pkg = posixpath.dirname(src)
         for _ in range(dots - 1):
-            pkg = os.path.dirname(pkg)
+            pkg = posixpath.dirname(pkg)
         rest = module.lstrip(".")
-        base = os.path.join(pkg, *rest.split(".")) if rest else pkg
+        base = posixpath.join(pkg, *rest.split(".")) if rest else pkg
     else:
-        base = os.path.join(*module.split("."))
+        base = posixpath.join(*module.split("."))
     tries = [base + ".py", base + "/__init__.py"]
     names = [n.strip(" ()").split(" as ")[0].strip() for n in names.split(",")]
-    tries += [os.path.join(base, n) + ".py" for n in names if n not in ("", "*")]
+    tries += [posixpath.join(base, n) + ".py" for n in names if n not in ("", "*")]
     # Projects often keep packages under src/.
     tries += ["src/" + t for t in tries]
-    hits = [os.path.normpath(t) for t in tries if os.path.normpath(t) in fileset]
+    hits = [posixpath.normpath(t) for t in tries if posixpath.normpath(t) in fileset]
     # "from pkg import mod" points at mod, not at the package's __init__.
     specific = [h for h in hits if not h.endswith("__init__.py")]
     return specific or hits
 
 
 def go_pkg_files(pkg_dir):
-    return [f for f in sources if os.path.dirname(f) == pkg_dir and f.endswith(".go") and not f.endswith("_test.go")]
+    return [f for f in sources if posixpath.dirname(f) == pkg_dir and f.endswith(".go") and not f.endswith("_test.go")]
 
 
 edges = defaultdict(set)
@@ -149,15 +150,15 @@ for src in sources:
             else:
                 external[spec] += 1
     elif ext == ".rs":
-        here = os.path.dirname(src)
+        here = posixpath.dirname(src)
         for name in RS_MOD.findall(text):
-            for c in (os.path.join(here, name + ".rs"), os.path.join(here, name, "mod.rs")):
-                if os.path.normpath(c) in fileset:
-                    edges[src].add(os.path.normpath(c))
+            for c in (posixpath.join(here, name + ".rs"), posixpath.join(here, name, "mod.rs")):
+                if posixpath.normpath(c) in fileset:
+                    edges[src].add(posixpath.normpath(c))
         for _, name in RS_USE.findall(text):
-            for c in (os.path.join(here, name + ".rs"), os.path.join("src", name + ".rs"), os.path.join("src", name, "mod.rs")):
-                if os.path.normpath(c) in fileset:
-                    edges[src].add(os.path.normpath(c))
+            for c in (posixpath.join(here, name + ".rs"), posixpath.join("src", name + ".rs"), posixpath.join("src", name, "mod.rs")):
+                if posixpath.normpath(c) in fileset:
+                    edges[src].add(posixpath.normpath(c))
         for crate in RS_EXT.findall(text):
             if crate not in ("crate", "super", "self", "std", "core", "alloc"):
                 external[crate] += 1

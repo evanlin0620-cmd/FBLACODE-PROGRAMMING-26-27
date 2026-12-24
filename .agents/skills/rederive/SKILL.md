@@ -10,7 +10,7 @@ The user designs the system themselves from the bare problem and the basic facts
 ## 1. Pick the repo
 
 - No argument: the current directory. A local path: that path.
-- A git URL: `git clone --filter=blob:none <url>` into `<current directory>/<name>`, or `git pull` if that folder exists.
+- A git URL: `git clone --filter=blob:none <url>` into `<current directory>/<name>`. If that folder exists, `git pull` only when its `origin` is this URL and `git status` is clean; otherwise clone under another name.
 
 State lives in `<repo>/.rederive/`. Add `.rederive/` to `<repo>/.git/info/exclude` the first time. Treat a local path as the user's own repo unless they say otherwise, and a cloned URL as someone else's.
 
@@ -80,7 +80,7 @@ When the session ends, tell them their work is logged at the full path of `log.m
 
 ## Rules
 
-- Write only in `.rederive/`. Never edit the repo's code.
+- Write only in `.rederive/`, plus the one line in `.git/info/exclude`. Never edit the repo's code.
 - Never state the decision and ask why. Pose the problem and ask how.
 - Never list the problems ahead or say how many there are.
 - Keep messages short.

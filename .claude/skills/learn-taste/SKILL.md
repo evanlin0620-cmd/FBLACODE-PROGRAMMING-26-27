@@ -18,6 +18,8 @@ It does ONE thing: write rules. It never changes component code, and it never ad
 4. **A check beats a sentence.** If a violation can be found by matching code (a banned value, a raw hex instead of a token, a forbidden property), propose a lint rule, a token restriction, or a test. A check runs every time. A sentence in a long file gets skipped when the agent's context is full.
 5. **Write for an agent that wasn't here.** No "like we discussed" or "the card from earlier". Name the class of component, the value, the token, the file.
 
+**Which DESIGN.md:** everywhere below, `DESIGN.md` means the design guide that AGENTS.md or CLAUDE.md (at the root or in the app folder) tells agents to read, wherever it is, such as `app/DESIGN.md`. Find it before Phase 1. Only a project with no guide gets a new one, at the repo root. Never start a second one.
+
 ## Workflow
 
 ### Phase 1: Collect corrections
@@ -90,11 +92,11 @@ Check candidate?
     ├── Is DESIGN.md's section for this aspect over ~40 lines, AND relevant to only some tasks
     │   (motion rules don't matter when building a settings form)?
     │   └── Yes → move the whole section into a project skill and leave a one-line pointer in DESIGN.md
-    └── Default → DESIGN.md at the repo root, under the matching section:
+    └── Default → DESIGN.md, under the matching section:
         Surfaces · Color · Typography · Spacing & layout · Motion · Interaction · Copy
 ```
 
-Create DESIGN.md or the section if it's missing.
+Add the section if it's missing.
 
 **Make sure it gets read.** A DESIGN.md that no agent loads changes nothing. If neither CLAUDE.md nor AGENTS.md points to it, propose adding this line to whichever one the project uses: `Before building or changing UI, read DESIGN.md.`
 
