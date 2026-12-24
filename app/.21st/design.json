@@ -37,21 +37,31 @@
   },
   "constraints": {
     "must": [
+      "Follow app/DESIGN.md; it wins over anything in this folder",
       "Use the color tokens in src/renderer/src/assets/main.css; activity tints only from lib/activity-style.ts",
       "Keep 960x640 working",
       "Every status has a word, not only a color"
     ],
     "avoid": [
-      "A sidebar (replaced by top tabs)",
+      "Top tabs (replaced by the sidebar)",
       "Green washes on selections",
       "Animating layout properties"
     ]
   },
   "decisions": [
     {
+      "date": "2026-12-13",
+      "decision": "Volunteer home is \"Agenda\": one 760px column titled \"Your week\", time first, with your shifts and the suggested ones in one list.",
+      "sources": [
+        "app/DESIGN.md"
+      ]
+    },
+    {
       "date": "2026-12-07",
-      "decision": "Keep the tally as the Turnout mark. Give the next shift one place on the volunteer dashboard and place recommendations directly after it.",
-      "sources": ["app/DESIGN.md"]
+      "decision": "Keep the tally as the Turnout mark.",
+      "sources": [
+        "app/DESIGN.md"
+      ]
     },
     {
       "date": "2026-11-23",
@@ -65,7 +75,7 @@
     },
     {
       "date": "2026-11-17",
-      "decision": "Direction D \"The deck\" chosen over A (sheet sharpened), B (front desk), C (year of service). Every shift is a card: activity-type tint bands, sign-up fan deck with live match scores, next-shift ticket, hour-log review stack, top tabs instead of a sidebar.",
+      "decision": "Direction D \"The deck\" chosen over A (sheet sharpened), B (front desk), C (year of service). Every shift is a card: activity-type tint bands, sign-up fan deck with live match scores, next-shift ticket, hour-log review stack. (Its top tabs, fan deck and next-shift ticket are gone: the app has a sidebar, and the volunteer home is an agenda.)",
       "sources": [
         "app/DESIGN.md",
         "https://21st.dev/@ham7a311/components/fan-deck-card",

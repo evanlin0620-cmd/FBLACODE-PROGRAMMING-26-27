@@ -2,6 +2,59 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Rules audit, 2026-12-24
+
+Every file that tells Claude or Codex how to work was checked against the app.
+- **Wrong and fixed:** `app/.21st/design.json` told the 21st skills to avoid a sidebar. The demo script described the old volunteer home. `app/DESIGN.md` banned bar animation it also described, and still mentioned the hours ring and dealt cards. The README said setup runs only once.
+- **Loosened:** `test:gate` is one full run before a push, not one per change. Agents read the relevant parts of `DESIGN.md`, not all 37 KB. `graphify update .` runs once at the end. The `graphify` skill no longer claims every code question.
+- **Codex can now use `fable-playbook`:** it lived only in `.claude/skills`, and its header wasn't valid YAML.
+- **`docs/design-taste.md` is retired.** The parts still in force are in `app/DESIGN.md`; the rest is below.
+- `understand-anything` is switched off, and two merged GitHub branches were deleted (`audit-fixes` at 8c923c8, `claude/compassionate-ramanujan-cx47ch` at 17e76de).
+
+## Skill review, 2026-12-23
+
+All 133 skill files on this computer were read, and `graphify` and `floorplan` were improved and measured. Notes, results and backups are in `~/.claude/skill-loop/` (outside the repo).
+
+- **Installed:** a shorter `graphify` (questions about 28% faster), and own copies of `floorplan` and `rederive` in `~/.claude/skills`, with those two plugins switched off. Reinstalling the graphify package can overwrite its copy.
+- **`rederive`** found no import links on Windows; it now finds 95 here. It does not follow `@shared` or `@/` imports.
+- **`learn-taste`** writes to `app/DESIGN.md` instead of starting a second guide.
+- **Python:** `python` and `python3` opened the Microsoft Store. The real one now comes first on the user PATH; windows opened before 2026-12-23 still need `py -3`.
+
+## Typography pass, 2026-12-22
+
+- **One type scale** in `@theme` (`assets/main.css`), each size with its own line height and tracking. It replaced 18 sizes, a third of them raw pixels. The table of roles is in `app/DESIGN.md`.
+- **Titles now read as titles:** panel, dialog and day headings are 19px over 15px body text (they were 15px). Table column heads are small and muted.
+- **The standard two-storey "a"** replaced the round `ss01` one, which looked like "o" at small sizes. To go back, put `font-feature-settings: 'ss01'` on `body`.
+- Titles are medium, never semibold. The organization name in the sidebar wraps to two lines instead of being cut off. New emails and notifications use curly quotes; ones already saved keep the straight ones.
+- **Allo stays** (2026-12-23), after a comparison with Inter, Figtree, Nunito Sans, Atkinson Hyperlegible Next, Hanken Grotesk and Source Sans 3 on four real screens. At the same letter size the others run 1 to 8% wider. Its one weak spot is that capital "I" and small "l" look nearly alike; certificate codes are in mono, so it does not matter there.
+
+## Workflow pass, 2026-12-21
+
+From two audits, by GPT 6.3 Astra and Opus 5.6.
+
+- **Codex now gets the rules.** It reads `AGENTS.md`, never `CLAUDE.md`, so until now it started with none of them. The rules moved to `AGENTS.md` and `app/AGENTS.md`; each `CLAUDE.md` imports the one beside it.
+- **Lint exits 0.** It used to fail every time, with 7 known errors among 4,511 formatting warnings. Formatting is no longer a lint rule, the known exceptions are recorded in `eslint.config.mjs` and in two comments, and one warning now fails it. `npm run format` is gone, because it did what the house rule forbids.
+- **LF everywhere** through `.gitattributes`. 106 working files had CRLF.
+- **The break sweep waits for the screen to settle**, not a fixed 700 ms. The fixed wait also hid that the sweep never waited for the page to load.
+- **`ONLY=`** runs one screen's states in `test:breaks` and `test:gate`.
+- **The stress build has its own folder**, `out-stress/`, so it can't be mistaken for the real app. Without the data toggle the break sweep now fails; it used to skip and look green.
+- **Coverage holes closed:** the sweep's "past activity" was really an upcoming one, and no suite opened the verified-certificate page (`/admin/certificates/:code`). Both sweeps now fail on the "We couldn’t load this page" panel (it used to pass as a tidy layout) and count errors that happen between two states. The gate also fails on animations that never end.
+- **The installer no longer packs** the tests, their screenshots or the agent notes.
+- **Temp folders are cleaned up.** Test runs had left 304 of them, 2.4 GB.
+- **Setup checker:** in a UTF-8 console it failed every MCP server (PowerShell sent a BOM first), and it could hang on a server that never answered. It also accepted Node versions the tests don't run on. Now 114/114 in 5 s.
+
+- **GitHub runs `npm run check` on every push** (`.github/workflows/check.yml`) and marks the commit. It blocks nothing, and the screen tests stay local.
+- Deleted `install.ps1` and `shadcn-registry.md`, which nothing used.
+
+## Saved PDFs, 2026-12-21
+
+Looked at the certificate and the hours report, saved from light and dark. Three fixes:
+- **Text could not be copied or searched properly:** every "a" and some digits were missing ("completed 1 hours" for 10), because a PDF can't name the font's alternate glyphs. Print now turns `ss01` and tabular numbers off, so the "a" on paper is the two-storey one.
+- **The month chart kept its on-screen width on paper.** Reports now has a paper-width copy that shows only in print (`MonthBars`, `PAPER_WIDTH`).
+- **The last entry sat alone on a third page** (fixed 2026-12-22): the ledger prints tighter, and page-break rules keep a month's heading and its last two entries together, and a panel's title with its content.
+
+To check a PDF's text, run `pdftotext file.pdf -` (it ships with Git Bash here).
+
 ## Logo round 13, 2026-12-23 (the redrawn tally was picked and shipped)
 
 Four critics (two Claude, two Codex) all said to refine the tally, not replace it: it reads as a barcode or as crossed out, feels cold, and blurs at 16 px. Two blind judges ranked the redrawn tally, "Room for one more", first and today's mark third of four. The board is `prototypes/turnout-refresh/rounds/r13-concepts.png`, drawn by `r13.py`. The app still has the old mark.
@@ -367,3 +420,71 @@ All paths are under `app/src/` unless another root is shown.
    - A screen-reader pass on the deck, the stack and the Welcome tiles.
    - The rederive FBLA prep.
 6. **After code edits:** run `graphify update .`.
+
+## Design taste, November 2026 (was `docs/design-taste.md`)
+
+Out of date where it differs from `app/DESIGN.md`: page changes now fade in, the sign-in hero was replaced, and two files it names are gone.
+
+What the frontend design sessions of 2026-11-13 to 2026-11-15 taught, written so the next person (or agent) who touches the UI doesn't repeat the same mistakes. `app/DESIGN.md` is the design system itself; this file records the *why* behind the choices and the lessons that cost time.
+
+Three kinds of entry, kept apart on purpose:
+
+- **Your taste**: traced to something you said. Each one quotes you.
+- **Learned in testing**: found by running the app, not something you said. Keep or drop them.
+- **Needs your answer**: a reason I had to infer. Not a rule until you confirm it.
+
+
+### Your taste
+
+- **Expressive visuals and motion go on the entry screens. The working screens stay calm.** The sign-in hero borrows from the Cardova landing page you liked: a sage-green wash, a headline that rises word by word, and floating sample cards. Inside the app, motion only explains a change.
+  Why: ServeHub is a tool for a nonprofit and an FBLA judged demo, not a marketing site.
+  <!-- 2026-11-13: "i enjoy the way this company designed their hero page, so use as inspiration ... (also still remember that this is an app meant for fbla and for non profits)" -->
+  *The "calm inside" half is my reading of your words. Confirm it below.*
+
+- **Every design and motion choice must have a one-line reason you can say out loud to a judge.** Put it in a code comment next to the choice, or in DESIGN.md. If no reason exists, cut the choice.
+  Why: you want to explain your own code during FBLA, not hand it off.
+  <!-- 2026-11-13: "so I can actually understand my code for explanation during fbla, so Im not just another vibe coder" -->
+
+- **Motion is held to Emil Kowalski's rules.** No animation on things done many times a day or from the keyboard. Entrances use a strong ease-out (`ease-snappy`). UI motion stays under 300ms; dialogs and toasts are the exceptions. Reduced motion is always handled.
+  Why: *inferred.* You picked those skills (/emil-design-eng, /review-animations, /animate, /choreograph) as the bar for the redesign.
+  <!-- 2026-11-15: "use /emil-design-eng and /review-animations to investigate and make critiques ... /animate and /animation-vocabulary to start with the animation redesign and /choreograph" -->
+
+### Learned in testing
+
+Each of these came from watching the real app, slowed down or frame by frame.
+
+#### Motion
+
+- **Page navigation never animates, and neither does the sidebar highlight.** Both happen dozens of times a session, so motion there is only delay. This was the first thing the find-animation-opportunities skill ruled out.
+- **View transitions are for rows that are added or move. Never for rows removed from inside a bordered card.** A bordered card snaps to its new height the moment the data changes. A row that slides up afterwards hangs outside the border for most of the slide (seen on Hour approvals). Additions are fine: the card grows first, then the row arrives inside it.
+- **Turn off the whole-page crossfade during view transitions.** With it on, anything that moved, such as the "Recommended for you" heading, showed twice, once at its old spot and once at its new one. Only named elements animate; everything else swaps instantly (`main.css`).
+- **A new row waits about 100ms before it fades in.** Without the wait, it drew on top of the neighbour that was still sliding out of its way, so the two rows looked like they passed through each other.
+- **Tables that animate need fixed column widths** (`table-fixed` plus widths on the narrow columns). Otherwise adding a row re-measures every column, and each moving row shows its text twice for a moment.
+- **A once-only entrance must carry its flag on every route that can land there, and clear it after use.** The sign-in screen has two redirects, and the one without the flag won, so the entrance never played. Once it did play, pressing Back replayed it. Both are fixed in `App.tsx` (`PublicOnly`) and `useWelcome` (`lib/hooks.ts`).
+- **Stagger gaps shrink; they are never equal.** Equal gaps look mechanical. Hero headline: 88ms between the first words, down to about 8ms at the end. Dashboard panels: 0, 50, 90ms.
+- **Skeletons wait 150ms before showing.** The database is local and answers in a few milliseconds, so an instant skeleton just flashed on every page.
+
+#### Data and layout (from the worst-case test, `?data=worst`)
+
+- **Every count is formatted: 1,284, never 1284.** The waitlist label, the "To approve" stat and the hour goal all showed raw numbers.
+- **Counts of one read as singular** ("1 of 1 spot left", not "spots").
+- **Icons in a flex row get `shrink-0`.** The map-pin icon on dashboard recommendation cards shrank to a dot next to a long location.
+- **Tables must still work at the 960px minimum window with an 80-character name.** On Hour approvals and Volunteers, a long name or note pushed the action buttons and skill pills out of the card.
+- **Truncated text needs a way to read it in full** (a `title` attribute, or the detail page). Upcoming-shift titles and the sidebar name cut off with no way to see the rest.
+- **Empty charts need an empty state.** With no data, "Approved hours by month" is a blank box with two lines in it.
+
+#### Tooling
+
+- **New folders outside `src/renderer/src` need their own Tailwind `@source`.** The prototype page rendered without its padding or layout classes until it got its own stylesheet (`prototypes/recommendations/styles.css`).
+- **Never rewrite source files with Windows PowerShell's Get-Content/Set-Content.** They read UTF-8 as the old Windows encoding and turned "·" and "’" into "Â·" and "â€™". Use the editor, or Node.
+
+### Needs your answer
+
+1. Is the "working screens stay calm" half of the first rule what you meant? My recommendation is yes: it keeps the demo fast and readable for judges.
+2. Is "you chose those skills as the bar" the right reason for the Emil Kowalski motion rule, or is there a different reason you'd give a judge?
+3. Should the testing lessons become hard rules in `app/DESIGN.md`? My recommendation: the motion ones yes (they're already in DESIGN.md › Motion), the data and layout ones only after their fixes land.
+
+### Could be an automatic check
+
+- **No `transition-all`.** It animates properties nobody chose, off the GPU. Today it would flag `components/ui/progress.tsx:23` and `components/ui/sidebar.tsx:292`. The check is a grep or an ESLint `no-restricted-syntax` rule matching the class string.
+- **Raw counts in the UI.** A unit test for one shared `fmtCount` helper, plus a rule that labels such as the capacity text use it. That needs the helper first, so it waits on the data fixes above.

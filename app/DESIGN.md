@@ -132,14 +132,14 @@ Turnout (called ServeHub until 2026-11-25) is for any nonprofit's volunteer prog
 
 The signature is **slot marks**: a shift's capacity drawn as the lines of a sign-up sheet, filled or open. They appear wherever spots appear and nowhere else.
 
-The second idea (direction "The deck", chosen 2026-11-17): **every shift is a card you handle**. Each activity type has its own colour band, so a shift is recognisable from the corner of a card. Sign-up opens on a list of real shifts you pick from in one tap, the volunteer's upcoming shifts are a deck you flick through, and hour logs are reviewed as a stack.
+The second idea (direction "The deck", chosen 2026-11-17): **every shift is a card you handle**. Each activity type has its own colour band, so a shift is recognisable from the corner of a card. Sign-up opens on a list of real shifts you pick from in one tap, each upcoming shift opens in a sheet you can drag, and hour logs are reviewed as a stack.
 
 The organization's name is a setting (admin Settings → Your organization), stored in SQLite and shown on sign-in, under the brand in the sidebar, reports and certificates. A demo reset keeps it.
 
 The screens are calm and fairly dense, built for a 1280x800 laptop window, with 960x640 as the smallest size.
 
 **Key Characteristics:**
-- Panels one surface step above the canvas, with hairline borders (7-8% ink) and 16px corners, flat at rest.
+- Panels one surface step above the canvas, with hairline borders (`border`: 11% ink in light, 8% in dark) and 16px corners, flat at rest.
 - Green for the main button, approved hours and the Impact chart line. Activity types carry their own tint, only on card bands and type marks.
 - Headlines on the sign-in screen and the certificate in a system serif (Sitka, falling back to Georgia). No font packages beyond Allo.
 - Medium (500) weight for titles and big numbers; no semibold headlines.
@@ -148,7 +148,7 @@ The screens are calm and fairly dense, built for a 1280x800 laptop window, with 
 ## Colors
 
 ### Primary
-- **Brand Green** (brand-green, civic green #1d6a42 in light, #74cf98 in dark): primary buttons, the app icon, approved hours in the ring, count badges, the month in progress on the Impact chart, focus rings. Never a page wash.
+- **Brand Green** (brand-green, civic green #1d6a42 in light, #74cf98 in dark): primary buttons, the app icon, approved hours in the tally, count badges, the month in progress on the Impact chart, focus rings. Never a page wash.
 - **Approved Fill / Success ink** (approved-bg, success-fg): "Confirmed" and "Approved" pills, and the goal-reached note.
 
 ### Secondary
@@ -179,7 +179,7 @@ Dark mode swaps each token in the `.dark` block of `src/renderer/src/assets/main
 
 ## Typography
 
-**Body and UI:** Allo (a rounded sans built on Inter, OFL, bundled from @fontsource/allo, weights 400 to 700), with its standard two-storey "a", which stays apart from "o" at small sizes (the round `ss01` one was dropped 2026-12-22). Tabular numbers are off in print: a PDF loses the text behind alternate glyphs. The root size is 17px (106.25%), one step above the browser default, so every rem size and spacing in this file renders about 6% larger; check the 960x640 window after layout changes. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in headline, the clipboard title, the certificate title, and the volunteer's name and initials on My profile. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono only for certificate codes, keycaps and the clipboard illustration. Counts, dates and chart labels are Allo with tabular numbers (changed 2026-12-21: small mono beside the rounded sans read as a dev tool).
+**Body and UI:** Allo (a rounded sans built on Inter, OFL, bundled from @fontsource/allo, weights 400 to 700), with its standard two-storey "a", which stays apart from "o" at small sizes (the round `ss01` one was dropped 2026-12-22). Tabular numbers are off in print: a PDF loses the text behind alternate glyphs. The root size is 17px (106.25%), one step above the browser default, so every rem size and spacing in this file renders about 6% larger; check the 960x640 window after layout changes. **Serif:** `font-serif` (Sitka Heading → Georgia), only for the sign-in headline, the clipboard title, the certificate title and the name on it, the day and time on the activity page's band, and the volunteer's name and initials on My profile. **Hand:** `font-hand` (Ink Free → Segoe Print), only for the names written on the clipboard sheet; Windows ships it, so it stays offline. **Mono:** system mono only for certificate codes, keycaps and the clipboard illustration. Counts, dates and chart labels are Allo with tabular numbers (changed 2026-12-21: small mono beside the rounded sans read as a dev tool).
 
 ### Hierarchy
 One scale, defined in `@theme` in `assets/main.css`; each step carries its own line height and tracking, so a role is one class. No raw pixel sizes, and no `tracking-*` on top.
@@ -213,7 +213,7 @@ The volunteer home ("Agenda", chosen 2026-12-13) is one 760px column titled "You
 
 ## Elevation & Depth
 
-Flat. Depth comes from the page/card step and hairlines. Shadows only for: the review stack (they are physical objects), the clipboard on sign-in, and floating menus and dialogs.
+Flat. Depth comes from the page/card step and hairlines. Shadows only for: the review stack (they are physical objects), the clipboard on sign-in, and floating menus, sheets and dialogs. Outline buttons and fields carry a barely visible `shadow-xs`; add no other.
 
 ## Motion
 
@@ -250,7 +250,7 @@ Every duration and delay is a token in `main.css` (the `@theme static` block and
 - **List refreshes** (`withViewTransition`, type `refresh`): rows with a `viewTransitionName` slide to their new place in 220ms; a row that changed size travels by transform and scale at its final size (`flipGroups` in lib/utils.ts), never by width and height.
 - **Once per login:** dashboard panels rise in a 240ms wave (45ms apart, capped at the ninth; the hours panel rises furthest, 10/8/6/4px down the page, and a day heading shares its first row's beat), and the page's own fade is skipped that visit so only one entrance plays; the approved tally strokes are drawn one after another, each scaling from the pen's start (uprights down from the top, the fifth across; 420ms `animate-tally`, 32ms apart, capped at the tenth) while the hours figure counts up; the "Who's going" tiles settle in as the first sheet of the session arrives (220ms `animate-tile`, 14ms apart, the delay capped at the tenth tile), and later sheets show them at once; on Impact the top row arrives first, in reading order: the line draws left to right (640ms sliding window, `animate-draw`), the all-time hours count up beside it, and the value label lands as the line reaches it; then the stat cards rise and count; the Top activities bars grow from their left edge (480ms `animate-grow`, scale only, 60ms apart). Every block is done inside 1000ms.
 - **Figures never jump** (`components/count-up.tsx`): they count up from zero on the entrance (700ms, ease-out quartic), and after that a change rolls only the digits that changed, like an odometer (`Odometer`, 240ms `animate-roll-in`/`-out`, up when the number grew, down when it shrank), as on Reports totals when a filter changes and the sidebar counts after an approval. At rest only the current digits are in the DOM; screen readers get only the final value.
-- **Card to page**: a card's type band (Browse, Dealt for you) crossfades into the activity page's band at its final size (`<Link viewTransition>`, band named `band-<id>`, 260ms). The bands differ in size, and a size morph would animate width and height. The page draws at once from the card's copy (`state.preview`) and swaps in the fresh one, so it never flashes a skeleton. The page's own fade is off during the flight.
+- **Card to page**: a Browse card's type band crossfades into the activity page's band at its final size (`<Link viewTransition>`, band named `band-<id>`, 260ms). The bands differ in size, and a size morph would animate width and height. The page draws at once from the card's copy (`state.preview`) and swaps in the fresh one, so it never flashes a skeleton. The page's own fade is off during the flight.
 - **Sending** (`<Button pending>`): the button keeps its box and a clip-path pulls it into a circle its own height with a spinner (`change` 200ms in, `feedback` 100ms out), so nothing around it moves; the label stays for screen readers and `aria-busy` is set. Only the initiating button spins; conflicting actions disable without spinning.
 - **Sign-up steps:** each step slides in a short way from the right (from the left on Back) as a view transition (`--vt-move` in, `--vt-leave` out, direction from `data-signup-direction`), while the picked shift travels as its own shared row.
 - **Arrival:** a row that just appeared (a new hour log) holds a faint green wash and lets it go (the `flash-wash` utility: a 1600ms `animate-flash` on a `::before` layer, opacity only).
@@ -278,8 +278,8 @@ Cards, panels, empty states: 16px. The shift sheet: 24px top corners. Inline lis
 ## Components
 
 ### Buttons
-- **Primary:** Brand Green, white text. One per screen, top right (Sign up on dealt cards and Approve on the review stack are the exceptions).
-- **Outline:** white, 1px input line. Second actions, Send back, Find volunteers.
+- **Primary:** Brand Green, white text. One per screen, top right (Sign up on Browse cards, Log hours on the volunteer home and Approve on the review stack are the exceptions).
+- **Outline:** the page colour with a hairline border. Second actions, Send back, Find volunteers.
 - **Ghost:** no fill. Add free times.
 - **Destructive:** red, only inside confirm dialogs.
 - **Demo account buttons** on sign-in are outline toggles with `aria-pressed`; the picked one gets an ink ring and a check.
@@ -291,7 +291,7 @@ Cards, panels, empty states: 16px. The shift sheet: 24px top corners. Inline lis
 `components/slots.tsx`. `Slots` draws one 6x12px mark per spot (filled = slot-filled, open = slot-open), up to 20 marks; bigger shifts scale and never look full or empty unless they are. `SpotsRow` adds the words. `CapacityBar` (status.tsx) wraps them with the words above, amber when full.
 
 ### Shift card band
-`TypeBand` (components/activity.tsx): an 80px (64px in Browse) band in the type's tint with its mark, and an optional white badge in the corner for a match score. Sits at the top of every catalog card, dealt card and deck card. On the activity page it is 96px and carries the shift's day and time in white serif (`text-2xl`, lining numerals), bottom left, so the band is never an empty stripe. Below it, "About this shift" ends with the same **Who's going** tiles as the shift sheet (at rest, no entrance), so the capacity isn't drawn twice on the page.
+`TypeBand` (components/activity.tsx): a 64px band in the type's tint with its mark, at the top of every Browse card. On the activity page it is 96px and carries the shift's day and time in white serif (`text-2xl`, lining numerals), bottom left, so the band is never an empty stripe. Below it, "About this shift" ends with the same **Who's going** tiles as the shift sheet (at rest, no entrance), so the capacity isn't drawn twice on the page.
 
 ### Type marks in lists
 Every row that names an activity starts with its `TypeMark`: 28px in dense tables (My hours, the volunteer record, Approvals from 1024px up, the ledger), 32px in Impact and Reports rankings, 36px on Activities, 40px on My shifts and the review card. The type or title is always written beside it.
@@ -351,8 +351,10 @@ Empty: dashed 16px box with a line icon, a title, one sentence, an optional butt
 ### Do:
 - **Do** use tokens by name so dark mode works.
 - **Do** keep green to the main action and one key figure; let activity tints name types.
-- **Do** show capacity with slot marks, and put a type band on every shift card.
+- **Do** show capacity with slot marks, and put a type band on every Browse card.
 - **Do** give every status a word as well as a color.
+- **Do** have a one-line reason for every design and motion choice that the user could say to a judge. No reason, no choice.
+- **Do** give cut-off text a way to be read in full (a `title` or the detail page), and keep icons in a flex row `shrink-0`.
 - **Do** read the organization's name from `useSession().org`, never a constant.
 
 ### Don't:
@@ -360,4 +362,4 @@ Empty: dashed 16px box with a line icon, a title, one sentence, an optional butt
 - **Don't** use amber for anything but waiting, or red for anything but errors.
 - **Don't** add shadows to cards at rest, or nest panels.
 - **Don't** use the serif or the hand face outside the places listed above.
-- **Don't** animate layout properties (height, width) or chart bars.
+- **Don't** animate layout properties (height, width). A bar grows by scale, as Top activities does.

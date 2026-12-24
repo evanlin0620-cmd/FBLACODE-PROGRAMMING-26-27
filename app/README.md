@@ -16,7 +16,7 @@ npm run test:e2e     # builds the app and clicks through both roles with Playwri
 npm run build:win    # makes a Windows installer in dist/
 ```
 
-A fresh install starts empty and opens on **Welcome**. From there you can either set up your own organization (its name and the first coordinator account) or try the example organization, Riverside Community Partners, as a volunteer or a coordinator in one click. Setup runs only once: after any account exists, Welcome is gone. While the example is loaded, a coordinator can restore it at any time in **Settings → Example data → Reset demo data**.
+A fresh install starts empty and opens on **Welcome**. From there you can either set up your own organization (its name and the first coordinator account) or try the example organization, Riverside Community Partners, as a volunteer or a coordinator in one click. Setup runs once for a real organization. While only the example is loaded, its sign-in screen has **Set up your own organization**, which deletes the example and starts fresh after a confirmation. While the example is loaded, a coordinator can restore it at any time in **Settings → Example data → Reset demo data**.
 
 ### Demo accounts
 

@@ -1,6 +1,6 @@
 ---
 name: fable-playbook
-description: Working method for multi-step tasks in this repo: how to plan, split the work into steps, and verify it before reporting. Use when starting a task that edits several files, picking up from handoff.md, or when unsure whether work is really done.
+description: "Working method for multi-step tasks in this repo: how to plan, split the work into steps, and verify it before reporting. Use when starting a task that edits several files, picking up from handoff.md, or when unsure whether work is really done."
 ---
 
 # Fable playbook
@@ -16,7 +16,7 @@ A working method handed over from the previous model on this project. These are 
    - *Ask*: the user's call (direction, deleting their files, anything outward-facing). Batch these into one question with a recommended option, asked early, not one at a time.
    - *Won't do, and why*: say it plainly in the report instead of doing a weak version.
 4. **List where the change must reach** before editing: callers, tests, fixtures, docs, exports. Grep for the old name or constant. This list is the plan.
-5. **Pick the smallest change that fully works.** Reuse what the repo already has (`app/AGENTS.md` lists the helpers). A shared component changed once beats ten pages edited by hand.
+5. **Pick the smallest change that fully works.** Reuse what the repo already has (`app/AGENTS.md` and `docs/architecture.md` name the main pieces). A shared component changed once beats ten pages edited by hand.
 
 ## 2. Break it into steps
 
