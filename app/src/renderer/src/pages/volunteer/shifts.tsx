@@ -54,7 +54,7 @@ export function MyShifts(): React.JSX.Element {
                       </p>
                       <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">{a.location}</p>
                     </div>
-                    <div className="ml-auto flex shrink-0 items-center gap-4">
+                    <div className="ml-auto flex flex-wrap items-center gap-4">
                       <SignupPill status={a.mySignup!} position={a.myWaitlistPosition} />
                       <CalendarButton activityId={a.id} />
                       <SignupButton activity={a} onChange={q.reload} size="sm" />

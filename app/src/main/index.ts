@@ -9,7 +9,7 @@ import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { openDb } from './db'
-import { migrateLegacyInstall } from './services/settings'
+import { backfillSkills, migrateLegacyInstall } from './services/settings'
 import { registerIpc } from './ipc'
 import { logError } from './error-log'
 import { rememberWindowState, restoreWindowState } from './window-state'
@@ -43,6 +43,16 @@ function createWindow(): void {
   rememberWindowState(mainWindow)
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+
+  // Ctrl with +, - or 0 changes the text size, by key name so the number pad and Shift both work.
+  mainWindow.webContents.on('before-input-event', (event, { type, control, alt, key }) => {
+    if (type !== 'keyDown' || !control || alt || !'+=-_0'.includes(key)) return
+    event.preventDefault()
+    const { webContents } = mainWindow
+    const level = webContents.getZoomLevel() + ('-_'.includes(key) ? -0.5 : 0.5)
+    // Each level is 20%. In the smallest window the layout holds up to level 2 (144%).
+    webContents.setZoomLevel(key === '0' ? 0 : Math.min(2, Math.max(-1, level)))
+  })
 
   // Links to websites open in the real browser, never inside the app.
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -80,6 +90,14 @@ process.on('uncaughtException', (err) => {
   logError('Unexpected error:', err)
 })
 
+// One window per data folder: a second copy would keep its own sign-in, even for an account the first one deleted.
+if (!app.requestSingleInstanceLock()) app.exit()
+app.on('second-instance', () => {
+  const [win] = BrowserWindow.getAllWindows()
+  if (win?.isMinimized()) win.restore()
+  win?.focus()
+})
+
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('org.servehub.app')
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
@@ -88,6 +106,7 @@ app.whenReady().then(() => {
     const db = openDb(join(app.getPath('userData'), 'servehub.db'))
     // A fresh install starts empty and opens on first-run setup; older installs were demo-seeded.
     migrateLegacyInstall(db)
+    backfillSkills(db)
     registerIpc(db, isAppUrl)
   } catch (err) {
     dialog.showErrorBox(

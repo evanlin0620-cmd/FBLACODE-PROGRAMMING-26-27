@@ -3,13 +3,13 @@
  * asks for the organization's name and its first coordinator, or loads the example
  * organization instead. The name is shown on sign-in, the sidebar, reports and certificates.
  */
-import { one, run, type Db } from '../db'
-import { seedDemo } from '../db/seed'
+import { one, run, tx, type Db } from '../db'
+import { addStarterSkills, clearData, seedDemo } from '../db/seed'
 import { AppError } from '@shared/errors'
-import { DEFAULT_ORGANIZATION, EXAMPLE_ORGANIZATION, type SessionUser, type SetupStatus } from '@shared/types'
+import { DEFAULT_ORGANIZATION, DEMO_ADMIN, EXAMPLE_ORGANIZATION, type SessionUser, type SetupStatus } from '@shared/types'
 import { orgNameSchema, setupSchema } from '@shared/schemas'
 import { audit } from './log'
-import { createUser } from './auth'
+import { hashPassword } from './auth'
 import { parse, requireAdmin, type Ctx } from './context'
 
 const get = (db: Db, key: string): string | undefined => one<{ value: string }>(db, 'SELECT value FROM settings WHERE key = ?', key)?.value
@@ -31,42 +31,68 @@ export function setOrgName(ctx: Ctx, input: unknown): string {
   return name
 }
 
+const isExample = (db: Db): boolean => get(db, 'example_data') === '1'
+
 const hasUsers = (db: Db): boolean => one(db, 'SELECT 1 AS x FROM users LIMIT 1') !== undefined
 
 /** Public: whether this install still needs setting up, and whether it holds the example organization. */
 export function setupStatus(ctx: Ctx): SetupStatus {
-  return { needed: !hasUsers(ctx.db), example: get(ctx.db, 'example_data') === '1', orgName: orgName(ctx) }
+  return { needed: !hasUsers(ctx.db), example: isExample(ctx.db), orgName: orgName(ctx) }
 }
 
-/** Setup runs once, on an empty install; after that, nobody can use it to make themselves a coordinator. */
-function requireFreshInstall(db: Db): void {
-  if (hasUsers(db)) throw new AppError('FORBIDDEN', 'Turnout is already set up on this computer. Sign in instead.')
-}
+const alreadySetUp = (): AppError => new AppError('FORBIDDEN', 'Turnout is already set up on this computer. Sign in instead.')
 
-/** Public, first run only: names the nonprofit and creates its first coordinator, who is then signed in. */
+/**
+ * Public: names the nonprofit and creates its first coordinator, who is then signed in. Runs on an empty install, or
+ * replaces the example organization and everything added to it. Never on a real organization, signed in or not, so
+ * nobody can use it to make themselves a coordinator there.
+ */
 export function createOrganization(ctx: Ctx, input: unknown): SessionUser {
-  requireFreshInstall(ctx.db)
+  const { db } = ctx
   const data = parse(setupSchema, input)
-  // Settings before the account: createUser runs its own transaction (they don't nest), and an account
-  // saved without example_data=0 would be mistaken for a legacy demo install on the next start.
-  putSetting(ctx.db, 'org_name', data.orgName)
-  putSetting(ctx.db, 'example_data', '0')
-  const admin = createUser(ctx, data, 'admin')
-  audit(ctx.db, ctx.now(), admin.id, 'Set up Turnout', 'settings', null, data.orgName)
-  return admin
+  const passwordHash = hashPassword(data.password)
+  // One transaction, so a failure half-way leaves the example as it was. createUser runs its own, and they don't nest.
+  return tx(db, () => {
+    // Checked in here, so nothing can change between the check and the delete.
+    // Anyone may replace the example, even signed out: its sign-ins are public, so asking for one would protect nothing.
+    if (hasUsers(db) && !isExample(db)) throw alreadySetUp()
+    clearData(db)
+    addStarterSkills(db)
+    putSetting(db, 'org_name', data.orgName)
+    putSetting(db, 'example_data', '0')
+    const id = run(
+      db,
+      "INSERT INTO users (email, password_hash, role, full_name, created_at) VALUES (?, ?, 'admin', ?, ?)",
+      data.email,
+      passwordHash,
+      data.fullName,
+      ctx.now()
+    )
+    audit(db, ctx.now(), id, 'Set up Turnout', 'settings', null, data.orgName)
+    return { id, email: data.email, role: 'admin', fullName: data.fullName }
+  })
 }
 
 /** Public, first run only: loads the example organization and its demo accounts. */
 export function loadExample(ctx: Ctx): null {
-  requireFreshInstall(ctx.db)
+  if (hasUsers(ctx.db)) throw alreadySetUp()
   seedDemo(ctx.db)
   return null
 }
 
-/** Installs from before first-run setup were always demo-seeded; label them as the example. */
+/**
+ * Installs from before first-run setup were always demo-seeded; label them as the example. Only with the demo
+ * coordinator there: the example can be replaced, and a setup cut off half-way also has an account and no label.
+ */
 export function migrateLegacyInstall(db: Db): void {
   if (hasUsers(db) && get(db, 'example_data') === undefined) {
-    putSetting(db, 'example_data', '1')
-    if (get(db, 'org_name') === undefined) putSetting(db, 'org_name', EXAMPLE_ORGANIZATION)
+    const demo = one(db, 'SELECT 1 AS x FROM users WHERE email = ?', DEMO_ADMIN.email) !== undefined
+    putSetting(db, 'example_data', demo ? '1' : '0')
+    if (demo && get(db, 'org_name') === undefined) putSetting(db, 'org_name', EXAMPLE_ORGANIZATION)
   }
+}
+
+/** Organizations set up before every new one got the starter skills: add them, unless there are skills already. */
+export function backfillSkills(db: Db): void {
+  if (get(db, 'example_data') === '0' && !one(db, 'SELECT 1 AS x FROM skills LIMIT 1')) tx(db, () => addStarterSkills(db))
 }

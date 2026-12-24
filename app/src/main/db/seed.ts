@@ -12,6 +12,7 @@ import { hashPassword } from '../services/auth'
 import { prettyStamp, toStamp } from '@shared/time'
 import { DEMO_ADMIN, DEMO_VOLUNTEER, EXAMPLE_ORGANIZATION } from '@shared/types'
 
+/** Every organization starts with these: skills can't be added in the app, and matching needs some to work with. */
 const SKILLS = [
   'Spanish translator',
   'Web designer',
@@ -58,6 +59,18 @@ const ACTIVITIES: { title: string; type: string; description: string; location: 
   { title: 'Free Health Screening Day', type: 'Health', description: 'Help with check-in and translation at a free blood pressure screening.', location: 'Riverside Clinic Parking Lot', day: 27, hour: 9, length: 5, capacity: 8, skills: ['Spanish translator', 'First aid / CPR'] }
 ]
 
+/** Deletes every row except the settings. Call it inside a transaction. */
+export function clearData(db: Db): void {
+  for (const t of ['audit_log', 'certificates', 'notifications', 'hour_logs', 'invites', 'signups', 'activity_skills', 'activities', 'availability', 'volunteer_skills', 'volunteer_profiles', 'skills', 'users']) {
+    db.exec(`DELETE FROM ${t}`)
+  }
+}
+
+/** Adds the starter skills and returns their ids by name. Call it inside a transaction. */
+export function addStarterSkills(db: Db): Map<string, number> {
+  return new Map(SKILLS.map((s) => [s, run(db, 'INSERT INTO skills (name) VALUES (?)', s)]))
+}
+
 /** Empties every table, then fills them with the demo nonprofit. */
 export function seedDemo(db: Db, now: Date = new Date()): void {
   const stamp = (day: number, hour: number): string => {
@@ -69,12 +82,8 @@ export function seedDemo(db: Db, now: Date = new Date()): void {
   const nowStamp = toStamp(now)
 
   tx(db, () => {
-    for (const t of ['audit_log', 'certificates', 'notifications', 'hour_logs', 'signups', 'activity_skills', 'activities', 'availability', 'volunteer_skills', 'volunteer_profiles', 'skills', 'users']) {
-      db.exec(`DELETE FROM ${t}`)
-    }
-
-    const skillId = new Map<string, number>()
-    for (const s of SKILLS) skillId.set(s, run(db, 'INSERT INTO skills (name) VALUES (?)', s))
+    clearData(db)
+    const skillId = addStarterSkills(db)
 
     // Hashing is slow on purpose, so hash the shared demo password once.
     const volunteerHash = hashPassword(DEMO_VOLUNTEER.password)

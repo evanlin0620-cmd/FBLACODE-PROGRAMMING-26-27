@@ -8,7 +8,7 @@ import { CalendarDays, CalendarPlus, Clock, MapPin, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CapacityBar, Pill, SignupPill } from '@/components/status'
-import { refreshNavCounts, useMutation } from '@/lib/hooks'
+import { pendingCancels, refreshNavCounts, refreshSignups, useMutation } from '@/lib/hooks'
 import { fmtDay, fmtRange } from '@/lib/format'
 import { cn, withViewTransition } from '@/lib/utils'
 import type { Activity, ActivityType } from '@shared/types'
@@ -16,9 +16,6 @@ import { TYPE_STYLE, typeGradient } from '@/lib/activity-style'
 
 /** How long a cancel waits for Undo before it's sent. */
 const UNDO_MS = 5000
-/** Cancels still inside their Undo window. Closing the app sends them, so none is silently dropped. */
-const unsent = new Set<() => void>()
-window.addEventListener('pagehide', () => unsent.forEach((send) => send()))
 
 /** Names a band for the card-to-page flight; the `shared` class times it in main.css. */
 const sharedBand = (id: number): React.CSSProperties =>
@@ -144,21 +141,29 @@ export function SignupButton({
     const undo = (): void => {
       if (state !== 'waiting') return
       state = 'undone'
-      unsent.delete(commit)
+      pendingCancels.delete(commit)
       toast.dismiss(id)
       setLeaving(null)
       toast.success(waitlisted ? 'You’re still on the waitlist' : 'Your spot is still yours')
     }
-    const commit = async (): Promise<void> => {
-      if (state !== 'waiting') return
+    let sending: Promise<boolean> | undefined
+    const commit = (quiet = false): Promise<boolean> => {
+      if (state !== 'waiting') return sending ?? Promise.resolve(true)
       state = 'sent'
-      unsent.delete(commit)
       // Past the point of no return: Undo goes now, and the button shows its spinner while the cancel is sent.
       setLeaving(null)
-      const ok = (await cancel.run(activity.id)) !== undefined
-      if (!ok) return
-      withViewTransition(onChange)
-      refreshNavCounts()
+      sending = cancel
+        .run(activity.id)
+        .then((result) => {
+          if (result === undefined) return false
+          if (!quiet) {
+            refreshSignups()
+            refreshNavCounts()
+          }
+          return true
+        })
+        .finally(() => pendingCancels.delete(commit))
+      return sending
     }
     const id = toast(
       waitlisted ? `Left the waitlist for ${activity.title}` : `Cancelled ${activity.title}`,
@@ -173,7 +178,7 @@ export function SignupButton({
         onDismiss: () => void commit()
       }
     )
-    unsent.add(commit)
+    pendingCancels.add(commit)
     setLeaving({ undo })
   }
 

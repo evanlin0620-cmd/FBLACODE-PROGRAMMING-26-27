@@ -1,0 +1,138 @@
+/** The Help assistant: real questions from beginners, spelling mistakes, and questions it must not answer. */
+import { describe, expect, it } from 'vitest'
+import { answer, FAQS, search } from '../../src/shared/help'
+import type { Role } from '../../src/shared/types'
+
+const ROLES: Role[] = ['volunteer', 'admin']
+
+const VOLUNTEER: [question: string, id: string][] = [
+  // Asked by a 67-year-old beginner with little English, word for word
+  ['how i make my own account', 'create-account'],
+  ['how i sign paper for hours', 'log-hours'],
+  ['what mean shift', 'what-is-shift'],
+  ['is it free or i pay', 'cost'],
+  ['how do i change password', 'password'],
+  ['forgot pasword', 'password'],
+  ['can my grandson come', 'bring-someone'],
+  ['where is my sertificate', 'certificate'],
+  ['i cannot come saturday', 'cancel-shift'],
+  ['this name is not me', 'change-name'],
+  ['how to put I speak vietnamese', 'profile'],
+  ['i want help in the morning monday to friday', 'profile'],
+  ['who is coordinator', 'contact'],
+  ['phone number of office', 'contact'],
+  ['what clothes i wear', 'shift-details'],
+  ['bus how to go there', 'shift-details'],
+  ['change my name wrong spelling', 'change-name'],
+  ['i am sick tomorrow', 'cancel-shift'],
+  ['letter bigger i cannot see', 'text-size'],
+  ['how long i wait for approve', 'hours-pending'],
+  ['how many hour i have now', 'hours-total'],
+  ['how to print my certificate', 'certificate'],
+  ['what is quarter hour', 'log-hours'],
+  ['what is waitlist', 'waitlist'],
+  ['why my hours is pending', 'hours-pending'],
+  // From other testers
+  ['how do i change my email address', 'change-name'],
+  ['i cant come on tuesday anymore', 'cancel-shift'],
+  ['keyboard', 'keyboard'],
+  // Longer sentences, everyday words and words spelled as they sound
+  ['Something came up at work. How do I take my name off Thursday’s list?', 'cancel-shift'],
+  ['how meny hours do i hav so far', 'hours-total'],
+  ['my hours so far', 'hours-total'],
+  ['wat shoud i ware', 'shift-details'],
+  ['wer do i turn shift alerts on', 'notifications'],
+  ['how to use this app', 'getting-started'],
+  ['delete my account', 'create-account'],
+  ['need my own login', 'create-account'],
+  ['i am late', 'contact'],
+  // The links on the page itself
+  ['cancel a shift', 'cancel-shift'],
+  ['how does the waitlist work', 'waitlist'],
+  ['get a certificate', 'certificate']
+]
+
+const COORDINATOR: [question: string, id: string][] = [
+  ['how do I add another coordinator', 'admin-add-coordinator'],
+  ['how do I add a volunteer', 'admin-add-volunteers'],
+  ['make the text bigger', 'text-size'],
+  ['how do i set up my own organization', 'own-organization'],
+  ['how do i ad a new evnt', 'admin-create-activity'],
+  ['The picnic was called off. How do I take it off the list?', 'admin-delete'],
+  ['How do I export last month’s volunteer hours for our board meeting?', 'admin-report'],
+  // The links on the page itself
+  ['find a Spanish translator', 'admin-find-volunteer'],
+  ['why can’t I delete an activity', 'admin-delete'],
+  ['export a report', 'admin-report']
+]
+
+/** The right topic comes first, shown as "Did you mean" because part of the question isn't understood or another topic is close. */
+const GUESSES: [role: Role, question: string, id: string][] = [
+  ['volunteer', 'Can I reserve a place at the Saturday food pantry from here?', 'signup-shift'],
+  ['volunteer', 'were do i put the ours i workd', 'log-hours'],
+  ['volunteer', 'Where is the Saturday cleanup, and how do I get there?', 'shift-details'],
+  ['admin', 'Can I remove the coat drive I created from the activity list?', 'admin-delete'],
+  ['admin', 'Where do I approve the time people submitted after yesterday’s cleanup?', 'admin-approve'],
+  ['admin', 'montly hours spreadsheet', 'admin-report']
+]
+
+describe('help search', () => {
+  it.each(VOLUNTEER)('volunteer: %s -> %s', (q, id) => {
+    const r = search(q, 'volunteer')
+    expect([r.faqs[0]?.id, r.sure]).toEqual([id, true])
+  })
+
+  it.each(COORDINATOR)('coordinator: %s -> %s', (q, id) => {
+    const r = search(q, 'admin')
+    expect([r.faqs[0]?.id, r.sure]).toEqual([id, true])
+  })
+
+  it.each(GUESSES)('%s, as a guess: %s -> %s', (role, q, id) => {
+    expect(answer(q, role)[0]?.id).toBe(id)
+  })
+
+  it.each(ROLES)('finds every %s topic first by its own question, and has each id once', (role) => {
+    const mine = FAQS.filter((f) => f.roles.includes(role))
+    for (const f of mine) expect(answer(f.question, role)[0]?.id, f.question).toBe(f.id)
+    expect(new Set(mine.map((f) => f.id)).size).toBe(mine.length)
+  })
+
+  it.each([
+    'asdf',
+    'asdfghjkl',
+    'qwzx plorb',
+    'what is the weather today',
+    'will it rain on saturday',
+    'tell me a joke',
+    'who is the president',
+    'what time is it',
+    'how do i cook rice',
+    'play some music',
+    '???',
+    ''
+  ])('has no answer for “%s”', (q) => {
+    for (const role of ROLES) expect(search(q, role)).toEqual({ faqs: [], sure: false })
+  })
+
+  it('never gives a role the other role’s topics', () => {
+    const questions = [...VOLUNTEER, ...COORDINATOR].map(([q]) => q).concat(FAQS.map((f) => f.question))
+    for (const role of ROLES)
+      for (const q of questions)
+        expect(answer(q, role, FAQS.length).every((f) => f.roles.includes(role)), `${role}: ${q}`).toBe(true)
+  })
+
+  it('says it is not sure when it only understood part of the question', () => {
+    const r = search('certificate for my dog wedding', 'volunteer')
+    expect([r.faqs[0]?.id, r.sure]).toEqual(['certificate', false])
+  })
+
+  it.each(['whats the wifi password', 'How do I pay my water bill?', 'call my dentist for me'])('only guesses at “%s”', (q) => {
+    expect(search(q, 'volunteer').sure).toBe(false)
+  })
+
+  it('fixes long misspelled words but leaves short ones alone', () => {
+    expect(answer('certifcate', 'volunteer')[0]?.id).toBe('certificate')
+    expect(answer('how to cancle shfit', 'volunteer')[0]?.id).toBe('cancel-shift')
+    expect(answer('pat', 'volunteer')).toEqual([]) // one letter from "pay"
+  })
+})

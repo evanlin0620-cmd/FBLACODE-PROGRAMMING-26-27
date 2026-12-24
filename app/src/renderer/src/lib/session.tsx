@@ -15,6 +15,7 @@ import {
 } from 'react'
 import { DEFAULT_ORGANIZATION, type SessionUser, type SetupStatus } from '@shared/types'
 import { toast } from 'sonner'
+import { flushCancels } from './hooks'
 import { api } from './api'
 
 interface SessionValue {
@@ -100,6 +101,8 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
   }, [themePref])
 
   const logout = useCallback(async () => {
+    // Its own message says why; staying signed in keeps that message on screen, and logging out again works.
+    if (!(await flushCancels())) throw new Error('A cancelled shift was not saved')
     await api('auth.logout')
     // Toasts belong to the session that raised them; one paused under the pointer outlived sign-out.
     toast.dismiss()

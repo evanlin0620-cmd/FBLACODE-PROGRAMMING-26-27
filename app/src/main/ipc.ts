@@ -125,12 +125,16 @@ const handlers: Handlers = {
     // Prints whatever the window is showing (a report or a certificate) to a PDF file.
     return saveFile(`${safeName}.pdf`, [{ name: 'PDF', extensions: ['pdf'] }], async (path) => {
       const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+      const background = win.getBackgroundColor()
       // Paper is white: print in the light theme even when the app is dark, then restore it.
       const unDark = "document.documentElement.classList.contains('dark') && (document.documentElement.classList.remove('dark'), true)"
       const wasDark = (await win.webContents.executeJavaScript(unDark)) === true
       try {
+        // Chromium paints the window background outside the document margins.
+        win.setBackgroundColor('#ffffff')
         writeFileSync(path, await win.webContents.printToPDF({ printBackground: true, pageSize: 'Letter' }))
       } finally {
+        win.setBackgroundColor(background)
         if (wasDark) await win.webContents.executeJavaScript("document.documentElement.classList.add('dark')")
       }
     })

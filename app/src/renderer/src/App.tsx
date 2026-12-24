@@ -43,11 +43,11 @@ function PublicOnly(): React.JSX.Element {
   return needsSetup ? <Navigate to="/welcome" replace /> : <Outlet />
 }
 
-/** First-run setup: only while no account exists. */
+/** Setup: while no account exists, or to replace the example organization with a real one. */
 function SetupOnly(): React.JSX.Element {
-  const { user, needsSetup } = useSession()
+  const { user, needsSetup, example } = useSession()
   if (user) return <Navigate to={home(user.role)} replace state={{ welcome: true }} />
-  return needsSetup ? <Outlet /> : <Navigate to="/login" replace />
+  return needsSetup || example ? <Outlet /> : <Navigate to="/login" replace />
 }
 
 /** Logged-in users with an allowed role see the app shell; everyone else is redirected. */

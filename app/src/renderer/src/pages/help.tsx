@@ -2,7 +2,7 @@
  * Help & questions: type a question in your own words and get the best matching
  * answers from the offline guide, or browse every topic for your role.
  */
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input'
 import { PageBody, PageHeader, Panel } from '@/components/page'
 import { Pill } from '@/components/status'
 import { useUser } from '@/lib/session'
-import { answer, FAQS, type Faq } from '@shared/help'
+import { cn } from '@/lib/utils'
+import { FAQS, search, type Faq, type HelpResult } from '@shared/help'
 
 const SHORTCUTS = [
   ['Jump to search', '/'],
@@ -19,12 +20,12 @@ const SHORTCUTS = [
   ['Close a dialog or menu', 'Esc']
 ]
 
-function AnswerCard({ faq, best }: { faq: Faq; best?: boolean }): React.JSX.Element {
+function AnswerCard({ faq, label }: { faq: Faq; label?: 'Best answer' | 'Did you mean' }): React.JSX.Element {
   return (
     // Asking is often an Enter press, so the new answer only fades (no slide) and stays quick.
     <article className="turnout-in rounded-2xl border bg-card p-5 duration-pop ease-snappy fade-in-0">
-      {best && <Pill tone="green">Best answer</Pill>}
-      <h2 className="mt-3 text-lg font-medium">{faq.question}</h2>
+      {label && <Pill tone={label === 'Best answer' ? 'green' : 'gray'}>{label}</Pill>}
+      <h2 className={cn('text-lg font-medium', label && 'mt-3')}>{faq.question}</h2>
       <p className="mt-2 max-w-[65ch] leading-relaxed">{faq.answer}</p>
       {faq.link && (
         <Button variant="secondary" size="sm" className="mt-4" asChild>
@@ -41,14 +42,33 @@ export function HelpPage(): React.JSX.Element {
   const user = useUser()
   const [text, setText] = useState('')
   const [asked, setAsked] = useState('')
-  const results = useMemo(() => (asked ? answer(asked, user.role) : []), [asked, user.role])
+  // A topic picked from a list opens as itself; only typed questions are searched.
+  const [picked, setPicked] = useState<Faq | null>(null)
+  const found = useMemo<HelpResult>(
+    () => (asked ? search(asked, user.role) : { faqs: [], sure: false }),
+    [asked, user.role]
+  )
   const mine = FAQS.filter((f) => f.roles.includes(user.role))
-  const [best, ...related] = results
+  const groups = [...new Set(mine.map((f) => f.group))]
+  const best = picked ?? found.faqs[0]
+  const related = picked ? [] : found.faqs.slice(1)
+
+  // The topic list is below the answer, so bring a newly opened answer back into view.
+  const answerBox = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (picked) answerBox.current?.scrollIntoView({ block: 'nearest' })
+  }, [picked])
 
   const ask = (e?: FormEvent, q = text): void => {
     e?.preventDefault()
     setText(q)
     setAsked(q.trim())
+    setPicked(null)
+  }
+  const open = (f: Faq): void => {
+    setText(f.question)
+    setAsked('')
+    setPicked({ ...f }) // a copy, so choosing the same topic again scrolls back to it
   }
 
   return (
@@ -84,16 +104,23 @@ export function HelpPage(): React.JSX.Element {
                 Ask
               </Button>
             </form>
-            <div aria-live="polite" className="space-y-5">
+            <div ref={answerBox} aria-live="polite" className="scroll-my-6 space-y-5">
               {asked && !best && (
                 <div className="rounded-xl border border-dashed p-6">
                   <p className="font-medium">No answer matched “{asked}”.</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Try different words, or pick a topic from the list.
+                    Try one or two words, like “hours” or “password”, or choose a topic from the list
+                    below.{user.role === 'volunteer' && ' You can also ask your coordinator.'}
                   </p>
                 </div>
               )}
-              {best && <AnswerCard key={best.id} faq={best} best />}
+              {best && (
+                <AnswerCard
+                  key={best.id}
+                  faq={best}
+                  label={picked ? undefined : found.sure ? 'Best answer' : 'Did you mean'}
+                />
+              )}
               {related.length > 0 && (
                 <div>
                   <h2 className="mb-2 text-lg font-medium">Related questions</h2>
@@ -103,7 +130,7 @@ export function HelpPage(): React.JSX.Element {
                         key={f.id}
                         variant="outline"
                         size="sm"
-                        onClick={() => ask(undefined, f.question)}
+                        onClick={() => open(f)}
                       >
                         {f.question}
                       </Button>
@@ -111,7 +138,7 @@ export function HelpPage(): React.JSX.Element {
                   </div>
                 </div>
               )}
-              {!asked && (
+              {!asked && !picked && (
                 <p className="text-sm text-muted-foreground">
                   Try:{' '}
                   {(user.role === 'admin'
@@ -136,27 +163,36 @@ export function HelpPage(): React.JSX.Element {
                 </p>
               )}
             </div>
+            <Panel title="All topics">
+              <div className="-mb-5 gap-x-6 sm:columns-2">
+                {groups.map((g) => (
+                  <section key={g} aria-label={g} className="break-inside-avoid pb-5">
+                    <h3 className="text-sm font-medium">{g}</h3>
+                    <ul className="-mx-2 mt-1 space-y-0.5">
+                      {mine
+                        .filter((f) => f.group === g)
+                        .map((f) => (
+                          <li key={f.id}>
+                            {/* A row presses with a colour, not a scale, so its text never shifts under the pointer. */}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              aria-current={best?.id === f.id ? 'true' : undefined}
+                              className="h-auto w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal text-text-2 hover:bg-muted active:scale-100! not-focus-visible:active:bg-foreground/10 aria-current:bg-accent aria-current:font-medium aria-current:text-foreground"
+                              onClick={() => open(f)}
+                            >
+                              {f.question}
+                            </Button>
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </Panel>
           </div>
 
-          <div className="space-y-5">
-            <Panel title="All topics">
-              <ul className="-mx-2 space-y-0.5">
-                {mine.map((f) => (
-                  <li key={f.id}>
-                    {/* A row presses with a colour, not a scale, so its text never shifts under the pointer. */}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      aria-current={best?.id === f.id ? 'true' : undefined}
-                      className="h-auto w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal hover:bg-muted active:scale-100! not-focus-visible:active:bg-foreground/10 aria-current:bg-accent aria-current:font-medium"
-                      onClick={() => ask(undefined, f.question)}
-                    >
-                      {f.question}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
+          <div>
             <Panel title="Keyboard shortcuts">
               <dl className="space-y-2 text-sm">
                 {SHORTCUTS.map(([label, key]) => (

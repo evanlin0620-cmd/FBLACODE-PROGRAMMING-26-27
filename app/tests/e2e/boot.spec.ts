@@ -7,7 +7,7 @@ test('a fresh install opens on setup, and setting up names the organization and 
   const { app, page } = await launch({ example: false })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.getByRole('heading', { name: 'Set up your organization' })).toBeVisible()
-  await expect(page.getByText('Example data')).toBeVisible()
+  await expect(page.getByText('Example data').first()).toBeVisible()
   await page.screenshot({ path: 'tests/e2e/screenshots/00-welcome.png' })
   // Meaning, not just format: the passwords must match.
   await page.getByLabel('Organization name').fill('Eastside Food Shelf')
@@ -24,6 +24,71 @@ test('a fresh install opens on setup, and setting up names the organization and 
   // Setup runs once: a second call is refused, so nobody can make themselves a coordinator later.
   const again = await page.evaluate(() => (window as unknown as Bridge).api.call('setup.example'))
   expect(again).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+  await app.close()
+})
+
+test('after trying the example, setting up your own organization replaces it', async () => {
+  const { app, page } = await launch({ example: false })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const logout = async (): Promise<void> => {
+    await page.getByRole('button', { name: /^Account menu/ }).click()
+    await page.getByRole('menuitem', { name: 'Log out' }).click()
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  }
+  const setUp = page.getByRole('link', { name: 'Set up your own organization' })
+  const back = page.getByRole('link', { name: 'Back to sign in' })
+  const create = page.getByRole('button', { name: 'Create organization' })
+  await page.getByRole('button', { name: /Try as a coordinator/ }).click()
+  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+  await logout()
+
+  // Looking is free: going back leaves the example as it was.
+  await setUp.click()
+  await expect(page.getByText(/This removes the example data/)).toBeVisible()
+  await back.click()
+  await expect(page.getByRole('button', { name: /Try as a volunteer/ })).toBeVisible()
+
+  // Both screens fit the smallest window and the usual one, light and dark.
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => localStorage.setItem('servehub-theme-v3', t), theme)
+    await page.reload()
+    for (const [width, height] of [[960, 640], [1280, 800]] as const) {
+      await page.setViewportSize({ width, height })
+      await expect(setUp).toBeInViewport({ ratio: 1 })
+      await shot(page, `00d-example-signin-${width}-${theme}`)
+      await setUp.click()
+      await expect(create).toBeInViewport({ ratio: 1 })
+      await expect(back).toBeInViewport({ ratio: 1 })
+      await shot(page, `00e-example-setup-${width}-${theme}`)
+      await back.click()
+    }
+  }
+
+  await setUp.click()
+  await create.click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0) // mistakes first, no question about deleting
+  await page.getByLabel('Organization name').fill('Eastside Food Shelf')
+  await page.getByLabel('Your name').fill('Sam Rivera')
+  await page.getByLabel('Email').fill('sam@eastside.test')
+  await page.getByLabel('Password', { exact: true }).fill('Password1')
+  await page.getByLabel('Confirm password').fill('Password1')
+  await create.click()
+  await expect(page.getByRole('button', { name: 'Keep the example' })).toBeFocused()
+  await shot(page, '00f-example-replace')
+  await page.getByRole('button', { name: 'Keep the example' }).click()
+  await expect(create).toBeFocused()
+  await create.click()
+  await page.getByRole('button', { name: 'Delete and create' }).click()
+  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+  await expect(page.locator('aside').getByText('Eastside Food Shelf')).toBeVisible()
+
+  await page.evaluate(() => (window.location.hash = '#/admin/activities/new'))
+  await page.getByRole('button', { name: /More options/ }).click()
+  await expect(page.getByRole('checkbox', { name: 'First aid / CPR' })).toBeVisible()
+  await logout()
+  await expect(page.getByText('to Eastside Food Shelf')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Try as/ })).toHaveCount(0)
+  await expect(setUp).toHaveCount(0)
   await app.close()
 })
 

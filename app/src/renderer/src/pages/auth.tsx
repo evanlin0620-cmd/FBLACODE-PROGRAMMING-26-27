@@ -25,6 +25,16 @@ import {
   Users,
   type LucideIcon
 } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@/components/ui/alert-dialog'
 import { BrandMark } from '@/components/brand-mark'
 import { cn, withViewTransition } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -193,8 +203,9 @@ function ExampleRoles(): React.JSX.Element {
   const open = async (role: 'volunteer' | 'admin'): Promise<void> => {
     setOpening(role)
     if (needsSetup && (await load.run(undefined)) === undefined) return setOpening(null)
-    if (needsSetup) await refreshSetup()
     const u = await login.run(DEMO[role])
+    // After the login, so setup doesn't flash its "replaces the example" notice on the way out.
+    if (needsSetup) await refreshSetup()
     if (u) land(u)
     else setOpening(null)
   }
@@ -321,9 +332,9 @@ function AuthFrame({
       </section>
       <section
         className={cn(
-          'flex flex-col bg-card px-6 py-10 md:px-12 lg:px-16',
+          'flex flex-col bg-card px-6 py-10 md:px-12 lg:px-16 [@media(max-height:720px)]:py-5',
           // shortcut: 214px is half the sign-in block's height, so it sits where centring put it; retune if that form grows.
-          anchored ? 'justify-start pt-[max(40px,calc(50svh-214px))]' : 'justify-center'
+          anchored ? 'justify-start pt-[max(40px,calc(50svh-214px))]!' : 'justify-center'
         )}
       >
         <div className={cn('mx-auto w-full', wide ? 'max-w-[440px]' : 'max-w-[360px]')}>
@@ -332,6 +343,8 @@ function AuthFrame({
           <p className="mt-1 mb-8 text-sm text-text-2">{subtitle}</p>
           {children}
           {footer && <p className="mt-4 text-center text-sm text-text-2">{footer}</p>}
+          {/* Large text (Ctrl +) can narrow the page until the left panel hides. */}
+          {aside && <div className="mt-10 md:hidden">{aside}</div>}
         </div>
         <p className="mx-auto mt-16 flex items-center gap-2 text-xs text-muted-foreground">
           <Lock className="size-3.5" strokeWidth={1.5} aria-hidden /> Works offline. Your data stays
@@ -343,7 +356,7 @@ function AuthFrame({
 }
 
 function Org({ header = false }: { header?: boolean }): React.JSX.Element {
-  const { org } = useSession()
+  const { org, example } = useSession()
   return (
     <span
       className={
@@ -353,7 +366,7 @@ function Org({ header = false }: { header?: boolean }): React.JSX.Element {
       }
     >
       <span className={header ? 'truncate' : undefined}>{org}</span>
-      {org === EXAMPLE_ORGANIZATION && (
+      {example && (
         <span className="ml-1.5 shrink-0 rounded bg-warning-bg px-1.5 align-middle text-xs leading-5 font-medium text-warning">
           Example data
         </span>
@@ -409,6 +422,16 @@ export function LoginPage(): React.JSX.Element {
           >
             Create an account
           </Link>
+          {example && (
+            <span className="mt-2 block">
+              <Link
+                to="/welcome"
+                className="font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                Set up your own organization
+              </Link>
+            </span>
+          )}
         </>
       }
     >
@@ -456,9 +479,13 @@ export function LoginPage(): React.JSX.Element {
   )
 }
 
-/** First run: name the nonprofit and create its first coordinator, or open the example organization. */
+/**
+ * First run: name the nonprofit and create its first coordinator, or open the example organization.
+ * Reached again from the example's sign-in, where creating an organization replaces the example after a confirmation.
+ */
 export function WelcomePage(): React.JSX.Element {
-  const { refreshSetup } = useSession()
+  const { org, example, refreshSetup } = useSession()
+  const [confirming, setConfirming] = useState(false)
   const [form, setForm] = useState({
     orgName: '',
     fullName: '',
@@ -475,11 +502,18 @@ export function WelcomePage(): React.JSX.Element {
     setForm({ ...form, [k]: e.target.value })
     create.clearField(k)
   }
-  const submit = async (e: FormEvent): Promise<void> => {
+  const submit = (e: FormEvent): void => {
     e.preventDefault()
     check.touchAll()
+    // Nothing is deleted without a yes, and a form with mistakes goes straight to its error lines instead.
+    if (example && setupSchema.safeParse(form).success) setConfirming(true)
+    else void save()
+  }
+  const save = async (): Promise<void> => {
     const u = await create.run(form)
+    setConfirming(false)
     if (!u) return
+    newcomer = '' // someone who joined the example isn't on this organization's sheet
     await refreshSetup()
     toast.success(`${form.orgName.trim()} is set up`, {
       description: 'Add activities, then share Turnout with your volunteers.'
@@ -490,8 +524,29 @@ export function WelcomePage(): React.JSX.Element {
   return (
     <AuthFrame
       title="Set up your organization"
-      subtitle="Create the first coordinator account. Volunteers make their own accounts later."
+      subtitle={
+        example ? (
+          <>
+            Create the first coordinator account.{' '}
+            <span className="font-medium text-warning">
+              This removes the example data, and any accounts and hours added to it.
+            </span>
+          </>
+        ) : (
+          'Create the first coordinator account. Volunteers make their own accounts later.'
+        )
+      }
       aside={<ExampleRoles />}
+      footer={
+        example ? (
+          <Link
+            to="/login"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Back to sign in
+          </Link>
+        ) : undefined
+      }
       wide
     >
       <form onSubmit={submit} noValidate>
@@ -569,6 +624,32 @@ export function WelcomePage(): React.JSX.Element {
           </Button>
         </FieldGroup>
       </form>
+      <AlertDialog
+        open={confirming}
+        onOpenChange={(open) => !create.pending && setConfirming(open)}
+      >
+        <AlertDialogContent aria-busy={create.pending}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete the example data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`This deletes everything in ${org}: every account, activity and hour log, including any you added. ${form.orgName.trim()} starts empty. This can’t be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={create.pending}>Keep the example</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-[color-mix(in_srgb,var(--destructive)_86%,black)]"
+              pending={create.pending}
+              onClick={(e) => {
+                e.preventDefault()
+                void save()
+              }}
+            >
+              Delete and create
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AuthFrame>
   )
 }

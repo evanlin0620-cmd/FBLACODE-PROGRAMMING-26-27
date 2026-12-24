@@ -46,7 +46,7 @@ export interface ApiMap {
   'auth.logout': { in: void; out: null }
   'auth.createAdmin': { in: CreateAdminInput; out: SessionUser }
 
-  // First-run setup (public until someone has an account)
+  // First-run setup (public until a real organization is set up; the example can be replaced by one)
   'setup.status': { in: void; out: SetupStatus }
   'setup.create': { in: SetupInput; out: SessionUser }
   'setup.example': { in: void; out: null }

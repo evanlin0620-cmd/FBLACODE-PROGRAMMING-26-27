@@ -11,6 +11,25 @@ import type { ZodType } from 'zod'
 import type { ApiMap, ApiName } from '@shared/api'
 import { fieldErrors as zodFieldErrors } from '@shared/schemas'
 import { api, ApiError } from './api'
+import { withViewTransition } from './utils'
+
+// A delayed cancellation can finish after its original page has unmounted.
+const signupQueries = new Set<ApiName>([
+  'dashboard.volunteer',
+  'signups.mine',
+  'activities.list',
+  'activities.get'
+])
+export const refreshSignups = (): void => void window.dispatchEvent(new Event('servehub:signups'))
+
+/** Cancellations not saved yet. Each sends itself, without refreshing the page when `quiet`, and says whether it was saved. */
+export const pendingCancels = new Set<(quiet: boolean) => Promise<boolean>>()
+/** Signing out or closing the app sends queued cancellations, and waits for any already in flight. False if one failed. */
+export async function flushCancels(): Promise<boolean> {
+  const saved = await Promise.all(Array.from(pendingCancels, (send) => send(true)))
+  return saved.every(Boolean)
+}
+window.addEventListener('pagehide', () => void flushCancels())
 
 type Args<K extends ApiName> = ApiMap[K]['in'] extends void ? [] : [ApiMap[K]['in']]
 
@@ -68,6 +87,12 @@ export function useQuery<K extends ApiName>(name: K, ...args: Args<K>): Query<Ap
       }),
     []
   )
+  useEffect(() => {
+    if (!signupQueries.has(name)) return
+    const refresh = (): void => withViewTransition(reload)
+    window.addEventListener('servehub:signups', refresh)
+    return () => window.removeEventListener('servehub:signups', refresh)
+  }, [name, reload])
   return { data, error, loading, reload }
 }
 
