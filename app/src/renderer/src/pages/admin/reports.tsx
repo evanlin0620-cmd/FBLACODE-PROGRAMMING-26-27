@@ -4,7 +4,7 @@
  */
 import { memo, useMemo, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Download, FileSpreadsheet, FileText, ShieldCheck } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from 'recharts'
 import { toast } from 'sonner'
@@ -52,8 +52,9 @@ import { useSession } from '@/lib/session'
 import { ACTIVITY_TYPES, type ActivityType, type HoursReport, type ReportFilter, type ReportRow } from '@shared/types'
 import { step } from '@/lib/motion'
 import { typeInk } from '@/lib/activity-style'
+import { fold } from '@shared/fold'
 
-/** How a volunteer reads in the filter's suggestions; typing it exactly is what picks them. */
+/** How a volunteer reads in the filter's suggestions. */
 const volunteerLabel = (v: { fullName: string; email: string }): string =>
   `${v.fullName} (${v.email})`
 
@@ -254,10 +255,15 @@ export function Reports(): React.JSX.Element {
   const [type, setType] = useState('any')
   const [who, setWho] = useState('')
   const volunteers = useQuery('volunteers.search', {})
-  const volunteerId = useMemo(
-    () => new Map(volunteers.data?.map((v) => [volunteerLabel(v), v.userId])),
-    [volunteers.data]
-  ).get(who.trim())
+  // A suggestion, or a name or email typed by hand. A name two people share picks nobody.
+  const matches = useMemo(() => {
+    const typed = fold(who.trim())
+    if (!typed) return []
+    return (volunteers.data ?? []).filter((v) =>
+      [volunteerLabel(v), v.fullName, v.email].some((t) => fold(t) === typed)
+    )
+  }, [volunteers.data, who])
+  const volunteerId = matches.length === 1 ? matches[0]!.userId : undefined
   const filter: ReportFilter = {
     from: from || undefined,
     to: to || undefined,
@@ -354,7 +360,13 @@ export function Reports(): React.JSX.Element {
                   email, so two people with the same name stay apart. */}
               <FormField
                 label="Volunteer"
-                error={invalidVolunteer ? 'Pick a name from the suggestions.' : undefined}
+                error={
+                  matches.length > 1
+                    ? `${matches.length} volunteers have this name. Pick one from the suggestions.`
+                    : invalidVolunteer
+                      ? 'Pick a name from the suggestions.'
+                      : undefined
+                }
               >
                 {(p) => (
                   <>
@@ -400,6 +412,13 @@ export function Reports(): React.JSX.Element {
                     {r.filter.to ? fmtDate(r.filter.to) : 'today'}
                     {r.filter.type ? ` · ${r.filter.type}` : ''}
                   </p>
+                  {/* Without the name, one person's report reads as the whole organization's. */}
+                  {r.filter.volunteerId && (
+                    <p className="mt-1 font-medium">
+                      Volunteer:{' '}
+                      {volunteers.data?.find((v) => v.userId === r.filter.volunteerId)?.fullName}
+                    </p>
+                  )}
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   {/* Figures count up on arrival and tween to the new totals when a filter changes. */}
@@ -478,7 +497,7 @@ export function Reports(): React.JSX.Element {
 
                     <Panel
                       title="All entries"
-                      description={`${fmtCount(r.rows.length)} approved entries · ${fmtHours(r.totalHours)} hours`}
+                      description={`${fmtCount(r.rows.length)} approved ${r.rows.length === 1 ? 'entry' : 'entries'} · ${fmtHours(r.totalHours)} hours`}
                     >
                       <EntryLedger rows={r.rows} limit={entries.shown.length} />
                       <ShowMore page={entries} noun="entries" />
@@ -494,21 +513,26 @@ export function Reports(): React.JSX.Element {
   )
 }
 
-/** A verified certificate, printable as a PDF. */
+/** A certificate checked by its code, or one just issued from a volunteer's record; printable as a PDF. */
 export function VerifiedCertificate(): React.JSX.Element {
   const code = useParams().code ?? ''
   const q = useQuery('certificates.verify', code)
+  const issuedTo = (useLocation().state as { volunteerId?: number } | null)?.volunteerId
   const pdf = useMutation('reports.savePdf')
   return (
     <>
       <PageHeader
-        title="Certificate is valid"
-        subtitle={`Code ${code} matches our records.`}
+        title={issuedTo ? 'Certificate issued' : 'Certificate is valid'}
+        subtitle={
+          issuedTo
+            ? `Its code is ${code}. Reports can check it any time.`
+            : `Code ${code} matches our records.`
+        }
         actions={
           <>
             <Button variant="outline" asChild>
-              <Link to="/admin/reports">
-                <ArrowLeft aria-hidden /> Reports
+              <Link to={issuedTo ? `/admin/volunteers/${issuedTo}` : '/admin/reports'}>
+                <ArrowLeft aria-hidden /> {issuedTo ? 'Volunteer' : 'Reports'}
               </Link>
             </Button>
             <Button

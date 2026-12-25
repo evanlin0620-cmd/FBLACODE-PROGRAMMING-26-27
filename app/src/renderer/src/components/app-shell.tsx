@@ -3,7 +3,7 @@
  * (each marked with its activity-type dot), and the account menu at the bottom. Keyboard shortcuts:
  * "/" jumps to the page's search box, "?" opens Help.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   Award,
@@ -17,6 +17,7 @@ import {
   FileText,
   History,
   Home,
+  KeyRound,
   Loader2,
   LogOut,
   Mail,
@@ -48,6 +49,7 @@ import { useSession, useUser, type ThemePref } from '@/lib/session'
 import { api } from '@/lib/api'
 import { fmtDay, initials, today } from '@/lib/format'
 import { typeInk } from '@/lib/activity-style'
+import { LEAVE, unsaved } from '@/lib/unsaved'
 import { cn } from '@/lib/utils'
 import { BrandMark } from '@/components/brand-mark'
 import type { Activity } from '@shared/types'
@@ -78,13 +80,16 @@ const NAV: Record<'volunteer' | 'admin', NavItem[]> = {
   ]
 }
 
+const ACCOUNT: NavItem = { to: '/account', label: 'My account', icon: KeyRound }
+
 /** Occasional pages: in the account menu. */
 const MENU: Record<'volunteer' | 'admin', NavItem[]> = {
-  volunteer: [{ to: '/profile', label: 'My profile', icon: User }],
+  volunteer: [{ to: '/profile', label: 'My profile', icon: User }, ACCOUNT],
   admin: [
     { to: '/admin/outbox', label: 'Email outbox', icon: Mail },
     { to: '/admin/audit', label: 'Audit log', icon: History },
-    { to: '/admin/settings', label: 'Settings', icon: Settings }
+    { to: '/admin/settings', label: 'Settings', icon: Settings },
+    ACCOUNT
   ]
 }
 
@@ -188,6 +193,14 @@ export function AppShell(): React.JSX.Element {
   useEffect(() => {
     if (arrived.current) toast.dismiss()
     arrived.current = true
+  }, [pathname])
+
+  // Every page opens at its top, and its heading takes the focus unless the page focused a field of its own.
+  const main = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    main.current!.scrollTop = 0
+    if (!main.current!.contains(document.activeElement))
+      main.current!.querySelector('h1')?.focus({ preventScroll: true })
   }, [pathname])
 
   // Keyboard shortcuts. Ignored while typing in a field.
@@ -337,6 +350,10 @@ export function AppShell(): React.JSX.Element {
               side="top"
               align="start"
               className="w-[var(--radix-dropdown-menu-trigger-width)]"
+              // The page it opened already has the focus; don't pull it back to the menu.
+              onCloseAutoFocus={(e) => {
+                if (main.current?.contains(document.activeElement)) e.preventDefault()
+              }}
             >
               <DropdownMenuLabel className="font-normal">
                 <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
@@ -380,11 +397,11 @@ export function AppShell(): React.JSX.Element {
                 onSelect={async (e) => {
                   // The menu stays open with a spinner until the session has really ended.
                   e.preventDefault()
-                  if (leaving) return
+                  if (leaving || (unsaved.ask && !(await unsaved.ask()))) return
                   setLeaving(true)
                   try {
                     await logout()
-                    navigate('/login')
+                    navigate('/login', { state: LEAVE })
                   } catch {
                     setLeaving(false)
                     toast.error('Could not log out. Try again.')
@@ -399,7 +416,7 @@ export function AppShell(): React.JSX.Element {
       </aside>
 
       {/* relative: absolute children (sr-only text, chart layers) scroll inside main instead of stretching the page */}
-      <main id="main" className="relative min-w-0 flex-1 overflow-y-auto">
+      <main ref={main} id="main" className="relative min-w-0 flex-1 overflow-y-auto">
         {/* Keyed by page so each page change gets the short fade-and-rise; reduced motion turns it off. */}
         <div key={pathname} className={calm ? undefined : 'animate-page'}>
           <Outlet />

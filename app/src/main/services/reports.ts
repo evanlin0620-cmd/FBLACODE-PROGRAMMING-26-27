@@ -45,7 +45,12 @@ export function volunteerDashboard(ctx: Ctx): VolunteerDashboard {
       'SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL',
       user.id
     )!.n,
-    recommendations: recommend(upcomingOpen, profile, 3)
+    // A shift that overlaps one they hold would be refused, so it's never suggested.
+    recommendations: recommend(
+      upcomingOpen.filter((a) => !upcomingOpen.some((m) => m.mySignup && m.startAt < a.endAt && a.startAt < m.endAt)),
+      profile,
+      3
+    )
   }
 }
 
@@ -287,6 +292,17 @@ export function issueCertificate(ctx: Ctx, volunteerId?: unknown): Certificate {
       'CONFLICT',
       'A certificate needs at least one approved shift. Log your hours and wait for approval first.'
     )
+
+  // Nothing changed since the last one: show it again instead of leaving two codes for the same hours.
+  const last = one<{ code: string; issued_at: string; activities: string | null; volunteer_name: string | null; organization: string | null }>(
+    ctx.db,
+    'SELECT code, issued_at, activities, volunteer_name, organization FROM certificates WHERE user_id = ? ORDER BY rowid DESC LIMIT 1',
+    userId
+  )
+  if (last?.activities === JSON.stringify(activities)) {
+    const same = buildCertificate(ctx, last.code, userId, last.issued_at, activities)
+    if (same.volunteerName === last.volunteer_name && same.organization === last.organization) return same
+  }
 
   const code = newCode()
   const issuedAt = ctx.now()

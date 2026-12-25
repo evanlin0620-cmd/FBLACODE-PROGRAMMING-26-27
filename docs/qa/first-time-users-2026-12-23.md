@@ -21,7 +21,9 @@ Picture board: https://www.figma.com/board/agxx4jUjZP0w7kqykFVvOF
 
 ## Serious
 
-**Fixed on 2026-12-23:** 1 to 5 and 8, each with a test (`tests/e2e/fixes.spec.ts`, `tests/e2e/boot.spec.ts`, `tests/unit/setup.test.ts`, `tests/unit/help.test.ts`). The rest are open.
+**Fixed on 2026-12-23:** 1 to 5 and 8, each with a test (`tests/e2e/fixes.spec.ts`, `tests/e2e/boot.spec.ts`, `tests/unit/setup.test.ts`, `tests/unit/help.test.ts`).
+
+**Fixed on 2026-12-24:** 6, 7, 9 to 16 and everything under Smaller except its last line, which lists new features, not faults. Tests: `tests/e2e/first-time.spec.ts`, `tests/unit/account.test.ts` and additions to the other unit files.
 
 | # | Problem | Found by | Checked | Likely fix |
 |---|---|---|---|---|

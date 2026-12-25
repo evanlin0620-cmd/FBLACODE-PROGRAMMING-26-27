@@ -1,7 +1,8 @@
 /** Volunteer directory (search by name or skill) and each volunteer's record. */
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, Award, Search, UserX } from 'lucide-react'
+import { ArrowLeft, Award, KeyRound, Search, UserPlus, UserX } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -22,6 +23,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle
@@ -29,10 +31,10 @@ import {
 import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
 import { TypeMark } from '@/components/activity'
 import { HourPill, Meter, Pill, SignupPill } from '@/components/status'
-import { CertificateView } from '@/components/certificate-view'
+import { FormField } from '@/components/form'
 import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { fmtCount, fmtDate, fmtDay, fmtHours, fmtRange, initials } from '@/lib/format'
-import { WEEKDAYS, type Certificate } from '@shared/types'
+import { WEEKDAYS } from '@shared/types'
 
 export function VolunteerDirectory(): React.JSX.Element {
   const [q, setQ] = useState('')
@@ -49,7 +51,7 @@ export function VolunteerDirectory(): React.JSX.Element {
     <>
       <PageHeader
         title="Volunteers"
-        subtitle="Find people by name, email, or skill, like “Spanish” or “Web designer”."
+        subtitle="New volunteers join with “Create an account” on the sign-in screen."
       />
       <PageBody>
         <div className="mb-4 flex flex-wrap gap-2" role="search">
@@ -83,7 +85,13 @@ export function VolunteerDirectory(): React.JSX.Element {
         </div>
         <Loader query={list} skeleton="table">
           {(rows) =>
-            rows.length === 0 ? (
+            rows.length === 0 && !q.trim() && skill === 'any' ? (
+              <EmptyState
+                icon={<UserPlus />}
+                title="No volunteers yet"
+                description="Volunteers make their own accounts. Log out, then have each person choose “Create an account” on this computer’s sign-in screen. They show up here right away."
+              />
+            ) : rows.length === 0 ? (
               <EmptyState
                 icon={<UserX />}
                 title="No volunteers match"
@@ -156,11 +164,84 @@ export function VolunteerDirectory(): React.JSX.Element {
   )
 }
 
+/** For someone who forgot theirs: the coordinator picks a new password and tells them in person. */
+function ResetPassword({ userId, name }: { userId: number; name: string }): React.JSX.Element {
+  const reset = useMutation('volunteers.resetPassword')
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const show = (next: boolean): void => {
+    if (reset.pending) return
+    setOpen(next)
+    setPassword('')
+    reset.clearField('password')
+  }
+  const submit = async (e: FormEvent): Promise<void> => {
+    e.preventDefault()
+    if ((await reset.run({ userId, password })) === undefined) return
+    setOpen(false)
+    toast.success(`New password set for ${name}.`, {
+      description: 'Tell them in person. They can change it in My account.'
+    })
+  }
+  return (
+    <>
+      <Button variant="outline" onClick={() => show(true)}>
+        <KeyRound aria-hidden /> Reset password
+      </Button>
+      <Dialog open={open} onOpenChange={show}>
+        <DialogContent aria-busy={reset.pending} showCloseButton={!reset.pending}>
+          <DialogHeader>
+            <DialogTitle className="[overflow-wrap:anywhere]">Set a new password for {name}?</DialogTitle>
+            <DialogDescription>
+              Their old password stops working. Make sure you’re giving it to the right person.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submit} noValidate>
+            <FormField
+              label="New password"
+              error={reset.fieldErrors.password}
+              hint="At least 8 characters, with a letter and a number."
+            >
+              {(p) => (
+                // Shown as typed: the coordinator has to read it out.
+                <Input
+                  {...p}
+                  autoFocus
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    reset.clearField('password')
+                  }}
+                />
+              )}
+            </FormField>
+            <DialogFooter className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={reset.pending}
+                onClick={() => show(false)}
+              >
+                Keep the old one
+              </Button>
+              <Button type="submit" pending={reset.pending}>
+                Set password
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
 export function VolunteerRecord(): React.JSX.Element {
   const id = Number(useParams().id)
   const q = useQuery('volunteers.get', id)
   const issue = useMutation('certificates.issue')
-  const [cert, setCert] = useState<Certificate | null>(null)
+  const navigate = useNavigate()
 
   return (
     <>
@@ -178,7 +259,7 @@ export function VolunteerRecord(): React.JSX.Element {
               pending={issue.pending}
               onClick={async () => {
                 const c = await issue.run(id)
-                if (c) setCert(c)
+                if (c) navigate(`/admin/certificates/${c.code}`, { state: { volunteerId: id } })
               }}
             >
               <Award aria-hidden /> Issue certificate
@@ -254,6 +335,9 @@ export function VolunteerRecord(): React.JSX.Element {
                       </dd>
                     </div>
                   </dl>
+                  <div className="mt-5 border-t pt-5">
+                    <ResetPassword userId={id} name={profile.fullName} />
+                  </div>
                 </Panel>
               </div>
               <div className="space-y-5">
@@ -278,7 +362,7 @@ export function VolunteerRecord(): React.JSX.Element {
                             {fmtDay(activity.startAt)}
                             {/* One width for every status, so the dates line up. */}
                             <span className="flex w-22 justify-end">
-                              <SignupPill status={status} />
+                              <SignupPill status={status} activity={activity} />
                             </span>
                           </span>
                         </li>
@@ -326,21 +410,6 @@ export function VolunteerRecord(): React.JSX.Element {
           )}
         </Loader>
       </PageBody>
-
-      <Dialog open={cert !== null} onOpenChange={(o) => !o && setCert(null)}>
-        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-[820px]">
-          <DialogHeader>
-            <DialogTitle>Certificate issued</DialogTitle>
-          </DialogHeader>
-          {cert && <CertificateView cert={cert} />}
-          <DialogFooter className="items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              To save a PDF later, enter the code in Reports under Verify a certificate.
-            </p>
-            <Button onClick={() => setCert(null)}>Done</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

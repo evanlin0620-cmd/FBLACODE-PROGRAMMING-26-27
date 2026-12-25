@@ -37,12 +37,12 @@ The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@
 | Track completed hours | My hours, plus the dashboard's hour tally toward a personal goal and a reminder of finished shifts still owed hours |
 | Admin can create, update, and delete activities | Activities (`pages/admin/activities.tsx`, `services/activities.ts`). Delete is refused once hours are logged; cancel instead. |
 | Volunteers browse and sign up for shifts | Find activities, then Sign up |
-| Log hours; admin approves or rejects | My hours and Hour approvals (bulk approve; rejecting requires a reason) |
+| Log hours; admin approves or rejects | My hours and Hour approvals (bulk approve; rejecting, or reopening an approval, requires a reason) |
 | Community Service certificate | My hours → Get my certificate (saved as a PDF, with a verification code) |
 | Search activities by date, skill, or type | Find activities filters |
 | Search volunteers by name or skill | Volunteers ("Spanish" finds translators) |
 | Data saved when the app closes | SQLite file in the user's app-data folder (`src/main/db`) |
-| Secure login and role-based access | Salted scrypt password hashes. Every backend call checks the role (`services/context.ts`). |
+| Secure login and role-based access | Salted scrypt password hashes. Every backend call checks the role (`services/context.ts`). People change their own password in My account; a coordinator can reset a volunteer's. |
 | Validation and no crashes | zod rules check format; services check meaning (see below). Errors show under the field or as a message, never a crash. |
 | Bonus: email simulator | Every confirmation, waitlist move, and approval goes to Notifications. Admins see all of them in Email outbox. |
 | Bonus: data visualization | Impact dashboard and Reports charts |

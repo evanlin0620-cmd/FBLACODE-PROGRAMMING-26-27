@@ -115,7 +115,7 @@ export function outbox(ctx: Ctx, q?: unknown): Notification[] {
   const search = contains(typeof q === 'string' ? q.trim() : '')
   return all<NotificationRow>(
     ctx.db,
-    `${NOTIFICATION_SELECT} WHERE u.email LIKE ? ESCAPE '\\' OR n.subject LIKE ? ESCAPE '\\' ORDER BY n.id DESC LIMIT ${RECENT_LIMIT}`,
+    `${NOTIFICATION_SELECT} WHERE fold(u.email) LIKE ? ESCAPE '\\' OR fold(n.subject) LIKE ? ESCAPE '\\' ORDER BY n.id DESC LIMIT ${RECENT_LIMIT}`,
     search,
     search
   ).map(toNotification)

@@ -179,7 +179,11 @@ test('W9 activities: the long title fits; capacity cannot drop below confirmed',
   expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBe(0)
   await shot('w9-long-title')
   // A busy upcoming shift: shrink it below its confirmed count.
-  const list = (await call(page, 'activities.list', {})).data as { id: number; confirmed: number }[]
+  const list = (await call(page, 'activities.list', {})).data as {
+    id: number
+    confirmed: number
+    capacity: number
+  }[]
   const busy = list.find((a) => a.confirmed >= 2)!
   await go(`/admin/activities/${busy.id}`)
   await page.getByLabel('Volunteer slots').fill('1')
@@ -190,6 +194,7 @@ test('W9 activities: the long title fits; capacity cannot drop below confirmed',
     )
   ).toBeVisible()
   await shot('w9-capacity')
+  await page.getByLabel('Volunteer slots').fill(String(busy.capacity)) // or W10 is asked about unsaved changes
 })
 
 test('W10 reports: the volunteer filter opens fast; Save as PDF prints every entry', async () => {

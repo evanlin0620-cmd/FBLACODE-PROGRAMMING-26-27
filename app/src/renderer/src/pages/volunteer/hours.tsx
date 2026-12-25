@@ -78,7 +78,7 @@ function LogHoursForm({
       <p className="text-sm text-muted-foreground">
         {sent && (
           <span className="mb-2 block text-foreground">
-            Sent {fmtHours(sent.hours)} h for {sent.title}. It counts once an admin approves it.
+            Sent {fmtHours(sent.hours)} h for {sent.title}. It counts once a coordinator approves it.
           </span>
         )}
         No finished shifts are waiting for hours. After a shift you were confirmed for ends, it
@@ -179,7 +179,7 @@ export function MyHours(): React.JSX.Element {
     <>
       <PageHeader
         title="My hours"
-        subtitle="Log hours after each shift. They count once an admin approves them."
+        subtitle="Log hours after each shift. They count once a coordinator approves them."
         actions={
           <Button asChild variant={shifts.data?.length === 0 && approved > 0 ? 'default' : 'outline'}>
             <Link to="/certificate">

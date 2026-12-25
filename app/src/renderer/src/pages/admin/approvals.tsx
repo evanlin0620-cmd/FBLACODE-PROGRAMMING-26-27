@@ -30,6 +30,7 @@ import { FormField } from '@/components/form'
 import { refreshNavCounts, useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { fmtCount, fmtDate, fmtHours, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { fold } from '@shared/fold'
 import type { HourStatus } from '@shared/types'
 
 export function Approvals(): React.JSX.Element {
@@ -40,7 +41,7 @@ export function Approvals(): React.JSX.Element {
     <>
       <PageHeader
         title="Hour approvals"
-        subtitle="Check each entry, then approve it or send it back with a reason. Volunteers are notified right away."
+        subtitle="Check each entry, then approve it or send it back with a reason. Volunteers see your decision in Notifications."
       />
       <PageBody>
         {/* The table sits in a TabsContent so each tab's aria-controls points at a real panel. */}
@@ -89,15 +90,19 @@ function ApprovalRows({
   const [reason, setReason] = useState('')
   const list = useQuery('hours.forReview', tab)
   const review = useMutation('hours.review')
+  const reopen = useMutation('hours.reopen')
+  // One dialog asks for the reason: sending back waiting entries, or reopening an approved one.
+  const reopening = tab === 'approved'
+  const asking = reopening ? reopen : review
   const [approving, setApproving] = useState<number | 'bulk' | null>(null)
 
   const rows = useMemo(() => {
-    const term = q.trim().toLowerCase()
+    const term = fold(q.trim())
     return (list.data ?? []).filter(
       (h) =>
         !term ||
-        h.volunteerName.toLowerCase().includes(term) ||
-        h.activityTitle.toLowerCase().includes(term)
+        fold(h.volunteerName).includes(term) ||
+        fold(h.activityTitle).includes(term)
     )
   }, [list.data, q])
   const page = useShowMore(rows, [tab, q])
@@ -109,12 +114,15 @@ function ApprovalRows({
 
   const decide = async (
     ids: number[],
-    decision: 'approved' | 'rejected',
+    decision: 'approved' | 'rejected' | 'reopened',
     note = ''
   ): Promise<boolean> => {
     setBusy(true)
-    const r = await review.run({ ids, decision, note })
-    if (!r) {
+    const r =
+      decision === 'reopened'
+        ? await reopen.run({ id: ids[0]!, note })
+        : await review.run({ ids, decision, note })
+    if (r === undefined) {
       setApproving(null)
       setBusy(false)
       return false
@@ -200,10 +208,9 @@ function ApprovalRows({
                           <TableHead>Date</TableHead>
                           <TableHead className="text-right">Hours</TableHead>
                           {/* Every Waiting row is "Pending", so that tab trades the status column for actions to fit 960px. */}
-                          {tab === 'pending' ? (
+                          {tab !== 'pending' && <TableHead>Status</TableHead>}
+                          {tab !== 'rejected' && (
                             <TableHead className="pr-4 text-right">Actions</TableHead>
-                          ) : (
-                            <TableHead>Status</TableHead>
                           )}
                         </TableRow>
                       </TableHeader>
@@ -274,6 +281,19 @@ function ApprovalRows({
                                 <HourPill status={h.status} />
                               </TableCell>
                             )}
+                            {reopening && (
+                              <TableCell className="pr-4 text-right">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={() => setRejecting([h.id])}
+                                  aria-label={`Reopen ${h.volunteerName}, ${h.activityTitle}`}
+                                >
+                                  Reopen
+                                </Button>
+                              </TableCell>
+                            )}
                             {tab === 'pending' && (
                               <TableCell className="pr-4 text-right">
                                 {/* Wraps to a stack when a long name or note squeezes the table at 960px, so Approve stays on screen. */}
@@ -320,22 +340,24 @@ function ApprovalRows({
           if (!o && !busy) {
             setRejecting(null)
             setReason('')
-            review.clearField('note')
+            asking.clearField('note')
           }
         }}
       >
         <DialogContent aria-busy={busy} showCloseButton={!busy}>
           <DialogHeader>
             <DialogTitle>
-              Send{' '}
-              {rejecting && rejecting.length > 1 ? `${rejecting.length} entries` : 'this entry'}{' '}
-              back?
+              {reopening
+                ? 'Reopen these hours?'
+                : `Send ${rejecting && rejecting.length > 1 ? `${rejecting.length} entries` : 'this entry'} back?`}
             </DialogTitle>
             <DialogDescription>
-              The volunteer sees your reason and can log the hours again.
+              {reopening
+                ? 'They go back to Waiting and don’t count until you approve them again. The volunteer sees your reason. A certificate already made still lists them.'
+                : 'The volunteer sees your reason and can log the hours again.'}
             </DialogDescription>
           </DialogHeader>
-          <FormField label="Reason" error={review.fieldErrors.note}>
+          <FormField label="Reason" error={asking.fieldErrors.note}>
             {(p) => (
               <Textarea
                 {...p}
@@ -345,7 +367,7 @@ function ApprovalRows({
                 placeholder="e.g. The sign-in sheet shows 2 hours, not 3."
                 onChange={(e) => {
                   setReason(e.target.value)
-                  review.clearField('note')
+                  asking.clearField('note')
                 }}
               />
             )}
@@ -354,21 +376,21 @@ function ApprovalRows({
             <Button variant="outline" disabled={busy} onClick={() => {
               setRejecting(null)
               setReason('')
-              review.clearField('note')
+              asking.clearField('note')
             }}>
-              Keep reviewing
+              {reopening ? 'Keep approved' : 'Keep reviewing'}
             </Button>
             <Button
-              variant="destructive"
-              pending={(review.pending || busy) && approving === null}
+              variant={reopening ? 'default' : 'destructive'}
+              pending={(review.pending || reopen.pending || busy) && approving === null}
               onClick={async () => {
-                if (rejecting && (await decide(rejecting, 'rejected', reason))) {
+                if (rejecting && (await decide(rejecting, reopening ? 'reopened' : 'rejected', reason))) {
                   setRejecting(null)
                   setReason('')
                 }
               }}
             >
-              Send back
+              {reopening ? 'Reopen' : 'Send back'}
             </Button>
           </DialogFooter>
         </DialogContent>

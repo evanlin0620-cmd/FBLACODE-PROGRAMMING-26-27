@@ -27,8 +27,8 @@ const CONFIGS = [
   { name: '1440-dark', width: 1440, height: 900, dark: true }
 ] as const
 
-const VOLUNTEER = ['/dashboard', '/activities', '/activities/:a', '/shifts', '/hours', '/certificate', '/profile', '/notifications', '/help']
-const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/certificates/:c', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications']
+const VOLUNTEER = ['/dashboard', '/activities', '/activities/:a', '/shifts', '/hours', '/certificate', '/profile', '/notifications', '/help', '/account']
+const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/certificates/:c', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications', '/account']
 
 interface Finding {
   kind: string

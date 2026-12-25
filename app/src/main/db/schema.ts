@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS signups (
   status      TEXT NOT NULL CHECK (status IN ('confirmed', 'waitlisted', 'cancelled')),
   queued_at   TEXT NOT NULL,
   reminded_at TEXT,
+  plan        TEXT NOT NULL DEFAULT '', -- how they'll get there and who's coming, from the sign-up screen
   UNIQUE (activity_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS signups_by_activity ON signups (activity_id, status);

@@ -31,7 +31,7 @@ export function setOrgName(ctx: Ctx, input: unknown): string {
   return name
 }
 
-const isExample = (db: Db): boolean => get(db, 'example_data') === '1'
+export const isExample = (db: Db): boolean => get(db, 'example_data') === '1'
 
 const hasUsers = (db: Db): boolean => one(db, 'SELECT 1 AS x FROM users LIMIT 1') !== undefined
 

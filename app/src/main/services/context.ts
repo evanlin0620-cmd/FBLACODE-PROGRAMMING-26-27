@@ -26,7 +26,7 @@ export function requireUser(ctx: Ctx): SessionUser {
 
 export function requireAdmin(ctx: Ctx): SessionUser {
   const user = requireUser(ctx)
-  if (user.role !== 'admin') throw new AppError('FORBIDDEN', 'Only administrators can do that.')
+  if (user.role !== 'admin') throw new AppError('FORBIDDEN', 'Only coordinators can do that.')
   return user
 }
 

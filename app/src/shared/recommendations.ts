@@ -72,12 +72,15 @@ export function scoreActivity(activity: Activity, profile: Pick<Profile, 'skills
 /** Only real matches are recommended; below this the dashboard says nothing fits well instead of padding the list. */
 export const MIN_MATCH = 50
 
-/** Ranks activities the volunteer hasn't joined yet, best match first. Weak matches (under MIN_MATCH) aren't shown. */
+/**
+ * Ranks activities the volunteer hasn't joined yet, best match first. Weak matches (under MIN_MATCH) aren't shown,
+ * nor is one that earned only skill points: a shift that needs no skills gives everyone 50, which says nothing about them.
+ */
 export function recommend(activities: Activity[], profile: Profile, limit = 3): Recommendation[] {
   return activities
     .filter((a) => a.mySignup === null && a.status === 'open')
     .map((a) => scoreActivity(a, profile))
-    .filter((r) => r.score >= MIN_MATCH)
+    .filter((r) => r.score >= MIN_MATCH && r.factors.some((f) => f.label !== 'Skills' && f.points > 0))
     .sort((x, y) => y.score - x.score || x.activity.startAt.localeCompare(y.activity.startAt))
     .slice(0, limit)
 }

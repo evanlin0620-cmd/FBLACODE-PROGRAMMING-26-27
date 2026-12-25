@@ -1,4 +1,4 @@
-/** Admin email outbox, audit log, and settings (add an admin, reset demo data). */
+/** Admin email outbox, audit log, and settings (add a coordinator, reset demo data). */
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { History, MailX, Search } from 'lucide-react'
@@ -43,6 +43,9 @@ const TYPE_LABELS: Record<string, string> = {
   waitlist_promoted: 'Moved up',
   hours_approved: 'Approved',
   hours_rejected: 'Not approved',
+  hours_reopened: 'Reopened',
+  shift_reminder: 'Reminder',
+  password_reset: 'New password',
   activity_changed: 'Changed',
   activity_cancelled: 'Cancelled'
 }
@@ -57,7 +60,7 @@ export function Outbox(): React.JSX.Element {
     <>
       <PageHeader
         title="Email outbox"
-        subtitle="Every email Turnout has sent, shown exactly as the volunteer receives it. Nothing leaves this computer."
+        subtitle="Every message Turnout has written, as volunteers read it in Notifications. No real email is sent."
       />
       <PageBody>
         <div className="relative mb-4 w-[320px]" role="search">
@@ -149,13 +152,17 @@ export function Outbox(): React.JSX.Element {
 const ACTION_LABELS: Record<string, string> = {
   invite: 'Invited volunteer',
   approve_hours: 'Approved hours',
-  reject_hours: 'Rejected hours',
+  reject_hours: 'Sent back hours',
+  reopen_hours: 'Reopened hours',
   create: 'Created activity',
   update: 'Edited activity',
   cancel: 'Cancelled activity',
   delete: 'Deleted activity',
   issue_certificate: 'Issued certificate',
-  create_admin: 'Added admin',
+  create_admin: 'Added coordinator',
+  update_account: 'Changed own account',
+  change_password: 'Changed own password',
+  reset_password: 'Reset password',
   signup: 'Signed up',
   seed: 'Loaded demo data'
 }
@@ -270,7 +277,7 @@ function OrgName(): React.JSX.Element {
 
 export function Settings(): React.JSX.Element {
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
-  const create = useMutation('auth.createAdmin', { success: 'Admin account created.' })
+  const create = useMutation('auth.createAdmin', { success: 'Coordinator account created.' })
   const reset = useMutation('demo.reset')
   const [confirmReset, setConfirmReset] = useState(false)
   const { setUser, example } = useSession()
@@ -291,8 +298,8 @@ export function Settings(): React.JSX.Element {
       <PageBody className="mx-0 grid max-w-[1000px] gap-5 lg:grid-cols-2">
         <OrgName />
         <Panel
-          title="Add an admin"
-          description="Admins can manage activities, approve hours, and see every volunteer."
+          title="Add a coordinator"
+          description="Coordinators can manage activities, approve hours, and see every volunteer."
         >
           <form onSubmit={submit} noValidate>
             <FieldGroup className="gap-4">
@@ -305,7 +312,7 @@ export function Settings(): React.JSX.Element {
               <FormField
                 label="Temporary password"
                 error={create.fieldErrors.password}
-                hint="At least 8 characters, with a letter and a number."
+                hint="At least 8 characters, with a letter and a number. They can change it in My account."
               >
                 {(p) => (
                   <Input
@@ -318,7 +325,7 @@ export function Settings(): React.JSX.Element {
                 )}
               </FormField>
               <Button type="submit" className="w-fit" pending={create.pending}>
-                Add admin
+                Add coordinator
               </Button>
             </FieldGroup>
           </form>

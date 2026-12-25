@@ -72,6 +72,12 @@ export function CertificateView({ cert, className }: { cert: Certificate; classN
             </table>
           </div>
 
+          {/* Filled in by hand after printing: many schools and courts want a person to call, not only a code. */}
+          <div className="mt-14 grid grid-cols-[1.6fr_1fr] gap-8 px-12 text-xs text-[#5e554a] print:break-inside-avoid">
+            <p className="border-t border-[#1f1b16]/40 pt-1.5">Coordinator’s signature</p>
+            <p className="border-t border-[#1f1b16]/40 pt-1.5">Phone or email</p>
+          </div>
+
           {/* The verification stub: a perforated strip anyone can read the code from. */}
           <div className="relative mt-8 flex items-center justify-between gap-6 border-t border-dashed border-[#1f1b16]/30 px-12 py-5 text-sm">
             {/* Notches centred on the paper's edge (16px outside this frame), punched in the page colour. */}

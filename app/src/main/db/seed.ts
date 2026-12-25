@@ -39,24 +39,28 @@ const VOLUNTEERS: { name: string; email: string; skills: string[]; interests: st
   { name: 'Noah Rivera', email: 'noah@servehub.test', skills: ['Cooking', 'Event setup'], interests: ['Food Bank', 'Event Support'], availability: [[5, '16:00', '21:00'], [6, '09:00', '17:00']], goal: 15 }
 ]
 
+/** Nobody has joined this one, so Maria's dashboard has a shift to suggest whatever day the example is loaded. */
+const UNFILLED = 'Blood Drive Welcome Desk'
+
 /** day offset from today, start hour, length in hours */
 const ACTIVITIES: { title: string; type: string; description: string; location: string; day: number; hour: number; length: number; capacity: number; skills: string[] }[] = [
-  { title: 'Saturday Food Pantry Sort', type: 'Food Bank', description: 'Sort donated food, check dates, and pack family boxes for the week.', location: 'Riverside Food Pantry, 220 Mill St', day: -150, hour: 9, length: 3, capacity: 12, skills: ['Heavy lifting'] },
+  { title: 'Food Pantry Sort', type: 'Food Bank', description: 'Sort donated food, check dates, and pack family boxes for the week.', location: 'Riverside Food Pantry, 220 Mill St', day: -150, hour: 9, length: 3, capacity: 12, skills: ['Heavy lifting'] },
   { title: 'Homework Help Hour', type: 'Tutoring', description: 'Help elementary students with math and reading homework after school.', location: 'Eastside Library, Room B', day: -122, hour: 15, length: 2, capacity: 6, skills: ['Tutoring math', 'Tutoring reading'] },
   { title: 'Creek Cleanup', type: 'Environmental', description: 'Pick up litter along Willow Creek trail. Gloves and bags provided.', location: 'Willow Creek Trailhead', day: -96, hour: 8, length: 4, capacity: 20, skills: [] },
   { title: 'Senior Center Lunch Service', type: 'Senior Care', description: 'Serve lunch and chat with residents. Spanish speakers especially welcome.', location: 'Oak Grove Senior Center', day: -68, hour: 11, length: 2, capacity: 8, skills: ['Spanish translator'] },
   { title: 'Shelter Dog Walking', type: 'Animal Care', description: 'Walk and socialize dogs waiting for adoption.', location: 'Paws & Hope Shelter', day: -44, hour: 10, length: 3, capacity: 6, skills: ['Animal handling'] },
-  { title: 'Fall Fundraiser Gala Setup', type: 'Event Support', description: 'Set up tables, decorations, and the check-in desk for the gala.', location: 'Riverside Community Hall', day: -24, hour: 14, length: 4, capacity: 10, skills: ['Event setup', 'Heavy lifting'] },
+  { title: 'Fundraiser Gala Setup', type: 'Event Support', description: 'Set up tables, decorations, and the check-in desk for the gala.', location: 'Riverside Community Hall', day: -24, hour: 14, length: 4, capacity: 10, skills: ['Event setup', 'Heavy lifting'] },
   { title: 'Free Health Screening Day', type: 'Health', description: 'Help with check-in and translation at a free blood pressure screening.', location: 'Riverside Clinic Parking Lot', day: -12, hour: 9, length: 5, capacity: 8, skills: ['Spanish translator', 'First aid / CPR'] },
-  { title: 'Saturday Food Pantry Sort', type: 'Food Bank', description: 'Sort donated food, check dates, and pack family boxes for the week.', location: 'Riverside Food Pantry, 220 Mill St', day: -5, hour: 9, length: 3, capacity: 12, skills: ['Heavy lifting'] },
+  { title: 'Food Pantry Sort', type: 'Food Bank', description: 'Sort donated food, check dates, and pack family boxes for the week.', location: 'Riverside Food Pantry, 220 Mill St', day: -5, hour: 9, length: 3, capacity: 12, skills: ['Heavy lifting'] },
   { title: 'Homework Help Hour', type: 'Tutoring', description: 'Help elementary students with math and reading homework after school.', location: 'Eastside Library, Room B', day: 3, hour: 15, length: 2, capacity: 6, skills: ['Tutoring math', 'Tutoring reading'] },
-  { title: 'Thanksgiving Meal Prep', type: 'Food Bank', description: 'Cook and pack holiday meals for 200 local families.', location: 'St. Mark’s Kitchen, 18 Elm Ave', day: 6, hour: 9, length: 4, capacity: 3, skills: ['Cooking'] },
+  { title: 'Holiday Meal Prep', type: 'Food Bank', description: 'Cook and pack holiday meals for 200 local families.', location: 'St. Mark’s Kitchen, 18 Elm Ave', day: 6, hour: 9, length: 4, capacity: 3, skills: ['Cooking'] },
   { title: 'Website Refresh Sprint', type: 'Fundraising', description: 'Update our donation page and photo gallery so more people give online.', location: 'Remote / Riverside Office', day: 8, hour: 13, length: 3, capacity: 2, skills: ['Web designer', 'Photography'] },
   { title: 'Shelter Dog Walking', type: 'Animal Care', description: 'Walk and socialize dogs waiting for adoption.', location: 'Paws & Hope Shelter', day: 9, hour: 10, length: 3, capacity: 6, skills: ['Animal handling'] },
   { title: 'Senior Center Lunch Service', type: 'Senior Care', description: 'Serve lunch and chat with residents. Spanish speakers especially welcome.', location: 'Oak Grove Senior Center', day: 12, hour: 11, length: 2, capacity: 8, skills: ['Spanish translator'] },
-  { title: 'Winter Coat Drive', type: 'Event Support', description: 'Collect, sort, and hand out donated winter coats.', location: 'Riverside Community Hall', day: 13, hour: 10, length: 5, capacity: 15, skills: ['Event setup', 'Driving (licensed)'] },
+  { title: 'Coat Drive', type: 'Event Support', description: 'Collect, sort, and hand out donated coats.', location: 'Riverside Community Hall', day: 13, hour: 10, length: 5, capacity: 15, skills: ['Event setup', 'Driving (licensed)'] },
   { title: 'Creek Cleanup', type: 'Environmental', description: 'Pick up litter along Willow Creek trail. Gloves and bags provided.', location: 'Willow Creek Trailhead', day: 20, hour: 8, length: 4, capacity: 20, skills: [] },
-  { title: 'Free Health Screening Day', type: 'Health', description: 'Help with check-in and translation at a free blood pressure screening.', location: 'Riverside Clinic Parking Lot', day: 27, hour: 9, length: 5, capacity: 8, skills: ['Spanish translator', 'First aid / CPR'] }
+  { title: 'Free Health Screening Day', type: 'Health', description: 'Help with check-in and translation at a free blood pressure screening.', location: 'Riverside Clinic Parking Lot', day: 27, hour: 9, length: 5, capacity: 8, skills: ['Spanish translator', 'First aid / CPR'] },
+  { title: UNFILLED, type: 'Health', description: 'Greet donors, help with the forms, and hand out snacks afterwards.', location: 'Riverside Community Hall', day: 10, hour: 10, length: 3, capacity: 6, skills: ['Spanish translator', 'First aid / CPR'] }
 ]
 
 /** Deletes every row except the settings. Call it inside a transaction. */
@@ -125,7 +129,7 @@ export function seedDemo(db: Db, now: Date = new Date()): void {
       for (const s of a.skills) run(db, 'INSERT INTO activity_skills (activity_id, skill_id) VALUES (?, ?)', id, skillId.get(s)!)
 
       // Volunteers whose interests match sign up. Past shifts get hours with a mix of statuses.
-      const people = VOLUNTEERS.map((v, i) => ({ v, id: volunteerIds[i] })).filter(({ v }) => v.interests.includes(a.type))
+      const people = VOLUNTEERS.map((v, i) => ({ v, id: volunteerIds[i] })).filter(({ v }) => a.title !== UNFILLED && v.interests.includes(a.type))
       people.forEach(({ v, id: userId }, i) => {
         const status = i < a.capacity ? 'confirmed' : 'waitlisted'
         run(db, 'INSERT INTO signups (activity_id, user_id, status, queued_at) VALUES (?, ?, ?, ?)', id, userId, status, stamp(Math.min(a.day, 0) - 7, 10 + i))

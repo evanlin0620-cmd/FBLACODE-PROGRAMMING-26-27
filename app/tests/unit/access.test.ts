@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { makeWorld } from './helpers'
+import * as account from '../../src/main/services/account'
 import * as activities from '../../src/main/services/activities'
 import * as hours from '../../src/main/services/hours'
 import * as profiles from '../../src/main/services/profiles'
@@ -26,6 +27,11 @@ describe('role-based access', () => {
       ['roster', () => activities.roster(v, id)],
       ['hoursForReview', () => hours.hoursForReview(v)],
       ['reviewHours', () => hours.reviewHours(v, { ids: [1], decision: 'approved', note: '' })],
+      ['reopenHours', () => hours.reopenHours(v, { id: 1, note: 'Wrong day' })],
+      [
+        'resetVolunteerPassword',
+        () => account.resetVolunteerPassword(v, { userId: 1, password: 'Password2' })
+      ],
       ['searchVolunteers', () => profiles.searchVolunteers(v)],
       ['getVolunteer', () => profiles.getVolunteer(v, 1)],
       ['impactStats', () => reports.impactStats(v)],
@@ -40,7 +46,7 @@ describe('role-based access', () => {
       ]
     ]
     for (const [name, call] of adminOnly) {
-      expect(call, name).toThrow(/Only administrators/)
+      expect(call, name).toThrow(/Only coordinators/)
     }
   })
 

@@ -23,6 +23,7 @@ import { CertificatePage } from '@/pages/volunteer/certificate'
 import { ProfilePage } from '@/pages/volunteer/profile'
 import { NotificationsPage } from '@/pages/notifications'
 import { HelpPage } from '@/pages/help'
+import { AccountPage } from '@/pages/account'
 import { ImpactDashboard } from '@/pages/admin/impact'
 import { AdminActivities, ManageActivity, NewActivity } from '@/pages/admin/activities'
 import { Approvals } from '@/pages/admin/approvals'
@@ -147,6 +148,7 @@ const router = createHashRouter([
             children: [
               { path: '/help', element: <HelpPage /> },
               { path: '/notifications', element: <NotificationsPage /> },
+              { path: '/account', element: <AccountPage /> },
               {
                 element: <RequireRole roles={['volunteer']} />,
                 children: [

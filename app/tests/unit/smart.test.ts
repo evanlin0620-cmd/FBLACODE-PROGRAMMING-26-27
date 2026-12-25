@@ -25,6 +25,7 @@ const activity = (patch: Partial<Activity> = {}): Activity => ({
   waitlisted: 0,
   mySignup: null,
   myWaitlistPosition: null,
+  myPlan: '',
   ...patch
 })
 
@@ -70,6 +71,13 @@ describe('recommendation score', () => {
     const strong = profile({ skills: [{ id: 1, name: 'Spanish translator' }, { id: 2, name: 'First aid / CPR' }], availability: [{ weekday: 6, start: '08:00', end: '13:00' }] })
     expect(recommend([activity()], weak)).toEqual([])
     expect(recommend([activity()], strong)).toHaveLength(1)
+  })
+
+  it('never recommends on skill points alone: a shift that needs none gives them to everyone', () => {
+    const anyone = activity({ skills: [] })
+    expect(scoreActivity(anyone, profile()).score).toBe(50)
+    expect(recommend([anyone], profile())).toEqual([])
+    expect(recommend([anyone], profile({ interests: ['Health'] }))).toHaveLength(1)
   })
 
   it('moves full activities down', () => {

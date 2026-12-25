@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/empty'
 import { cn } from '@/lib/utils'
 import type { ApiError } from '@/lib/api'
-import type { Paged } from '@/lib/hooks'
+import { usePageTitle, type Paged } from '@/lib/hooks'
 import { fmtCount } from '@/lib/format'
 
 export function PageHeader({
@@ -28,6 +28,7 @@ export function PageHeader({
   subtitle?: ReactNode
   actions?: ReactNode
 }): React.JSX.Element {
+  usePageTitle(title)
   // The actions never wrap; the subtitle drops under the title instead of truncating,
   // because many subtitles are instructions that must stay readable at 960px.
   return (
@@ -36,7 +37,10 @@ export function PageHeader({
       data-print-hide
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-        <h1 className="min-w-0 text-xl font-medium">{title}</h1>
+        {/* Takes the focus when the page opens (AppShell), so a screen reader says where you are. */}
+        <h1 tabIndex={-1} className="min-w-0 text-xl font-medium outline-none">
+          {title}
+        </h1>
         {subtitle && <p className="min-w-0 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {/* Buttons do nothing on paper (and a Save as PDF in progress would print as a spinner). */}

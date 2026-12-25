@@ -48,6 +48,14 @@ describe('fill-a-shift assist', () => {
     expect(notes['Cy Plain']).toBe('No special skills needed') // nothing else in their favour: never a reason against
   })
 
+  it('leaves out anyone whose own shift overlaps', () => {
+    const w = makeWorld()
+    const [busy, free] = [w.volunteer(), w.volunteer()]
+    signUp(w.as(busy), w.activity({ startAt: '2026-11-10T11:00', endAt: '2026-11-10T14:00' }))
+    const id = w.activity() // the same day, 9 to 12
+    expect(suggestVolunteers(w.as(w.admin), id).map((s) => s.userId)).toEqual([free.id])
+  })
+
   it('invites once, notifies the volunteer, and refuses repeat, full, cancelled and non-admin invites', () => {
     const { w, id, medic, medic2, other } = setup()
     inviteVolunteer(w.as(w.admin), { activityId: id, userId: medic.id })
@@ -62,7 +70,7 @@ describe('fill-a-shift assist', () => {
       /already been invited/
     )
     expect(() => inviteVolunteer(w.as(medic), { activityId: id, userId: medic2.id })).toThrow(
-      /Only administrators/
+      /Only coordinators/
     )
 
     signUp(w.as(medic2), id)

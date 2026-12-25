@@ -18,6 +18,7 @@ import { prettyStamp } from '@shared/time'
 import { type Ctx, parse, requireAdmin, requireUser, requireVolunteer } from './context'
 import { checkSkillsExist, getActivity, loadActivities } from './activities'
 import { audit, notify } from './log'
+import { findClash } from './signups'
 import { approvedTotal, hourLogsFor } from './hours'
 
 export function listSkills(ctx: Ctx): Skill[] {
@@ -107,8 +108,8 @@ export function searchVolunteers(ctx: Ctx, input: unknown = {}): VolunteerSummar
   const params: (string | number)[] = []
   if (f.q) {
     // A text search also matches skill names, so typing "Spanish" finds translators.
-    where.push(`(u.full_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR EXISTS (
-      SELECT 1 FROM volunteer_skills v JOIN skills s ON s.id = v.skill_id WHERE v.user_id = u.id AND s.name LIKE ? ESCAPE '\\'))`)
+    where.push(`(fold(u.full_name) LIKE ? ESCAPE '\\' OR fold(u.email) LIKE ? ESCAPE '\\' OR EXISTS (
+      SELECT 1 FROM volunteer_skills v JOIN skills s ON s.id = v.skill_id WHERE v.user_id = u.id AND fold(s.name) LIKE ? ESCAPE '\\'))`)
     const like = contains(f.q)
     params.push(like, like, like)
   }
@@ -187,6 +188,7 @@ export function suggestVolunteers(ctx: Ctx, id: unknown): VolunteerSuggestion[] 
     activity.id
   )
   return people
+    .filter((p) => !findClash(ctx.db, p.id, activity.id, activity.startAt, activity.endAt)) // they couldn't accept
     .map((p) => {
       const r = scoreActivity(activity, loadProfile(ctx.db, p.id))
       // A shift needing no skills gives everyone full skill points, so that note would repeat on every row: skip it.

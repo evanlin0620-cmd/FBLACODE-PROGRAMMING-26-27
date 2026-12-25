@@ -128,6 +128,13 @@ export function useShowMore<T>(
   }
 }
 
+/** Names the window after the page, for the taskbar and screen readers. */
+export function usePageTitle(title: string): void {
+  useEffect(() => {
+    document.title = `${title} · Turnout`
+  }, [title])
+}
+
 /** Tells the sidebar to reload its badge counts (after approving hours in place, say). */
 export const refreshNavCounts = (): void => void window.dispatchEvent(new Event('servehub:counts'))
 

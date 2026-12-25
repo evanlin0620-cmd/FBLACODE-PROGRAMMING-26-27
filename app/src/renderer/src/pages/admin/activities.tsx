@@ -1,6 +1,6 @@
 /** Admin activity list, plus the create/edit page with roster, cancel, and delete. */
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
   ArrowLeft,
   CalendarPlus,
@@ -45,7 +45,9 @@ import {
 } from '@/components/ui/alert-dialog'
 import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
 import { TypeMark } from '@/components/activity'
-import { CapacityBar, Pill } from '@/components/status'
+import { CapacityBar, Pill, SignupPill } from '@/components/status'
+import { UnsavedChanges } from '@/components/unsaved'
+import { LEAVE } from '@/lib/unsaved'
 import { FormField, numberValue } from '@/components/form'
 import { useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { activitySchema } from '@shared/schemas'
@@ -196,7 +198,7 @@ const toDraft = (a?: Activity): Draft => ({
   start: a?.startAt.slice(11) ?? '09:00',
   end: a?.endAt.slice(11) ?? '12:00',
   capacity: a ? String(a.capacity) : '10',
-  skillIds: a?.skills.map((s) => s.id) ?? []
+  skillIds: a?.skills.map((s) => s.id).sort((x, y) => x - y) ?? []
 })
 
 function ActivityForm({
@@ -210,9 +212,10 @@ function ActivityForm({
 }): React.JSX.Element {
   const navigate = useNavigate()
   const [d, setD] = useState<Draft>(() => toDraft(activity))
-  const create = useMutation('activities.create', { success: 'Activity created.' })
+  const [saved, setSaved] = useState(d) // as last saved, or as opened
+  const create = useMutation('activities.create')
   const update = useMutation('activities.update', {
-    success: 'Changes saved. Signed-up volunteers were notified of any time change.'
+    success: 'Changes saved. Anyone signed up sees a new time or place in Notifications.'
   })
   const m = activity ? update : create
   // Skills are optional and most shifts need none, so they sit behind "More options" unless this activity uses some.
@@ -242,13 +245,21 @@ function ActivityForm({
   const submit = async (ev: FormEvent): Promise<void> => {
     ev.preventDefault()
     check.touchAll()
-    const saved = activity ? await update.run({ id: activity.id, data }) : await create.run(data)
-    if (saved && !activity) navigate(`/admin/activities/${saved.id}`, { replace: true })
-    if (saved && activity) onSaved?.()
+    const a = activity ? await update.run({ id: activity.id, data }) : await create.run(data)
+    if (!a) return
+    if (!activity)
+      return void navigate(`/admin/activities/${a.id}`, {
+        replace: true,
+        state: { ...LEAVE, created: true }
+      })
+    setD(toDraft(a))
+    setSaved(toDraft(a))
+    onSaved?.()
   }
 
   return (
     <form onSubmit={submit} noValidate>
+      <UnsavedChanges when={JSON.stringify(d) !== JSON.stringify(saved)} />
       <FieldGroup className="gap-4">
         <FormField label="Activity name" error={check.error('title')}>
           {(p) => (
@@ -411,7 +422,9 @@ function ActivityForm({
                           onCheckedChange={(c) =>
                             set(
                               'skillIds',
-                              c ? [...d.skillIds, s.id] : d.skillIds.filter((x) => x !== s.id)
+                              c
+                                ? [...d.skillIds, s.id].sort((x, y) => x - y)
+                                : d.skillIds.filter((x) => x !== s.id)
                             )
                           }
                         />
@@ -490,8 +503,10 @@ function DangerZone({
             <AlertDialogHeader>
               <AlertDialogTitle>Cancel {activity.title}?</AlertDialogTitle>
               <AlertDialogDescription>
-                {fmtCount(activity.confirmed + activity.waitlisted)} signed-up volunteers will get a
-                cancellation email. The activity stays in your records.
+                {activity.confirmed + activity.waitlisted === 0
+                  ? 'Nobody has signed up yet.'
+                  : `${fmtCount(activity.confirmed + activity.waitlisted)} signed up. They’ll see it’s cancelled when they next sign in, so call anyone who needs to know sooner.`}{' '}
+                The activity stays in your records.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -528,7 +543,8 @@ function DangerZone({
                 pending={del.pending}
                 onClick={async (e) => {
                   e.preventDefault()
-                  if ((await del.run(activity.id)) !== undefined) navigate('/admin/activities')
+                  if ((await del.run(activity.id)) !== undefined)
+                    navigate('/admin/activities', { state: LEAVE })
                 }}
               >
                 Delete for good
@@ -593,7 +609,7 @@ function SuggestedVolunteers({ activityId }: { activityId: number }): React.JSX.
                         setInviting(null)
                         if (result === undefined) return
                         toast.success(`Invite sent to ${v.fullName}.`, {
-                          description: 'It’s in their notifications and the email outbox.'
+                          description: 'They’ll see it in Notifications when they next sign in.'
                         })
                         q.reload()
                       }}
@@ -626,6 +642,7 @@ export function ManageActivity(): React.JSX.Element {
     activity.reload()
     roster.reload()
   }
+  const created = (useLocation().state as { created?: boolean } | null)?.created
   const past = activity.data ? activity.data.endAt < nowStamp() : false
 
   return (
@@ -646,6 +663,18 @@ export function ManageActivity(): React.JSX.Element {
         }
       />
       <PageBody>
+        {created && (
+          <p
+            role="status"
+            className="mb-5 flex flex-wrap items-center gap-x-2 rounded-xl bg-success-bg px-4 py-3 text-sm text-success-fg"
+          >
+            <Check className="size-4 shrink-0" aria-hidden />
+            Activity created. Volunteers can sign up now.
+            <Link to="/admin/activities/new" className="font-medium underline underline-offset-4">
+              Create another
+            </Link>
+          </p>
+        )}
         <Loader query={both} skeleton="form">
           {({ a, s }) => (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -698,12 +727,11 @@ export function ManageActivity(): React.JSX.Element {
                                   {p.fullName}
                                 </Link>
                                 <p className="truncate text-xs text-muted-foreground" title={p.email}>{p.email}</p>
+                                {p.plan && (
+                                  <p className="text-xs text-muted-foreground">Plan: {p.plan}</p>
+                                )}
                               </div>
-                              {p.status === 'confirmed' ? (
-                                <Pill tone="green">Confirmed</Pill>
-                              ) : (
-                                <Pill tone="amber">Waitlist #{p.position}</Pill>
-                              )}
+                              <SignupPill status={p.status} position={p.position} activity={a} />
                             </li>
                           ))}
                         </ol>

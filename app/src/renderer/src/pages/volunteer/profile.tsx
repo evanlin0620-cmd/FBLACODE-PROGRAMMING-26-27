@@ -4,6 +4,7 @@
  * a week map of when you're free, and contact details. One form, one Save.
  */
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { CalendarDays, Check, Clock, Hourglass, Plus, Trash2, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,6 +20,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { Loader, PageBody, PageHeader, Panel } from '@/components/page'
 import { FormField, numberValue } from '@/components/form'
 import { TypeMark } from '@/components/activity'
+import { UnsavedChanges } from '@/components/unsaved'
 import { Meter } from '@/components/status'
 import { CountUp } from '@/components/count-up'
 import { useMutation, useQuery } from '@/lib/hooks'
@@ -318,6 +320,8 @@ function ProfileForm({
   const [skillIds, setSkillIds] = useState<number[]>(profile.skills.map((s) => s.id))
   const [availability, setAvailability] = useState<AvailabilityBlock[]>(profile.availability)
   const e = save.fieldErrors
+  const now = JSON.stringify([fullName, phone, bio, hourGoal, [...interests].sort(), [...skillIds].sort(), availability])
+  const [saved, setSaved] = useState(now)
 
   const setBlock = (i: number, patch: Partial<AvailabilityBlock>): void => {
     setAvailability(availability.map((b, j) => (j === i ? { ...b, ...patch } : b)))
@@ -335,7 +339,9 @@ function ProfileForm({
       skillIds,
       availability
     })
-    if (p) onSaved(p)
+    if (!p) return
+    setSaved(now)
+    onSaved(p)
   }
 
   // Errors for one availability row arrive as "availability.0.end"
@@ -348,6 +354,7 @@ function ProfileForm({
       noValidate
       className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]"
     >
+      <UnsavedChanges when={now !== saved} />
       <IdentityCard profile={profile} dash={dash} />
 
       <div className="min-w-0 space-y-5">
@@ -454,7 +461,18 @@ function ProfileForm({
                 />
               )}
             </FormField>
-            <FormField label="Email">
+            <FormField
+              label="Email"
+              hint={
+                <>
+                  Change it in{' '}
+                  <Link to="/account" className="underline underline-offset-4">
+                    My account
+                  </Link>
+                  .
+                </>
+              }
+            >
               {(p) => <Input {...p} value={profile.email} readOnly disabled />}
             </FormField>
             <FormField label="Phone (optional)" error={e.phone}>

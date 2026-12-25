@@ -8,7 +8,7 @@
  */
 import { all, one, run, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
-import { logHoursSchema, reviewHoursSchema } from '@shared/schemas'
+import { logHoursSchema, reopenHoursSchema, reviewHoursSchema } from '@shared/schemas'
 import type { ActivityType, HourLog, HourStatus, LoggableShift } from '@shared/types'
 import { hoursBetween } from '@shared/time'
 import { type Ctx, parse, requireAdmin, requireVolunteer } from './context'
@@ -160,6 +160,26 @@ export function reviewHours(ctx: Ctx, input: unknown): { updated: number } {
     }
   })
   return { updated }
+}
+
+/** Takes back an approval: the entry waits for review again, stops counting, and the volunteer is told why. */
+export function reopenHours(ctx: Ctx, input: unknown): void {
+  const admin = requireAdmin(ctx)
+  const { id, note } = parse(reopenHoursSchema, input)
+  tx(ctx.db, () => {
+    const row = one<HourRow>(ctx.db, `${HOUR_SELECT} WHERE h.id = ?`, id)
+    if (row?.status !== 'approved') throw new AppError('CONFLICT', 'These hours aren’t approved any more, so there’s nothing to reopen.')
+    run(ctx.db, "UPDATE hour_logs SET status = 'pending', review_note = '', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?", id)
+    notify(
+      ctx.db,
+      ctx.now(),
+      row.user_id,
+      'hours_reopened',
+      `Hours being checked again: ${row.title}`,
+      `Hi ${row.full_name},\n\nYour ${row.hours} hours for “${row.title}” were approved, but a coordinator is checking them again. They don’t count until that’s done.\nReason: ${note}`
+    )
+    audit(ctx.db, ctx.now(), admin.id, 'reopen_hours', 'hour_log', id, `${row.full_name}: ${row.hours}h, ${row.title}. ${note}`)
+  })
 }
 
 /** Total approved hours for one volunteer. Only approved hours ever count. */

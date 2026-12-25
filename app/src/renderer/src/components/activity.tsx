@@ -8,8 +8,8 @@ import { CalendarDays, CalendarPlus, Clock, MapPin, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CapacityBar, Pill, SignupPill } from '@/components/status'
-import { pendingCancels, refreshNavCounts, refreshSignups, useMutation } from '@/lib/hooks'
-import { fmtDay, fmtRange } from '@/lib/format'
+import { ACTION_ERROR, pendingCancels, refreshNavCounts, refreshSignups, useMutation } from '@/lib/hooks'
+import { closedLabel, fmtDay, fmtRange } from '@/lib/format'
 import { cn, withViewTransition } from '@/lib/utils'
 import type { Activity, ActivityType } from '@shared/types'
 import { TYPE_STYLE, typeGradient } from '@/lib/activity-style'
@@ -119,7 +119,7 @@ export function SignupButton({
   const full = activity.confirmed >= activity.capacity
 
   const doJoin = async (): Promise<void> => {
-    const r = await join.run(activity.id)
+    const r = await join.run({ activityId: activity.id })
     if (!r) return
     if (r.status === 'confirmed')
       toast.success(`You’re signed up for ${activity.title}.`, {
@@ -136,6 +136,12 @@ export function SignupButton({
   // Undo instead of "are you sure?": cancelling waits UNDO_MS before it reaches the backend, because once it does,
   // the spot goes to the next person on the waitlist and they're notified, which can't be taken back.
   const leave = (): void => {
+    // The page can stay open past the start: say no now, not after five seconds of "Cancelled".
+    if (closedLabel(activity)) {
+      toast.error('This shift has already started, so it can’t be cancelled here.', { id: ACTION_ERROR })
+      void onChange()
+      return
+    }
     const waitlisted = activity.mySignup === 'waitlisted'
     let state: 'waiting' | 'undone' | 'sent' = 'waiting'
     const undo = (): void => {
@@ -181,6 +187,9 @@ export function SignupButton({
     pendingCancels.add(commit)
     setLeaving({ undo })
   }
+
+  const closed = closedLabel(activity)
+  if (closed && !leaving) return <span className="text-sm text-muted-foreground">{closed}</span>
 
   if (activity.mySignup) {
     const label = activity.mySignup === 'waitlisted' ? 'Leave waitlist' : 'Cancel sign-up'

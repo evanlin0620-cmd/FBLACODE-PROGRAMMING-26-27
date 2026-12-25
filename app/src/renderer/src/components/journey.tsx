@@ -10,7 +10,7 @@ import { ArrowUpRight, User, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CalendarButton, TypeMark } from '@/components/activity'
 import { Slots } from '@/components/slots'
-import { fmtDay, fmtHours, fmtRange, spotsLabel, tallyUnit } from '@/lib/format'
+import { closedLabel, fmtDay, fmtHours, fmtRange, spotsLabel, tallyUnit } from '@/lib/format'
 import { Spring, project, rubberband, velocityTracker } from '@/lib/spring'
 import { cn } from '@/lib/utils'
 import type { Activity } from '@shared/types'
@@ -249,6 +249,12 @@ export function ShiftSheet({
               <dt className="shrink-0 text-muted-foreground">Where</dt>
               <dd className="min-w-0 text-right [overflow-wrap:anywhere]">{shown.location}</dd>
             </div>
+            {shown.myPlan && (
+              <div className="flex justify-between gap-4 px-4 py-3">
+                <dt className="shrink-0 text-muted-foreground">Your plan</dt>
+                <dd className="min-w-0 text-right first-letter:uppercase">{shown.myPlan}</dd>
+              </div>
+            )}
           </dl>
           <div className="mx-6 mt-5">
             <WhoIsGoing a={shown} settle />
@@ -298,6 +304,7 @@ export function WhoIsGoing({
     if (settle) tilesPlayed = true
   }, [settle])
   const open = Math.max(0, a.capacity - a.confirmed)
+  const closed = closedLabel(a) !== null
   const mine = a.mySignup === 'confirmed'
   const tiles: ('you' | 'taken' | 'open')[] = [
     ...(mine ? ['you' as const] : []),
@@ -310,12 +317,12 @@ export function WhoIsGoing({
         <h3 id="going-title" className="text-sm font-medium">
           Who&rsquo;s going
         </h3>
-        <p className={cn('text-xs tabular-nums', open ? 'text-text-2' : 'text-warning')}>
-          {spotsLabel(a)}
+        <p className={cn('text-xs tabular-nums', open || closed ? 'text-text-2' : 'text-warning')}>
+          {spotsLabel(a, closed)}
         </p>
       </div>
       {a.capacity > 40 ? (
-        <Slots filled={a.confirmed} total={a.capacity} label={spotsLabel(a)} />
+        <Slots filled={a.confirmed} total={a.capacity} label={spotsLabel(a, closed)} />
       ) : (
         <ul
           // Ten across in the 560px sheet; fewer or more as the activity page's panel allows.

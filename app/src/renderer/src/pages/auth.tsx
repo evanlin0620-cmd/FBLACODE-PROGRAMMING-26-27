@@ -46,7 +46,7 @@ import { typeInk } from '@/lib/activity-style'
 import { TallyMarks } from '@/components/journey'
 import { Loader } from '@/components/page'
 import { Slots } from '@/components/slots'
-import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
+import { useLiveCheck, useMutation, usePageTitle, useQuery } from '@/lib/hooks'
 import { loginSchema, setupSchema, signupSchema } from '@shared/schemas'
 import { useSession } from '@/lib/session'
 import { fmtDay, fmtHours, fmtRange, spotsLabel, tallyUnit } from '@/lib/format'
@@ -81,9 +81,8 @@ const NAMES = SHEET.filter(Boolean)
 
 /** The sheet fills itself once per app session; after that (and with reduced motion) it simply shows filled. */
 let sheetPlayed = false
-/** The last volunteer to sign up this session: the sheet writes them onto its next open line, once. */
+/** First name of whoever just signed up: written on the sheet's next open line once, then forgotten (the computer may be shared). */
 let newcomer = ''
-let newcomerWritten = false
 
 /**
  * The one moment on the screen: a clipboard and sign-up sheet, built in code so it stays sharp and offline.
@@ -95,11 +94,9 @@ function Clipboard(): React.JSX.Element {
   const [from] = useState(() =>
     matchMedia('(prefers-reduced-motion: reduce)').matches
       ? names.length
-      : !sheetPlayed
-        ? 0
-        : newcomer && !newcomerWritten
-          ? NAMES.length
-          : names.length
+      : sheetPlayed
+        ? NAMES.length
+        : 0
   )
   const play = from < names.length
   const [landed, setLanded] = useState(from)
@@ -107,7 +104,7 @@ function Clipboard(): React.JSX.Element {
   const [go, setGo] = useState(false)
   useEffect(() => {
     sheetPlayed = true
-    if (newcomer) newcomerWritten = true
+    newcomer = ''
     let id = 0
     void document.fonts.ready.then(() => (id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setGo(true))))))
     return () => cancelAnimationFrame(id)
@@ -290,6 +287,7 @@ function AuthFrame({
   /** Pin the form's top instead of centring it, so an error line grows downward and nothing jumps. */
   anchored?: boolean
 }): React.JSX.Element {
+  usePageTitle(title)
   return (
     // Its own scroller with a reserved gutter, so an error line that adds a scrollbar can't shift the form sideways.
     <main className="grid h-svh overflow-y-auto bg-card [scrollbar-gutter:stable] md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -346,7 +344,7 @@ function AuthFrame({
           {/* Large text (Ctrl +) can narrow the page until the left panel hides. */}
           {aside && <div className="mt-10 md:hidden">{aside}</div>}
         </div>
-        <p className="mx-auto mt-16 flex items-center gap-2 text-xs text-muted-foreground">
+        <p className="mx-auto mt-16 flex [@media(max-height:720px)]:mt-7 items-center gap-2 text-xs text-muted-foreground">
           <Lock className="size-3.5" strokeWidth={1.5} aria-hidden /> Works offline. Your data stays
           on this computer
         </p>
@@ -367,7 +365,7 @@ function Org({ header = false }: { header?: boolean }): React.JSX.Element {
     >
       <span className={header ? 'truncate' : undefined}>{org}</span>
       {example && (
-        <span className="ml-1.5 shrink-0 rounded bg-warning-bg px-1.5 align-middle text-xs leading-5 font-medium text-warning">
+        <span className="ml-1.5 shrink-0 whitespace-nowrap rounded bg-warning-bg px-1.5 align-middle text-xs leading-5 font-medium text-warning">
           Example data
         </span>
       )}
@@ -422,6 +420,7 @@ export function LoginPage(): React.JSX.Element {
           >
             Create an account
           </Link>
+          <span className="mt-2 block">Forgot your password? Ask a coordinator.</span>
           {example && (
             <span className="mt-2 block">
               <Link
@@ -513,10 +512,9 @@ export function WelcomePage(): React.JSX.Element {
     const u = await create.run(form)
     setConfirming(false)
     if (!u) return
-    newcomer = '' // someone who joined the example isn't on this organization's sheet
     await refreshSetup()
     toast.success(`${form.orgName.trim()} is set up`, {
-      description: 'Add activities, then share Turnout with your volunteers.'
+      description: 'Add an activity. Volunteers join with “Create an account” on the sign-in screen.'
     })
     land(u)
   }
@@ -983,6 +981,7 @@ const STAGE_LABEL: Record<Stage, string> = {
  * Nothing is written until that last step. Skipping the shift is always one click away.
  */
 export function SignupPage(): React.JSX.Element {
+  usePageTitle('Create an account')
   const deck = useQuery('activities.preview')
   const [stage, setStage] = useState<Stage>('pick')
   const [types, setTypes] = useState<ActivityType[]>([])
@@ -1019,8 +1018,9 @@ export function SignupPage(): React.JSX.Element {
   const pending = signup.pending || join.pending
   const full = picked && isFull(picked)
   const hours = picked ? hoursBetween(picked.startAt, picked.endAt) : 0
-  const plan =
-    picked && travel && company ? `${sayWhen(picked)}, ${travel.said}, ${company.said}.` : null
+  // Saved with the sign-up, so the volunteer and the coordinator can see it later.
+  const how = travel && company ? `${travel.said}, ${company.said}` : ''
+  const plan = picked && how ? `${sayWhen(picked)}, ${how}.` : null
 
   // Keep the previous pick while browsing so choosing it again preserves its plan.
   const go = (next: Stage, shift = picked): void => {
@@ -1053,7 +1053,7 @@ export function SignupPage(): React.JSX.Element {
     const u = await signup.run(input)
     if (!u) return
     // The account (and its session) exists now, so the pick goes through the normal sign-up rules.
-    const r = picked ? await join.run(picked.id) : undefined
+    const r = picked ? await join.run({ activityId: picked.id, plan: how }) : undefined
     if (r && picked)
       toast.success(
         r.status === 'confirmed'
@@ -1064,8 +1064,7 @@ export function SignupPage(): React.JSX.Element {
     // The account exists but the shift said no (it filled or started meanwhile): never let "created" imply a spot.
     else if (picked) toast.warning(`Account created, but you’re not signed up for ${picked.title}. Pick another shift from Find activities.`)
     else toast.success('Account created')
-    newcomer = u.fullName
-    newcomerWritten = false
+    newcomer = u.fullName.split(/\s+/)[0]!
     land(u)
   }
 
@@ -1250,7 +1249,7 @@ export function SignupPage(): React.JSX.Element {
                   </label>
                 ))}
               </fieldset>
-              <div className="rounded-2xl border bg-card p-4 dark:[--track:color-mix(in_srgb,var(--foreground)_20%,var(--card))] dark:[--pending-a:color-mix(in_srgb,var(--primary)_70%,var(--card))]">
+              <div className="rounded-2xl border bg-card p-4 dark:[--pending-a:color-mix(in_srgb,var(--primary)_70%,var(--card))]">
                 <TallyMarks approved={0} pending={full ? 0 : hours} goal={goal} intro={false} />
                 <p className="mt-2 text-sm text-text-2">
                   {picked && !full

@@ -36,7 +36,7 @@ test('saved certificate has white page margins', async () => {
   }
 })
 
-const shift = 'Thanksgiving Meal Prep'
+const shift = 'Holiday Meal Prep'
 const confirmed = (page: Page) =>
   page.getByRole('region', { name: 'Your agenda' }).getByRole('button', { name: `${shift}, shift details` })
 

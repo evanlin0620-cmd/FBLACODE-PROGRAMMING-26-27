@@ -282,7 +282,7 @@ type Decision = 'approved' | 'sent back'
  * Hour logs as a stack of cards, reviewed one at a time: Approve throws the top card right, Send back throws it
  * left (after asking for a reason). Arrow keys do the same while the stack has focus. Decision and keyboard model
  * from "Card Stack" by kuratlielia on 21st.dev, rebuilt with CSS transitions (this app doesn't ship `motion`).
- * shortcut: no undo, because the backend can't reverse a review; add a reverse endpoint before offering one.
+ * No undo here: taking back an approval needs a reason, so it's in Hour approvals (Approved, then Reopen).
  */
 function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element {
   const waiting = useQuery('hours.forReview', 'pending')
@@ -315,7 +315,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
     if (!top || leaving) return
     if (await review.run({ ids: [top.id], decision: 'approved', note: '' })) {
       toast(`Approved ${fmtHours(top.hours)} hours for ${top.volunteerName}`, {
-        description: 'They’ve been notified.'
+        description: 'To take it back, use Reopen in Hour approvals.'
       })
       await finish(top, 'approved', instant)
     }
@@ -578,7 +578,7 @@ function ShortShifts(): React.JSX.Element | null {
   return (
     <Panel
       title="Shifts that need people"
-      action={<span className="text-sm text-muted-foreground">Fewest people first</span>}
+      action={<span className="text-sm text-muted-foreground">Emptiest first</span>}
     >
       <ul className="divide-y">
         {short.map((a) => (

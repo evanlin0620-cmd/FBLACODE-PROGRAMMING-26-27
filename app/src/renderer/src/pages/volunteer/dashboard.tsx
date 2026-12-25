@@ -140,22 +140,30 @@ export function VolunteerDashboard(): React.JSX.Element {
                   {/* Hours to log: the one loud thing on the page. */}
                   {d.toLog.length > 0 && (
                     <section aria-label="Needs your hours" className="divide-y">
-                      {d.toLog.slice(0, 3).map((s) => (
+                      {d.toLog.slice(0, 3).map((s) => {
+                        // Sent back rather than never logged: say so, with the coordinator's reason.
+                        const back = d.logs
+                          .filter((l) => l.activityId === s.activityId && l.status === 'rejected')
+                          .sort((x, y) => y.id - x.id)[0]
+                        return (
                         <div
                           key={s.activityId}
                           className="flex items-center justify-between gap-4 py-3"
                         >
-                          <p className="min-w-0 text-sm">
+                          <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
                             <span className="font-medium">{s.title}</span>{' '}
                             <span className="text-text-2">
-                              finished {fmtDay(s.startAt)}, hours not logged
+                              {back
+                                ? `hours sent back: ${back.reviewNote}`
+                                : `finished ${fmtDay(s.startAt)}, hours not logged`}
                             </span>
                           </p>
                           <Button size="sm" asChild>
-                            <Link to={`/hours?shift=${s.activityId}`}>Log hours</Link>
+                            <Link to={`/hours?shift=${s.activityId}`}>{back ? 'Log again' : 'Log hours'}</Link>
                           </Button>
                         </div>
-                      ))}
+                        )
+                      })}
                       {d.toLog.length > 3 && (
                         <Link
                           to="/hours"
@@ -229,7 +237,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                   <EmptyState
                     icon={<CalendarX />}
                     title="Nothing on your calendar"
-                    description="Browse activities, or add skills and free times to your profile for suggestions."
+                    description="Browse activities, or add your free times and interests to your profile for suggestions."
                   />
                 ) : (
                   <div aria-label="Your agenda" role="region" className="space-y-6">

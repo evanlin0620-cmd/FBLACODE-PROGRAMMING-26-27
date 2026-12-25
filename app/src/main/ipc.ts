@@ -18,6 +18,7 @@ import { seedDemo } from './db/seed'
 import { logError } from './error-log'
 import type { Ctx } from './services/context'
 import { requireAdmin } from './services/context'
+import * as account from './services/account'
 import * as activities from './services/activities'
 import * as auth from './services/auth'
 import * as hours from './services/hours'
@@ -62,6 +63,12 @@ const handlers: Handlers = {
   },
   'auth.createAdmin': (ctx, input) => auth.createAdmin(ctx, input),
 
+  'account.update': (ctx, input) => (session = account.updateAccount(ctx, input)),
+  'account.password': (ctx, input) => {
+    account.changePassword(ctx, input)
+    return null
+  },
+
   'setup.status': (ctx) => settings.setupStatus(ctx),
   'setup.create': (ctx, input) => (session = settings.createOrganization(ctx, input)),
   'setup.example': (ctx) => settings.loadExample(ctx),
@@ -78,7 +85,7 @@ const handlers: Handlers = {
   },
   'activities.roster': (ctx, id) => activities.roster(ctx, id),
 
-  'signups.join': (ctx, id) => signups.signUp(ctx, id),
+  'signups.join': (ctx, { activityId, plan }) => signups.signUp(ctx, activityId, plan),
   'signups.cancel': (ctx, id) => {
     signups.cancelSignup(ctx, id)
     return null
@@ -94,6 +101,10 @@ const handlers: Handlers = {
   'hours.loggable': (ctx) => hours.loggableShifts(ctx),
   'hours.forReview': (ctx, status) => hours.hoursForReview(ctx, status),
   'hours.review': (ctx, input) => hours.reviewHours(ctx, input),
+  'hours.reopen': (ctx, input) => {
+    hours.reopenHours(ctx, input)
+    return null
+  },
 
   'skills.list': (ctx) => profiles.listSkills(ctx),
   'profile.get': (ctx) => profiles.getMyProfile(ctx),
@@ -106,6 +117,10 @@ const handlers: Handlers = {
   'volunteers.suggest': (ctx, id) => profiles.suggestVolunteers(ctx, id),
   'volunteers.invite': (ctx, input) => {
     profiles.inviteVolunteer(ctx, input)
+    return null
+  },
+  'volunteers.resetPassword': (ctx, input) => {
+    account.resetVolunteerPassword(ctx, input)
     return null
   },
   'volunteers.get': (ctx, id) => profiles.getVolunteer(ctx, id),

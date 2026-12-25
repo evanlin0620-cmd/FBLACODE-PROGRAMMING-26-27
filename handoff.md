@@ -4,22 +4,29 @@ What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what w
 
 ## State
 
-Everything below is committed and pushed.
+Everything below is pushed to `main`.
 
-Checks, from `app/`, run on 2026-12-23 with the fixes in place:
+Checks, from `app/`, run on 2026-12-24 with everything in place:
 
-| Check | Result | Took (before) |
+| Check | Result | Took |
 |---|---|---|
-| `npm run check` (types, 177 unit tests, lint) | passes | 12 s (new) |
-| `npm run test:e2e` | 11 passed | 25 s (12 s) |
-| `npm run test:qa` | 16 passed, none skipped | 66 s (75 s) |
-| `npm run test:breaks` | 0 breaks | 65 s (196 s) |
-| `npm run test:gate` | 0 findings in 172 states | 6.9 min (8.7 min) |
+| `npm run check` (types, 189 unit tests, lint) | passes | 12 s |
+| `npm run test:e2e` | 16 passed | 33 s |
+| `npm run test:qa` | 16 passed, none skipped | 66 s |
+| `npm run test:breaks` | 0 breaks | 65 s |
+| `npm run test:gate` | 1 finding in 180 states: dark sign-in at 1440 dropped 10.7% of frames (limit 10%), see Watch for | 7 min |
 
 ## First-time user test, 2026-12-23
 
-Ten AI testers went through the whole app as new users. The ranked findings are in `docs/qa/first-time-users-2026-12-23.md`. Numbers 1 to 5 and 8 are fixed; **6, 7, 9 to 16 and most of the smaller ones are open**.
+Ten AI testers went through the whole app as new users. The ranked findings are in `docs/qa/first-time-users-2026-12-23.md`. **All 16 and the smaller ones are fixed** (the second half on 2026-12-24). Not built, because they are new features: adding hours for someone, roster edits and no-shows, repeating shifts, real email.
 
+- **Accounts:** My account (in the account menu) changes your email and password, and a coordinator's name. A coordinator resets a volunteer's password from the volunteer's record (under Profile). The example's two "Try as…" accounts refuse both. Nobody can reset a coordinator's password, so an organization with one coordinator who forgets it is locked out.
+- **Taking back an approval:** Hour approvals → Approved → Reopen, with a reason. A certificate already issued still lists those hours and still verifies.
+- **Unsaved forms** (activity, My profile) ask before a link, Back or Log out drops them. Closing the window does not ask.
+- **Certificates** have hand-written lines for a signature and a contact. Asking again with nothing changed shows the same certificate and code. A coordinator's opens on its own page with Save as PDF.
+- **Suggestions** leave out shifts that overlap one already held, and need some availability or interest, not only skill points. The example has one shift nobody joined ("Blood Drive Welcome Desk"), so Maria always gets one.
+- **The sign-up plan** (how you're coming, with whom) is saved and shown to the volunteer and on the roster.
+- **Search** ignores accents. A database with the old example keeps its old shift names until Reset demo data.
 - **Saved PDFs** print on white. The window's dark background used to show in the margins.
 - **Leaving the example:** its sign-in screen has "Set up your own organization". Creating one deletes the example and everything added to it, after a confirmation. A real organization always refuses. Older databases count as the example only if the demo coordinator is in them.
 - **Starter skills:** every new organization gets the example's 12, and existing ones with none get them on the next start. There is still no way to edit the list.
@@ -45,6 +52,7 @@ The agent rules and guides were checked against the app and corrected; the list 
 
 ## Watch for
 
+- `test:gate` can fail on `1440-dark /login` with 10 to 12% dropped frames. The sign-in animation usually drops 7 to 9% and the limit is 10%. It did so before the 2026-12-24 fixes too. Rerun with `ONLY='1440-dark /login$'`; a lighter clipboard animation would fix it for good.
 - After a change to printing, run `pdftotext file.pdf -` on a saved PDF: numbers and "a" once went missing from the copied text.
 - `mojo ... rejected by interface blink.mojom.WidgetHost` in a break sweep. Seen twice, both times while Help loaded in a full sweep, never in 9 runs of Help alone, with the page correct. It's a Chromium log line, so the harness prints it and doesn't fail. Look again if it shows up on another page.
 - Certificates issued before `9b31e74` have no saved names and show today's.

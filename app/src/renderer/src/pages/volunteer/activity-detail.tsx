@@ -8,7 +8,7 @@ import { CalendarButton, SignupButton, TypeBand, WhenWhere } from '@/components/
 import { WhoIsGoing } from '@/components/journey'
 import type { Activity } from '@shared/types'
 import { useQuery } from '@/lib/hooks'
-import { fmtDay, fmtRange } from '@/lib/format'
+import { closedLabel, fmtDay, fmtRange } from '@/lib/format'
 
 export function ActivityDetail(): React.JSX.Element {
   const id = Number(useParams().id)
@@ -62,6 +62,11 @@ export function ActivityDetail(): React.JSX.Element {
               </Panel>
               <Panel title="When and where">
                 <WhenWhere activity={a} withDate wrap />
+                {a.myPlan && (
+                  <p className="mt-3 text-sm">
+                    <span className="text-muted-foreground">Your plan:</span> {a.myPlan}
+                  </p>
+                )}
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   {a.mySignup && <SignupPill status={a.mySignup} position={a.myWaitlistPosition} />}
                   {/* Only a held spot goes on the calendar; on the waitlist it would read as a reservation. */}
@@ -70,7 +75,7 @@ export function ActivityDetail(): React.JSX.Element {
                   )}
                   <SignupButton activity={a} onChange={q.reload} />
                 </div>
-                {a.mySignup === 'waitlisted' && (
+                {a.mySignup === 'waitlisted' && !closedLabel(a) && (
                   <p className="mt-3 text-sm text-muted-foreground">
                     You’re #{a.myWaitlistPosition} in line. If someone cancels, you move up
                     automatically and we’ll notify you.

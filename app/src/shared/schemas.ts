@@ -50,6 +50,14 @@ export const signupSchema = z
   })
 
 export const createAdminSchema = z.object({ fullName: name, email, password })
+
+const currentPassword = z.string().min(1, 'Enter your current password')
+export const accountSchema = z.object({ fullName: name, email, currentPassword })
+export const changePasswordSchema = z
+  .object({ currentPassword, password, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] })
+export const resetPasswordSchema = z.object({ userId: z.number().int().positive(), password })
+
 export const orgNameSchema = z.object({ name })
 
 /** First-run setup: the nonprofit's name and its first coordinator. */
@@ -136,6 +144,11 @@ export const reviewHoursSchema = z
     path: ['note']
   })
 
+export const reopenHoursSchema = z.object({
+  id: z.number().int().positive(),
+  note: z.string().trim().min(5, 'Give a short reason (5+ characters) so the volunteer knows why').max(500)
+})
+
 export const volunteerSearchSchema = z.object({
   q: z.string().trim().max(100).optional(),
   skillId: z.number().int().positive().optional()
@@ -151,6 +164,7 @@ export const reportFilterSchema = z
   .refine((f) => !f.from || !f.to || f.from <= f.to, { message: 'The start date must be before the end date', path: ['to'] })
 
 export const idSchema = z.number().int().positive()
+export const planSchema = z.string().trim().max(100)
 export const inviteSchema = z.object({ activityId: idSchema, userId: idSchema })
 export const idsSchema = z.array(z.number().int().positive())
 export const certificateCodeSchema = z
@@ -162,12 +176,16 @@ export const certificateCodeSchema = z
 export type LoginInput = z.infer<typeof loginSchema>
 export type SignupInput = z.infer<typeof signupSchema>
 export type CreateAdminInput = z.infer<typeof createAdminSchema>
+export type AccountInput = z.infer<typeof accountSchema>
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type SetupInput = z.infer<typeof setupSchema>
 export type ProfileInput = z.infer<typeof profileSchema>
 export type ActivityInput = z.infer<typeof activitySchema>
 export type ActivityFilter = z.infer<typeof activityFilterSchema>
 export type LogHoursInput = z.infer<typeof logHoursSchema>
 export type ReviewHoursInput = z.infer<typeof reviewHoursSchema>
+export type ReopenHoursInput = z.infer<typeof reopenHoursSchema>
 export type VolunteerSearch = z.infer<typeof volunteerSearchSchema>
 
 /** Turns zod issues into { field: message } for showing under form inputs. */

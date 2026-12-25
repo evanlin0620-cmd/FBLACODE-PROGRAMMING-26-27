@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeWorld } from './helpers'
 import { signUp } from '../../src/main/services/signups'
-import { approvedTotal, hoursForReview, logHours, reviewHours } from '../../src/main/services/hours'
+import { approvedTotal, hoursForReview, logHours, reopenHours, reviewHours } from '../../src/main/services/hours'
 import { issueCertificate, verifyCertificate } from '../../src/main/services/reports'
 import { myNotifications } from '../../src/main/services/log'
 import { setOrgName } from '../../src/main/services/settings'
@@ -105,6 +105,30 @@ describe('approvals and certificates', () => {
       reviewHours(w.as(w.admin), { ids: [log.id], decision: 'rejected', note: 'Changed my mind' })
     ).toEqual({ updated: 0 })
     expect(approvedTotal(w.db, v.id)).toBe(3)
+  })
+
+  it('reopens approved hours with a reason: they stop counting, the volunteer is told, and they can be reviewed again', () => {
+    const { w, id, v } = finishedShift()
+    const admin = w.as(w.admin)
+    const log = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
+    expect(() => reopenHours(admin, { id: log.id, note: 'Not approved yet' })).toThrow(/aren’t approved/)
+    reviewHours(admin, { ids: [log.id], decision: 'approved', note: '' })
+    expect(() => reopenHours(admin, { id: log.id, note: '' })).toThrow()
+    reopenHours(admin, { id: log.id, note: 'Wrong person' })
+    expect(approvedTotal(w.db, v.id)).toBe(0)
+    expect(myNotifications(w.as(v))[0]!.body).toContain('Reason: Wrong person')
+    expect(reviewHours(admin, { ids: [log.id], decision: 'approved', note: '' })).toEqual({ updated: 1 })
+  })
+
+  it('shows the same certificate again until the hours change', () => {
+    const { w, id, v } = finishedShift()
+    const log = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
+    reviewHours(w.as(w.admin), { ids: [log.id], decision: 'approved', note: '' })
+    const first = issueCertificate(w.as(v))
+    w.clock.now = '2026-12-20T09:00'
+    expect(issueCertificate(w.as(w.admin), v.id)).toEqual(first)
+    setOrgName(w.as(w.admin), { name: 'Renamed Food Bank' })
+    expect(issueCertificate(w.as(v)).code).not.toBe(first.code)
   })
 
   it('issues a certificate with a code an admin can verify', () => {

@@ -4,7 +4,7 @@
  */
 import type { Activity, HourStatus, SignupStatus } from '@shared/types'
 import { cn } from '@/lib/utils'
-import { fmtCount, spotsLabel } from '@/lib/format'
+import { closedLabel, fmtCount, spotsLabel } from '@/lib/format'
 import { Slots } from './slots'
 
 type Tone = 'green' | 'amber' | 'red' | 'gray' | 'outline'
@@ -25,7 +25,19 @@ export function Pill({ tone = 'gray', children, className }: { tone?: Tone; chil
   )
 }
 
-export function SignupPill({ status, position }: { status: SignupStatus; position?: number | null }): React.JSX.Element {
+export function SignupPill({
+  status,
+  position,
+  activity
+}: {
+  status: SignupStatus
+  position?: number | null
+  /** Pass it where finished or cancelled shifts are listed, so the pill doesn't promise a spot in the past. */
+  activity?: Activity
+}): React.JSX.Element {
+  const closed = activity && closedLabel(activity)
+  if (closed === 'Cancelled') return <Pill>Cancelled</Pill>
+  if (closed === 'Finished' && status !== 'cancelled') return <Pill>{status === 'confirmed' ? 'Finished' : 'Waitlisted'}</Pill>
   if (status === 'confirmed') return <Pill tone="green">Confirmed</Pill>
   if (status === 'waitlisted') return <Pill tone="amber">Waitlisted{position ? ` #${fmtCount(position)}` : ''}</Pill>
   return <Pill tone="gray">Cancelled</Pill>
@@ -45,9 +57,10 @@ const FILL = 'h-full w-full rounded-full transition-transform duration-travel ea
  * The words turn amber with the waitlist count once it is full.
  */
 export function CapacityBar({ activity, className }: { activity: Activity; className?: string }): React.JSX.Element {
-  const { confirmed, capacity, waitlisted } = activity
-  const full = confirmed >= capacity
-  const label = spotsLabel({ confirmed, capacity, waitlisted })
+  const { confirmed, capacity } = activity
+  const closed = closedLabel(activity) !== null
+  const full = confirmed >= capacity && !closed
+  const label = spotsLabel(activity, closed)
   return (
     <div className={cn('min-w-0', className)}>
       <p className={cn('text-xs tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>{label}</p>

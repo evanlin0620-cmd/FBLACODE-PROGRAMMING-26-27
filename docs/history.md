@@ -2,6 +2,15 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## First-time user fixes, second half, 2026-12-24
+
+Findings 6, 7, 9 to 16 and the smaller ones in `docs/qa/first-time-users-2026-12-23.md`. What they do now is in `handoff.md`; reasons that the code doesn't show:
+- **Reopen instead of Undo** for approvals: the volunteer has already been told, so they need a reason, and an Undo toast has no room for one.
+- **Reset password sits in the Profile panel**, not beside Issue certificate: a third header button was too wide at 960 pixels.
+- **Suggestions need more than skill points** because a shift that needs no skills gives everyone 50. That left the example volunteer with none on most days, so the example got "Blood Drive Welcome Desk", which nobody has joined.
+- **The gate's dropped frames** came from two causes. Five 1440-dark states failed once and never again, so the computer was busy. Dark sign-in at 1440 is close to the 10% limit by itself: five runs each gave 7 to 8% with these changes and 8 to 12% on `e562dfe`, which also failed once.
+- Before this, `handoff.md` listed 6, 7, 9 to 16 as open, with 177 unit tests, 11 e2e tests and 172 gate states.
+
 ## Rules audit, 2026-12-24
 
 Every file that tells Claude or Codex how to work was checked against the app.

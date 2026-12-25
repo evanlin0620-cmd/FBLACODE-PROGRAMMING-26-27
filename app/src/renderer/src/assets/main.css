@@ -98,7 +98,7 @@
   --sidebar-accent-foreground: #efe9df;
   --sidebar-border: rgb(255 240 220 / 0.08);
   --sidebar-ring: #74cf98;
-  --track: #2d2823;
+  --track: #494540; /* 1.8:1 on a card: an empty mark or bar must still be seen */
   --text-2: #c6bdb0;
   --paper: #1a1816;
   --paper-ink: #f2ede4;

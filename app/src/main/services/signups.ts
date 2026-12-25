@@ -10,7 +10,7 @@
  */
 import { all, one, run, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
-import { idSchema } from '@shared/schemas'
+import { idSchema, planSchema } from '@shared/schemas'
 import { prettyStamp, toStamp } from '@shared/time'
 import { toIcs } from '@shared/calendar'
 import type { Activity, SignupStatus } from '@shared/types'
@@ -27,9 +27,10 @@ interface ActivityTimes {
   status: string
 }
 
-export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position: number | null } {
+export function signUp(ctx: Ctx, id: unknown, planned: unknown = ''): { status: SignupStatus; position: number | null } {
   const user = requireVolunteer(ctx)
   const activityId = parse(idSchema, id)
+  const plan = parse(planSchema, planned)
 
   return tx(ctx.db, () => {
     const a = one<ActivityTimes>(ctx.db, 'SELECT * FROM activities WHERE id = ?', activityId)
@@ -67,11 +68,12 @@ export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position:
     if (existing) run(ctx.db, 'DELETE FROM signups WHERE id = ?', existing.id)
     run(
       ctx.db,
-      'INSERT INTO signups (activity_id, user_id, status, queued_at) VALUES (?, ?, ?, ?)',
+      'INSERT INTO signups (activity_id, user_id, status, queued_at, plan) VALUES (?, ?, ?, ?, ?)',
       activityId,
       user.id,
       status,
-      ctx.now()
+      ctx.now(),
+      plan
     )
 
     const position = status === 'waitlisted' ? waitlistPosition(ctx.db, activityId, user.id) : null
@@ -85,7 +87,7 @@ export function signUp(ctx: Ctx, id: unknown): { status: SignupStatus; position:
         : `You’re on the waitlist: ${a.title}`,
       status === 'confirmed'
         ? `Hi ${user.fullName},\n\nYou’re confirmed for “${a.title}” on ${prettyStamp(a.start_at)}. Thank you for helping out!`
-        : `Hi ${user.fullName},\n\n“${a.title}” is full right now. You’re #${position} on the waitlist, and we’ll email you if a spot opens.`
+        : `Hi ${user.fullName},\n\n“${a.title}” is full right now. You’re #${position} on the waitlist, and if a spot opens you’ll see it here in Notifications.`
     )
     return { status, position }
   })
@@ -116,7 +118,9 @@ export function cancelSignup(ctx: Ctx, id: unknown): void {
       user.id,
       'signup_cancelled',
       `Cancelled: ${a.title}`,
-      `You’ve been removed from “${a.title}” on ${prettyStamp(a.start_at)}.`
+      s.status === 'waitlisted'
+        ? `You left the waitlist for “${a.title}” on ${prettyStamp(a.start_at)}.`
+        : `You gave up your spot in “${a.title}” on ${prettyStamp(a.start_at)}, so it’s open for someone else.`
     )
     if (s.status === 'confirmed') promoteFromWaitlist(ctx.db, ctx.now(), activityId)
   })

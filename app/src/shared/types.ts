@@ -100,6 +100,8 @@ export interface Activity {
   mySignup: SignupStatus | null
   /** The logged-in volunteer's place in line (1 = next) when waitlisted. */
   myWaitlistPosition: number | null
+  /** How the logged-in volunteer said they'd get there and who's coming, from sign-up ("by bus, with a friend"); '' if they didn't. */
+  myPlan: string
 }
 
 export interface RosterEntry {
@@ -108,6 +110,8 @@ export interface RosterEntry {
   email: string
   status: 'confirmed' | 'waitlisted'
   position: number | null
+  /** Their sign-up plan ("by bus, with a friend"), or ''. */
+  plan: string
 }
 
 export interface HourLog {

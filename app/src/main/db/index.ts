@@ -4,6 +4,7 @@
  */
 import { DatabaseSync } from 'node:sqlite'
 import { SCHEMA } from './schema'
+import { fold } from '@shared/fold'
 
 export type Db = DatabaseSync
 
@@ -12,9 +13,11 @@ export function openDb(file: string): Db {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys = ON;')
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;')
+  db.function('fold', { deterministic: true }, (s) => fold(String(s ?? '')))
   db.exec(SCHEMA)
   // Columns added after release: CREATE IF NOT EXISTS won't add them to an existing database.
   addColumn(db, 'signups', 'reminded_at TEXT')
+  addColumn(db, 'signups', "plan TEXT NOT NULL DEFAULT ''")
   addColumn(db, 'certificates', 'activities TEXT')
   addColumn(db, 'certificates', 'volunteer_name TEXT')
   addColumn(db, 'certificates', 'organization TEXT')
@@ -43,8 +46,8 @@ export function tx<T>(db: Db, fn: () => T): T {
   }
 }
 
-/** A LIKE pattern for "contains q", with q's own % _ and \ taken literally. Use it with `LIKE ? ESCAPE '\'`. */
-export const contains = (q: string): string => `%${q.replace(/[\\%_]/g, '\\$&')}%`
+/** A LIKE pattern for "contains q", with q's own % _ and \ taken literally. Use it as `fold(column) LIKE ? ESCAPE '\'`. */
+export const contains = (q: string): string => `%${fold(q).replace(/[\\%_]/g, '\\$&')}%`
 
 /** Shorthand: one row or undefined. */
 export function one<T>(db: Db, sql: string, ...params: (string | number | null)[]): T | undefined {

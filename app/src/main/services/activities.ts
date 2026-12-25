@@ -33,6 +33,7 @@ interface ActivityRow {
   waitlisted: number
   my_status: 'confirmed' | 'waitlisted' | 'cancelled' | null
   my_position: number | null
+  my_plan: string | null
 }
 
 /**
@@ -52,12 +53,14 @@ export function loadActivities(
        (SELECT COUNT(*) FROM signups s WHERE s.activity_id = a.id AND s.status = 'confirmed') AS confirmed,
        (SELECT COUNT(*) FROM signups s WHERE s.activity_id = a.id AND s.status = 'waitlisted') AS waitlisted,
        (SELECT s.status FROM signups s WHERE s.activity_id = a.id AND s.user_id = ?) AS my_status,
+       (SELECT s.plan FROM signups s WHERE s.activity_id = a.id AND s.user_id = ?) AS my_plan,
        (SELECT COUNT(*) FROM signups w JOIN signups me ON me.activity_id = w.activity_id
           WHERE me.activity_id = a.id AND me.user_id = ? AND me.status = 'waitlisted' AND w.status = 'waitlisted'
             AND (w.queued_at < me.queued_at OR (w.queued_at = me.queued_at AND w.id <= me.id))) AS my_position
      FROM activities a
      WHERE ${where}
      ORDER BY ${order}`,
+    viewerId,
     viewerId,
     viewerId,
     ...params
@@ -92,7 +95,8 @@ export function loadActivities(
     confirmed: r.confirmed,
     waitlisted: r.waitlisted,
     mySignup: r.my_status === 'cancelled' ? null : r.my_status,
-    myWaitlistPosition: r.my_status === 'waitlisted' ? r.my_position : null
+    myWaitlistPosition: r.my_status === 'waitlisted' ? r.my_position : null,
+    myPlan: r.my_status === 'cancelled' ? '' : (r.my_plan ?? '')
   }))
 }
 
@@ -114,7 +118,7 @@ export function listActivities(ctx: Ctx, filter: unknown = {}): Activity[] {
     params.push(ctx.now())
   }
   if (f.q) {
-    where.push("(a.title LIKE ? ESCAPE '\\' OR a.description LIKE ? ESCAPE '\\' OR a.location LIKE ? ESCAPE '\\')")
+    where.push("(fold(a.title) LIKE ? ESCAPE '\\' OR fold(a.description) LIKE ? ESCAPE '\\' OR fold(a.location) LIKE ? ESCAPE '\\')")
     const like = contains(f.q)
     params.push(like, like, like)
   }
@@ -325,9 +329,10 @@ export function roster(ctx: Ctx, id: unknown): RosterEntry[] {
     full_name: string
     email: string
     status: 'confirmed' | 'waitlisted'
+    plan: string
   }>(
     ctx.db,
-    `SELECT s.user_id, u.full_name, u.email, s.status FROM signups s JOIN users u ON u.id = s.user_id
+    `SELECT s.user_id, u.full_name, u.email, s.status, s.plan FROM signups s JOIN users u ON u.id = s.user_id
      WHERE s.activity_id = ? AND s.status IN ('confirmed', 'waitlisted')
      ORDER BY s.status = 'waitlisted', s.queued_at, s.id`,
     activityId
@@ -338,6 +343,7 @@ export function roster(ctx: Ctx, id: unknown): RosterEntry[] {
     fullName: r.full_name,
     email: r.email,
     status: r.status,
-    position: r.status === 'waitlisted' ? ++position : null
+    position: r.status === 'waitlisted' ? ++position : null,
+    plan: r.plan.replace('your', 'their') // written to the volunteer ("on your own"); a coordinator reads it
   }))
 }

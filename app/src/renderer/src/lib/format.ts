@@ -35,8 +35,19 @@ export const fmtHours = (h: number): string => HOURS.format(h)
 /** 1284 -> "1,284" */
 export const fmtCount = (n: number): string => COUNT.format(n)
 
-/** "3 of 20 spots left", "Last spot", or "Full · 12 on waitlist". */
-export function spotsLabel({ confirmed, capacity, waitlisted }: Pick<Activity, 'confirmed' | 'capacity' | 'waitlisted'>): string {
+/** Why nobody can sign up or cancel any more, or null while they can. */
+export function closedLabel(a: Pick<Activity, 'status' | 'startAt' | 'endAt'>): 'Cancelled' | 'Finished' | 'Already started' | null {
+  const now = nowStamp()
+  if (a.status === 'cancelled') return 'Cancelled'
+  return a.endAt < now ? 'Finished' : a.startAt <= now ? 'Already started' : null
+}
+
+/** "3 of 20 spots left", "Last spot", or "Full · 12 on waitlist"; "3 of 20 filled" once the shift is closed. */
+export function spotsLabel(
+  { confirmed, capacity, waitlisted }: Pick<Activity, 'confirmed' | 'capacity' | 'waitlisted'>,
+  closed = false
+): string {
+  if (closed) return `${fmtCount(confirmed)} of ${fmtCount(capacity)} filled`
   const left = capacity - confirmed
   if (left <= 0) return waitlisted > 0 ? `Full · ${fmtCount(waitlisted)} on waitlist` : 'Full · waitlist open'
   return left === 1 ? 'Last spot' : `${fmtCount(left)} of ${fmtCount(capacity)} spots left`

@@ -139,7 +139,7 @@ export const FAQS: Faq[] = [
     group: 'Hours and certificates',
     question: 'Why are my hours still pending?',
     answer:
-      'Your hours count after a coordinator approves them, and how long that takes is up to the coordinator. You get a notification when they decide. If the hours say Not approved, read the reason in My hours and send them again; if you sent a mistake, ask the coordinator to send it back to you.',
+      'Your hours count after a coordinator approves them, and how long that takes is up to the coordinator. You get a notification when they decide. If the hours say Not approved, read the reason in My hours and send them again; if you sent a mistake, ask the coordinator to send it back to you. Hours that were approved can go back to waiting if the coordinator needs to check them again.',
     keywords: ['pending', 'pending hour', 'approve', 'approve hour', 'wait approve', 'long approve', 'wait hour', 'why hour', 'missing', 'missing hour', 'missing total', 'reject', 'reject hour', 'not count', 'hour not', 'cannot see hour', 'mistake', 'mistake hour', 'wrong hour', 'change hour', 'still wait', 'why wait', 'still say', 'hour yet', 'hour take'],
     roles: ['volunteer'],
     link: '/hours'
@@ -169,7 +169,7 @@ export const FAQS: Faq[] = [
     group: 'Your account',
     question: 'How do I change my name, phone or email?',
     answer:
-      'Click your name at the bottom left, open My profile, change your name or phone, and click Save profile. Your email can’t be changed: you would need a new account, and it starts with no hours. If the name is another person’s, click Log out in the same menu and sign in as yourself.',
+      'Click your name at the bottom left, open My profile, change your name or phone, and click Save profile. To change your email, open My account in the same menu. If the name is another person’s, click Log out in the same menu and sign in as yourself.',
     keywords: ['name', 'change name', 'wrong name', 'name not', 'not me', 'spell', 'spell name', 'change phone', 'change phone number', 'wrong phone', 'change email', 'wrong email', 'new email', 'married', 'last name', 'name different'],
     roles: ['volunteer'],
     link: '/profile'
@@ -179,9 +179,10 @@ export const FAQS: Faq[] = [
     group: 'Your account',
     question: 'I forgot my password. Can I change it?',
     answer:
-      'Turnout can’t change or reset a password, and a coordinator can’t do it for you. If you forgot it, click Create an account on the sign-in screen and use a different email; the new account starts with no hours. A password needs at least 8 characters, with a letter and a number.',
+      'If you forgot it, ask a coordinator: they can set a new one for you on this computer. If you know it and want another, click your name at the bottom left, then My account. A password needs at least 8 characters, with a letter and a number.',
     keywords: ['password', 'forgot password', 'change password', 'login', 'cannot login', 'forgot login', 'reset password'],
-    roles: ['volunteer']
+    roles: ['volunteer'],
+    link: '/account'
   },
   {
     id: 'create-account',
@@ -286,7 +287,7 @@ export const FAQS: Faq[] = [
     group: 'People',
     question: 'How do I add another coordinator?',
     answer:
-      'Click your name at the bottom left, then Settings. Under Add an admin (another word for coordinator), type their name, email and a password, and click Add admin. The password can’t be changed later, so choose one they can keep.',
+      'Click your name at the bottom left, then Settings. Under Add a coordinator, type their name, email and a password, and click Add coordinator. Tell them the password; they can change it in My account.',
     keywords: ['coordinator', 'create coordinator', 'coordinator account', 'other coordinator', 'invite coordinator', 'access', 'same access', 'permission', 'help run', 'promote'],
     roles: ['admin'],
     link: '/admin/settings'
@@ -296,8 +297,8 @@ export const FAQS: Faq[] = [
     group: 'Hours and reports',
     question: 'How do I approve or reject hours?',
     answer:
-      'Open Hour approvals. Check each entry, then click Approve, or click Send back and write a reason. The volunteer gets a notification right away.',
-    keywords: ['approve', 'approve hour', 'reject', 'reject hour', 'send back', 'hour', 'review', 'pending', 'pending hour', 'ok hour', 'submit hour', 'submit time', 'correct hour', 'wrong hour', 'wait'],
+      'Open Hour approvals. Check each entry, then click Approve, or click Send back and write a reason. To take back an approval, choose Approved, click Reopen and write a reason. The volunteer sees it in Notifications.',
+    keywords: ['approve', 'approve hour', 'reject', 'reject hour', 'send back', 'hour', 'review', 'pending', 'pending hour', 'ok hour', 'submit hour', 'submit time', 'correct hour', 'wrong hour', 'wait', 'undo approve', 'reopen', 'reopen hour', 'mistake'],
     roles: ['admin'],
     link: '/admin/approvals'
   },
@@ -316,7 +317,7 @@ export const FAQS: Faq[] = [
     group: 'Hours and reports',
     question: 'How do I make a certificate, or check that one is real?',
     answer:
-      'To make one, open Volunteers, click the person’s name, and click Issue certificate. To check one, open Reports, type its code (like ABCD-1234) under Verify a certificate, and click Verify.',
+      'To make one, open Volunteers, click the person’s name, and click Issue certificate, then Save as PDF. To check one, open Reports, type its code (like ABCD-1234) under Verify a certificate, and click Verify.',
     keywords: ['certificate', 'create certificate', 'print certificate', 'verify', 'verify certificate', 'code', 'real certificate', 'fake', 'issue certificate'],
     roles: ['admin'],
     link: '/admin/reports'
@@ -346,19 +347,20 @@ export const FAQS: Faq[] = [
     group: 'Your account',
     question: 'Can I change my name or email?',
     answer:
-      'No. A coordinator’s name and email can’t be changed in Turnout. You can make a new account with the right details: click your name at the bottom left, open Settings, and use Add an admin.',
+      'Yes. Click your name at the bottom left, open My account, change your name or email, type your current password and click Save changes.',
     keywords: ['name', 'change name', 'wrong name', 'spell', 'spell name', 'change email', 'wrong email', 'change profile'],
     roles: ['admin'],
-    link: '/admin/settings'
+    link: '/account'
   },
   {
     id: 'password',
     group: 'Your account',
     question: 'Can I change or reset a password?',
     answer:
-      'Turnout can’t change or reset a password, not yours and not a volunteer’s. The person needs a new account with a different email: you add a coordinator in Settings, and a volunteer clicks Create an account on the sign-in screen. A password needs at least 8 characters, with a letter and a number.',
-    keywords: ['password', 'forgot password', 'change password', 'login', 'cannot login', 'forgot login'],
-    roles: ['admin']
+      'To change yours, click your name at the bottom left, then My account. If a volunteer forgot theirs, open Volunteers, click their name, then click Reset password under Profile. Nobody can reset a coordinator’s password, so keep yours safe.',
+    keywords: ['password', 'forgot password', 'change password', 'login', 'cannot login', 'forgot login', 'reset password', 'reset volunteer password'],
+    roles: ['admin'],
+    link: '/account'
   },
 
   // Everyone

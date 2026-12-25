@@ -5,12 +5,16 @@
  * If either side changes a type without the other, TypeScript catches it.
  */
 import type {
+  AccountInput,
   ActivityFilter,
   ActivityInput,
+  ChangePasswordInput,
   CreateAdminInput,
   LogHoursInput,
   LoginInput,
   ProfileInput,
+  ReopenHoursInput,
+  ResetPasswordInput,
   ReviewHoursInput,
   SetupInput,
   SignupInput,
@@ -45,6 +49,8 @@ export interface ApiMap {
   'auth.signup': { in: SignupInput; out: SessionUser }
   'auth.logout': { in: void; out: null }
   'auth.createAdmin': { in: CreateAdminInput; out: SessionUser }
+  'account.update': { in: AccountInput; out: SessionUser }
+  'account.password': { in: ChangePasswordInput; out: null }
 
   // First-run setup (public until a real organization is set up; the example can be replaced by one)
   'setup.status': { in: void; out: SetupStatus }
@@ -62,7 +68,7 @@ export interface ApiMap {
   'activities.roster': { in: number; out: RosterEntry[] }
 
   // Sign-ups
-  'signups.join': { in: number; out: { status: SignupStatus; position: number | null } }
+  'signups.join': { in: { activityId: number; plan?: string }; out: { status: SignupStatus; position: number | null } }
   'signups.cancel': { in: number; out: null }
   'signups.mine': { in: void; out: Activity[] }
   'signups.calendar': { in: number; out: { saved: boolean; path?: string } }
@@ -73,6 +79,7 @@ export interface ApiMap {
   'hours.loggable': { in: void; out: LoggableShift[] }
   'hours.forReview': { in: 'pending' | 'approved' | 'rejected'; out: HourLog[] }
   'hours.review': { in: ReviewHoursInput; out: { updated: number } }
+  'hours.reopen': { in: ReopenHoursInput; out: null }
 
   // Profiles and directory
   'skills.list': { in: void; out: Skill[] }
@@ -81,6 +88,7 @@ export interface ApiMap {
   'volunteers.search': { in: VolunteerSearch; out: VolunteerSummary[] }
   'volunteers.suggest': { in: number; out: VolunteerSuggestion[] }
   'volunteers.invite': { in: { activityId: number; userId: number }; out: null }
+  'volunteers.resetPassword': { in: ResetPasswordInput; out: null }
   'volunteers.get': { in: number; out: VolunteerDetail }
 
   // Dashboards and reports

@@ -177,6 +177,8 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await page.getByRole('button', { name: /^Account menu/ }).click()
   await page.getByRole('menuitem', { name: 'Log out' }).click()
   await expect(page.getByRole('img', { name: /with 5 of 6 spots filled/ })).toBeVisible()
-  await expect(page.getByText('Test Person')).toBeVisible()
+  // First name only: the computer may be shared.
+  await expect(page.getByText('Test', { exact: true })).toBeVisible()
+  await expect(page.getByText('Test Person')).toHaveCount(0)
   await app.close()
 })
