@@ -17,6 +17,7 @@ Read only what the task needs:
 
 Working here:
 
+- Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.
 - Windows, Git Bash and PowerShell. For multi-file text edits use your edit tool or a Node script file: PowerShell 5.1 text cmdlets corrupt UTF-8 punctuation, and inline `node -e` loses backticks in Git Bash.
 - Commit and push only when asked. Work on `main`. Other sessions push to it too: fetch first, never force-push.
 - Never touch the real data in `%APPDATA%/ServeHub`. Tests use temp folders through `SERVEHUB_DATA_DIR`.
