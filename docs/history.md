@@ -2,6 +2,16 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Colours: green frame, lighter paper, 2026-12-24
+
+The user doubted the cream background, so eight schemes were put on the real app (same screens, same text contrast rules, only colour changed) and judged blind by AI judges in different roles, Claude and GPT.
+- **Round 1, 16 judges, eight schemes:** cream as it was, near-white, cool grey, sage, pure white, blue, peach, and a dark green sidebar on near-white. The green sidebar won clearly, cream landed mid to low ("dingy", "looks AI-made", two beiges that don't match), peach last. Five ballots mixed up the picture codes, so the rest carried the result and round 2 printed the code on every picture.
+- **Round 2, 12 fresh judges, four schemes:** green frame on warm paper was first for 11 and second for the twelfth, a judge playing a dyslexic reader, who put cream first. Average rank 1.1, against 2.3 for the green frame on near-white, 3.0 for the old cream and 3.7 for near-white alone. Every judge called the preference mild.
+- **So warmth stayed and tan went.** The weak part of the old look was the tan sidebar beside a yellower page, not the warm page. Faults the judges named were fixed on the way in: card edges 11% to 14%, a clearer selected row, warmer chips, and sidebar dots that keep their hue.
+- **Research:** a study of 341 people, 89 with dyslexia, read best on warm backgrounds (Rello & Bigham 2017, "Good Background Colors for Readers"). No study was found that compares off-white with white directly. Cream with a serif is widely named as an "AI-made" look in 2026.
+- **Limits:** AI judges looking at still pictures are not users. Dark theme was not part of the test and keeps its charcoal sidebar.
+- The old light values, if they are wanted back: page #f3eee4, card #fffcf5, sidebar #ece5d8, sign-in panel #f7f4ee, muted #ebe4d6, accent #e9e1d2, track #e3dacb.
+
 ## First-time user fixes, second half, 2026-12-24
 
 Findings 6, 7, 9 to 16 and the smaller ones in `docs/qa/first-time-users-2026-12-23.md`. What they do now is in `handoff.md`; reasons that the code doesn't show:

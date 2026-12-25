@@ -292,7 +292,7 @@ function AuthFrame({
     // Its own scroller with a reserved gutter, so an error line that adds a scrollbar can't shift the form sideways.
     <main className="grid h-svh overflow-y-auto bg-card [scrollbar-gutter:stable] md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <section
-        className="relative hidden flex-col overflow-hidden bg-paper px-12 pt-10 text-paper-ink md:sticky md:top-0 md:flex md:h-svh [@media(max-height:720px)]:pt-6"
+        className="relative hidden flex-col overflow-hidden bg-paper px-12 pt-10 text-paper-ink on-green md:sticky md:top-0 md:flex md:h-svh [@media(max-height:720px)]:pt-6"
         aria-label="About Turnout"
       >
         {hero ?? (

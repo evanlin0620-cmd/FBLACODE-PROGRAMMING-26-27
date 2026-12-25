@@ -238,7 +238,7 @@ export function AppShell(): React.JSX.Element {
 
   return (
     <div className="flex h-svh" data-app-frame>
-      <aside className="flex w-60 shrink-0 flex-col border-r bg-sidebar" data-print-hide>
+      <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar on-green" data-print-hide>
         <div className="flex min-h-16 shrink-0 items-center gap-2.5 px-5 py-2">
           <BrandMark size={24} />
           <span className="min-w-0">

@@ -4,33 +4,33 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Turnout tokens, "Community Hall" (chosen 2026-12-07 from a palette prototype over Graphite, Ballpoint and Evergreen):
- * the sign-in panel's paper and ink carried through the whole app. Light is the default: a sign-up sheet is paper.
+ * Turnout tokens, "Community Hall": a paper page inside a deep green frame (the sidebar and the sign-in panel).
+ * Chosen 2026-12-07; the green frame and the lighter paper replaced tan on cream 2026-12-24. Light is the default.
  * Civic green is the primary action and approved things. Amber means waiting; red is only for errors.
  * Every text pair is 4.5:1 or better in both themes (checked when the palette was chosen).
  */
 :root {
   --radius: 0.5rem;
-  --background: #f3eee4;
-  --foreground: #1f1b16;
-  --card: #fffcf5;
-  --card-foreground: #1f1b16;
-  --popover: #fffcf5;
-  --popover-foreground: #1f1b16;
+  --background: #f6f2ea;
+  --foreground: #1e1b16;
+  --card: #fffdf9;
+  --card-foreground: #1e1b16;
+  --popover: #fffdf9;
+  --popover-foreground: #1e1b16;
   --primary: #1d6a42;
   --primary-foreground: #ffffff;
-  --secondary: #ebe4d6;
-  --secondary-foreground: #1f1b16;
-  --muted: #ebe4d6;
-  --muted-foreground: #6a6054;
-  --accent: #e9e1d2;
-  --accent-foreground: #1f1b16;
+  --secondary: #ebe6db;
+  --secondary-foreground: #1e1b16;
+  --muted: #ebe6db;
+  --muted-foreground: #645e52;
+  --accent: #e8e2d7;
+  --accent-foreground: #1e1b16;
   --destructive: #b42318;
   --warning: #94470a;
   --warning-bg: #f8e5c0;
   --success-bg: #dbead6;
   --success-fg: #18452b;
-  --border: rgb(60 45 25 / 0.11);
+  --border: rgb(60 45 25 / 0.14);
   --input: rgb(60 45 25 / 0.55); /* 3:1 against card and page (WCAG 1.4.11): a field's edge must be findable */
   --ring: #1d6a42;
   --chart-1: #1d6a42;
@@ -38,24 +38,25 @@
   --chart-3: #d97706;
   --chart-4: #9333ea;
   --chart-5: #64748b;
-  --sidebar: #ece5d8;
-  --sidebar-foreground: #1f1b16;
-  --sidebar-primary: #1d6a42;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fffcf5;
-  --sidebar-accent-foreground: #1f1b16;
-  --sidebar-border: rgb(60 45 25 / 0.11);
-  --sidebar-ring: #1d6a42;
-  --track: #e3dacb;
-  --text-2: #4d443a;
-  --paper: #f7f4ee; /* warm paper, sign-in panel only */
-  --paper-ink: #1f1b16;
-  --paper-ink-2: #5e554a;
-  --slot-filled: #3a322a;
-  --slot-open: #dcd2c1;
+  --sidebar: #143121;
+  --sidebar-foreground: #f3f6f1;
+  --sidebar-primary: #5fd392;
+  --sidebar-primary-foreground: #0c1a12;
+  --sidebar-accent: #29523b;
+  --sidebar-accent-foreground: #f3f6f1;
+  --sidebar-border: transparent;
+  --sidebar-ring: #7fdca6;
+  --track: #dfd8cc;
+  --text-2: #4a4439;
+  --paper: #143121; /* the sign-in panel: the sidebar's green */
+  --paper-ink: #f3f6f1;
+  --paper-ink-2: #c3d3c8;
+  --slot-filled: #373228;
+  --slot-open: #d7d0c3;
   --pending-a: #b7d3be;
-  --pending-b: #fffcf5;
-  --tint-lift: 0%; /* white mixed into an activity tint drawn as a bar or dot (typeInk) */
+  --pending-b: #fffdf9;
+  --tint-min: 0; /* the least lightness an activity tint may have as a bar or dot (typeInk) */
+  --mark-bar: 30; /* the Turnout mark's bars; thinner when light on dark, which reads heavier */
 }
 
 /*
@@ -107,7 +108,27 @@
   --slot-open: #3a352e;
   --pending-a: #2f5a3f;
   --pending-b: #1f1c18;
-  --tint-lift: 35%; /* the raw tints sink into charcoal; lifted they keep 3:1 */
+  --tint-min: 0.66; /* the raw tints sink into charcoal; lifted they keep 3:1 */
+  --mark-bar: 28;
+}
+
+/*
+ * The green frame, light theme only (the dark theme's sidebar stays charcoal): whatever sits on it reads these
+ * light-on-dark values through the same token names, so the components inside need no colours of their own.
+ */
+html:not(.dark) .on-green {
+  --background: #143121;
+  --foreground: #f3f6f1;
+  --text-2: #d5e1d8;
+  --muted-foreground: #adc3b4;
+  --accent: #29523b;
+  --border: rgb(255 255 255 / 0.13);
+  --input: rgb(255 255 255 / 0.4);
+  --primary: #5fd392;
+  --ring: #7fdca6;
+  --tint-min: 0.76;
+  --mark-bar: 28;
+  color: var(--foreground);
 }
 
 @theme inline {

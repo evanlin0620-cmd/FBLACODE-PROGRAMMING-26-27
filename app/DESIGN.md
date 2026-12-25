@@ -9,22 +9,24 @@ colors:
   waiting-amber: "#94470a"
   waiting-bg: "#f8e5c0"
   error-red: "#b42318"
-  page: "#f3eee4"
-  card: "#fffcf5"
-  ink: "#1f1b16"
-  text-2: "#4d443a"
-  muted-ink: "#6a6054"
-  sidebar: "#ece5d8"
-  soft: "#ebe4d6"
-  surface-step: "#e9e1d2"
-  track: "#e3dacb"
-  line: "rgb(60 45 25 / 0.11)"
+  page: "#f6f2ea"
+  card: "#fffdf9"
+  ink: "#1e1b16"
+  text-2: "#4a4439"
+  muted-ink: "#645e52"
+  frame-green: "#143121"
+  frame-step: "#29523b"
+  frame-ink: "#f3f6f1"
+  soft: "#ebe6db"
+  surface-step: "#e8e2d7"
+  track: "#dfd8cc"
+  line: "rgb(60 45 25 / 0.14)"
   input-line: "rgb(60 45 25 / 0.55)"
-  slot-filled: "#3a322a"
-  slot-open: "#dcd2c1"
-  paper: "#f7f4ee"
-  paper-ink: "#1f1b16"
-  paper-ink-2: "#5e554a"
+  slot-filled: "#373228"
+  slot-open: "#d7d0c3"
+  paper: "#143121"
+  paper-ink: "#f3f6f1"
+  paper-ink-2: "#c3d3c8"
 typography:
   display:
     fontFamily: "Allo, ui-sans-serif, system-ui, sans-serif"
@@ -111,8 +113,8 @@ components:
     rounded: "{rounded.2xl}"
     padding: "24px"
   nav-item-active:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.frame-step}"
+    textColor: "{colors.frame-ink}"
     rounded: "{rounded.md}"
     height: "36px"
   slot-mark:
@@ -128,7 +130,7 @@ components:
 
 **Creative North Star: "The sign-up sheet at the community hall"**
 
-Turnout (called ServeHub until 2026-11-25) is for any nonprofit's volunteer program, not one organization. The look borrows from the paper sheet pinned up at a community hall: neighborly, steady, plainspoken. The palette is **Community Hall** (chosen 2026-12-07 from a live prototype over Graphite, Ballpoint and Evergreen; it replaced the Graphite dark default of 2026-11-19): the sign-in panel's paper and ink carried through the whole app. Light is the default theme: a #f3eee4 paper canvas, #fffcf5 panels, warm ink #1f1b16, warm hairlines, no glows. Dark is the same world at night: warm charcoal #161412 canvas, #1f1c18 panels. Brand green is kept for the primary action and one key figure per screen. Amber means waiting. Red means something is wrong.
+Turnout (called ServeHub until 2026-11-25) is for any nonprofit's volunteer program, not one organization. The look borrows from the paper sheet pinned up at a community hall: neighborly, steady, plainspoken. The palette is **Community Hall** (chosen 2026-12-07 from a live prototype over Graphite, Ballpoint and Evergreen; it replaced the Graphite dark default of 2026-11-19): paper and ink through the whole app. Since 2026-12-24 a deep green frame (the sidebar and the sign-in panel, #143121) holds the paper, which got lighter; tan on cream read as dingy and generic (`docs/history.md`). Light is the default theme: a #f6f2ea paper canvas, #fffdf9 panels, warm ink #1e1b16, warm hairlines, no glows. Dark is the same world at night: warm charcoal #161412 canvas, #1f1c18 panels. Brand green is kept for the primary action and one key figure per screen. Amber means waiting. Red means something is wrong.
 
 The signature is **slot marks**: a shift's capacity drawn as the lines of a sign-up sheet, filled or open. They appear wherever spots appear and nowhere else.
 
@@ -139,7 +141,7 @@ The organization's name is a setting (admin Settings → Your organization), sto
 The screens are calm and fairly dense, built for a 1280x800 laptop window, with 960x640 as the smallest size.
 
 **Key Characteristics:**
-- Panels one surface step above the canvas, with hairline borders (`border`: 11% ink in light, 8% in dark) and 16px corners, flat at rest.
+- Panels one surface step above the canvas, with hairline borders (`border`: 14% ink in light, 8% in dark) and 16px corners, flat at rest.
 - Green for the main button, approved hours and the Impact chart line. Activity types carry their own tint, only on card bands and type marks.
 - Headlines on the sign-in screen and the certificate in a system serif (Sitka, falling back to Georgia). No font packages beyond Allo.
 - Medium (500) weight for titles and big numbers; no semibold headlines.
@@ -149,24 +151,25 @@ The screens are calm and fairly dense, built for a 1280x800 laptop window, with 
 
 ### Primary
 - **Brand Green** (brand-green, civic green #1d6a42 in light, #74cf98 in dark): primary buttons, the app icon, approved hours in the tally, count badges, the month in progress on the Impact chart, focus rings. Never a page wash.
+- **Frame Green** (frame-green #143121, light theme only): the sidebar and the sign-in panel, nowhere else. It is far darker than Brand Green on purpose, so it never looks like a button. Put the `on-green` class (main.css) on such a surface and everything inside reads light-on-dark values through the same tokens. The dark theme keeps its charcoal sidebar.
 - **Approved Fill / Success ink** (approved-bg, success-fg): "Confirmed" and "Approved" pills, and the goal-reached note.
 
 ### Secondary
 - **Waiting Amber** (waiting-amber, waiting-bg): waitlist, pending, "Full · waitlist open". Hours waiting for approval are pale green tally marks (`--pending-a`), with the number in words beside them.
 
 ### Activity tints
-One per activity type, in `lib/activity-style.ts` (`TYPE_STYLE`, `typeGradient`), each with a Lucide mark: Food Bank #984726, Tutoring #434f94, Environmental #366847, Animal Care #79571f, Senior Care #73477d, Fundraising #953c53, Event Support #385f78, Health #196973: earthy, poster-like tints that sit on the paper. Every tint keeps white text at 6:1 or better. Used for the band at the top of a shift card, the shift sheet, `TypeMark`, card-edge stripes, sidebar dots, and bars that stand for a type or an activity (Hours by activity type, Top activities). Bands and marks look the same in light and dark; stripes, dots and bars go through `typeInk()`, which lifts the tint 35% toward white in dark (`--tint-lift`) so it keeps 3:1. The type is always written next to the band, so colour never carries the meaning alone.
+One per activity type, in `lib/activity-style.ts` (`TYPE_STYLE`, `typeGradient`), each with a Lucide mark: Food Bank #984726, Tutoring #434f94, Environmental #366847, Animal Care #79571f, Senior Care #73477d, Fundraising #953c53, Event Support #385f78, Health #196973: earthy, poster-like tints that sit on the paper. Every tint keeps white text at 6:1 or better. Used for the band at the top of a shift card, the shift sheet, `TypeMark`, card-edge stripes, sidebar dots, and bars that stand for a type or an activity (Hours by activity type, Top activities). Bands and marks look the same in light and dark; stripes, dots and bars go through `typeInk()`, which raises only the lightness on dark surfaces (`--tint-min`: 0.66 in the dark theme, 0.76 on the green frame), so it keeps its hue and 3:1. The type is always written next to the band, so colour never carries the meaning alone.
 
 ### Tertiary
 - **Error Red** (error-red): error messages, invalid fields, "Not approved", destructive buttons. Nothing else.
 
 ### Neutral
-- **Page** (page) behind everything; **Card** (card) for panels, popovers and the active nav item.
+- **Page** (page) behind everything; **Card** (card) for panels and popovers.
 - **Ink** (ink) for main text, **Text 2** (text-2) for secondary text and nav labels (7:1), **Muted Ink** (muted-ink) for helper lines and icons.
-- **Sidebar** (sidebar), **Soft** (soft), **Surface step** (surface-step) and **Track** (track) for quiet fills and empty bars.
+- **Soft** (soft), **Surface step** (surface-step) and **Track** (track) for quiet fills and empty bars.
 - **Line** (line) for every border and divider; **Input line** (input-line) one step darker for fields.
 - **Slot filled / open** (slot-filled, slot-open) for slot marks; neutral, not green.
-- **Paper** (paper, paper-ink, paper-ink-2): the sign-in panel only.
+- **Paper** (paper, paper-ink, paper-ink-2): the sign-in panel only; Frame Green in light, charcoal in dark.
 
 The names in this file are friendly aliases; the Tailwind classes are: ink = `foreground`, muted ink = `muted-foreground`, line = `border`, input line = `input`, soft = `muted`, page = `background`, approved fill = `success-bg`, waiting amber = `warning` / `warning-bg`, error red = `destructive`; text-2, track, success-fg and slot-filled keep their names. Classes like `text-ink` or `bg-page` don't exist and silently draw nothing.
 
@@ -175,7 +178,7 @@ Dark mode swaps each token in the `.dark` block of `src/renderer/src/assets/main
 ### Named Rules
 **The Three Signals Rule.** Green means go or done, amber means waiting, red means wrong. Activity tints name a type, never a status. Everything else is neutral.
 
-**The Selection Is a Step Rule.** The current sidebar row is one surface step up with a hairline, not a green wash or an ink pill.
+**The Selection Is a Step Rule.** The current sidebar row is one surface step up from the sidebar (frame-step in light) with a hairline and full-strength text, not a bright green or ink pill.
 
 ## Typography
 
@@ -205,7 +208,7 @@ One scale, defined in `@theme` in `assets/main.css`; each step carries its own l
 
 ## Layout
 
-A 240px sidebar on the canvas colour: the brand with the organization name under it; "Menu" with the everyday pages (volunteers also get Notifications, with an unread count); "Coming up" (the volunteer's next four shifts) or "Open shifts" (a coordinator's next four), each with its activity-type dot and a date; then, pinned to the bottom, Help (with a ? keycap) and the account row. The account menu opens upward and holds the occasional pages (My profile; Email outbox, Audit log, Settings for admins), the Theme submenu (Dark, Light, Match Windows) and Log out. To the right, a scrolling work area.
+A 240px sidebar in Frame Green (the canvas colour in dark): the brand with the organization name under it; "Menu" with the everyday pages (volunteers also get Notifications, with an unread count); "Coming up" (the volunteer's next four shifts) or "Open shifts" (a coordinator's next four), each with its activity-type dot and a date; then, pinned to the bottom, Help (with a ? keycap) and the account row. The account menu opens upward and holds the occasional pages (My profile; Email outbox, Audit log, Settings for admins), the Theme submenu (Dark, Light, Match Windows) and Log out. To the right, a scrolling work area.
 
 Every screen starts with a 64px page header: title and subtitle on one baseline at left, one or two buttons at right, a bottom border. The body is centered, at most 1200px wide, with 32px padding; a narrower reading column (760, 900, 1000px) starts at the left padding instead, on the same edge as the title.
 
@@ -288,7 +291,7 @@ Cards, panels, empty states: 16px. The shift sheet: 24px top corners. Inline lis
 - **Demo account buttons** on sign-in are outline toggles with `aria-pressed`; the picked one gets an ink ring and a check.
 
 ### Brand mark
-`components/brand-mark.tsx` (`BrandMark`), masters in `build/brand/` (`node build/brand/make.mjs`, then `npx electron build/brand/render.cjs` for the PNG/ICO/ICNS icons). **"Room for one more"** (2026-12-23, replacing the straight "Counted in" tally of 2026-12-10): four tally bars of different heights, like people standing together, in the current text colour, and the fifth stroke rising across them in primary green inside its own paper channel. The fifth is you. Geometry on 256: bars 30 wide with 20 gaps and round ends, all standing on y 228, tops at 48, 28, 46 and 20; the sweep 32 wide along `M25 153Q128 141 231 78`, in a 64-wide channel. In the dark theme the bars thin to 28 (light on dark reads heavier). One-colour use (stamps, single-ink print): the sweep takes the bar colour and the channel stays. The wordmark is "Turnout" in Allo 500 beside the mark (24 px mark: sidebar at 15px, sign-in at 17px). The app icon is the mark at 82% on a #fbf8f1 paper tile with 56/256 corners; at 16 px it is a separate drawing with bars and gaps on whole pixels.
+`components/brand-mark.tsx` (`BrandMark`), masters in `build/brand/` (`node build/brand/make.mjs`, then `npx electron build/brand/render.cjs` for the PNG/ICO/ICNS icons). **"Room for one more"** (2026-12-23, replacing the straight "Counted in" tally of 2026-12-10): four tally bars of different heights, like people standing together, in the current text colour, and the fifth stroke rising across them in primary green inside its own paper channel. The fifth is you. Geometry on 256: bars 30 wide with 20 gaps and round ends, all standing on y 228, tops at 48, 28, 46 and 20; the sweep 32 wide along `M25 153Q128 141 231 78`, in a 64-wide channel. Light on dark (the dark theme, the green frame) the bars thin to 28, as they read heavier (`--mark-bar`), and the sweep is the light green. One-colour use (stamps, single-ink print): the sweep takes the bar colour and the channel stays. The wordmark is "Turnout" in Allo 500 beside the mark (24 px mark: sidebar at 15px, sign-in at 17px). The app icon is the mark at 82% on a #fbf8f1 paper tile with 56/256 corners; at 16 px it is a separate drawing with bars and gaps on whole pixels.
 
 ### Slot marks (signature)
 `components/slots.tsx`. `Slots` draws one 6x12px mark per spot (filled = slot-filled, open = slot-open), up to 20 marks; bigger shifts scale and never look full or empty unless they are. `SpotsRow` adds the words. `CapacityBar` (status.tsx) wraps them with the words above, amber when full.
@@ -337,7 +340,7 @@ Shift first, account last, in one centred column ("Type-led shifts", `prototypes
 ### Welcome (first-run setup) and sign-in
 Turnout is for any nonprofit. A fresh install opens on **Welcome** (direction C, chosen 2026-11-23): set up your organization (name, your name, email, password twice) or try the example organization as either role in one click. Once a real organization exists, Welcome is gone for good. While only the example is loaded, sign-in links back to it ("Set up your own organization"): the subtitle warns in amber that this removes the example data, a confirm dialog (safe button first) asks before deleting, and "Back to sign in" leaves everything as it was.
 
-Both screens share the left paper panel: the brand, the serif headline "Every shift's sign-up sheet, in one place", and the sign-up-sheet clipboard (one labelled image, paper in both themes because it is an object, not a surface). The sheet fills itself once per app session: each name writes in left to right at an even pen speed (`animate-write`, 560ms linear, 640ms apart), and the moment it lands its slot mark fills from the bottom and "spots left" ticks down (`animate-tick`). Once the last name lands, a green tally stroke draws across the filled slot marks (`animate-strike`, 420ms scaleX from its left end, 160ms after), echoing the Turnout mark. Then it rests; no loop. Reduced motion shows it finished.
+Both screens share the left panel (Frame Green in light): the brand, the serif headline "Every shift's sign-up sheet, in one place", and the sign-up-sheet clipboard (one labelled image, paper in both themes because it is an object, not a surface). The sheet fills itself once per app session: each name writes in left to right at an even pen speed (`animate-write`, 560ms linear, 640ms apart), and the moment it lands its slot mark fills from the bottom and "spots left" ticks down (`animate-tick`). Once the last name lands, a green tally stroke draws across the filled slot marks (`animate-strike`, 420ms scaleX from its left end, 160ms after), echoing the Turnout mark. Then it rests; no loop. Reduced motion shows it finished.
 
 While the example data is loaded, the bottom of the panel offers its accounts: "Riverside Community Partners" with an amber **Example data** tag, then "Try as a volunteer" (Maria Lopez) and "Try as a coordinator" (Dana Whitfield), each a tile on a paper-ink tint with an arrow that nudges 2px on hover. With them on offer, the explainer line drops; under 760px tall the sheet steps aside so the tiles and the form stay in view. A real organization's sign-in has no tiles and the explainer returns. Hidden under 768px wide. Right: the form on the card surface, with the org name in the sign-in subtitle.
 
@@ -361,7 +364,7 @@ Empty: dashed 16px box with a line icon, a title, one sentence, an optional butt
 - **Do** read the organization's name from `useSession().org`, never a constant.
 
 ### Don't:
-- **Don't** wash the sidebar selection or page backgrounds in green, or use an activity tint for a status.
+- **Don't** wash page backgrounds in green, use Frame Green outside the sidebar and the sign-in panel, or use an activity tint for a status.
 - **Don't** use amber for anything but waiting, or red for anything but errors.
 - **Don't** add shadows to cards at rest, or nest panels.
 - **Don't** use the serif or the hand face outside the places listed above.
