@@ -221,8 +221,8 @@ function ExampleRoles(): React.JSX.Element {
     }
   ]
   return (
-    <section aria-labelledby="example-org" className="grid gap-2">
-      <p id="example-org" className="flex flex-wrap items-center gap-2 text-sm text-paper-ink-2">
+    <section aria-labelledby="example-org" className="grid grid-cols-1 gap-2">
+      <p id="example-org" className="flex flex-wrap items-center gap-2 text-sm text-text-2">
         {EXAMPLE_ORGANIZATION}
         <span className="rounded bg-warning-bg px-1.5 text-xs leading-5 font-medium text-warning">
           Example data
@@ -235,10 +235,10 @@ function ExampleRoles(): React.JSX.Element {
           disabled={opening !== null}
           aria-busy={opening === r.role || undefined}
           onClick={() => void open(r.role)}
-          className="group flex items-center gap-3.5 rounded-xl border border-paper-ink/15 bg-paper-ink/[0.04] px-4 py-3 text-left transition-transform duration-feedback ease-snappy hover:border-paper-ink/30 hover:bg-paper-ink/[0.07] motion-safe:not-focus-visible:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60"
+          className="group flex items-center gap-3.5 rounded-xl border border-foreground/15 bg-foreground/[0.04] px-4 py-3 text-left transition-transform duration-feedback ease-snappy hover:border-foreground/30 hover:bg-foreground/[0.07] motion-safe:not-focus-visible:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60"
         >
           <span
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-paper-ink/10 text-xs font-medium"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground/10 text-xs font-medium"
             aria-hidden
           >
             {r.initials}
@@ -247,14 +247,14 @@ function ExampleRoles(): React.JSX.Element {
             <span className="block text-base font-medium">
               {opening === r.role ? 'Opening…' : r.title}
             </span>
-            <span className="block truncate text-xs text-paper-ink-2">{r.who}</span>
+            <span className="block truncate text-xs text-text-2 max-md:whitespace-normal">{r.who}</span>
           </span>
           {/* The tile that was pressed spins in the arrow's place; the other one just disables. */}
           {opening === r.role ? (
-            <Loader2 className="size-4 shrink-0 animate-spin text-paper-ink-2" aria-hidden />
+            <Loader2 className="size-4 shrink-0 animate-spin text-text-2" aria-hidden />
           ) : (
             <ArrowRight
-              className="size-4 shrink-0 text-paper-ink-2 transition-transform duration-feedback ease-snappy motion-safe:group-hover:translate-x-0.5"
+              className="size-4 shrink-0 text-text-2 transition-transform duration-feedback ease-snappy motion-safe:group-hover:translate-x-0.5"
               strokeWidth={1.5}
               aria-hidden
             />

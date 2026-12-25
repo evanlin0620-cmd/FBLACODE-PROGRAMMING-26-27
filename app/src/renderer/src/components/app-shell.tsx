@@ -1,5 +1,5 @@
 /**
- * The app frame after login: a paper sidebar with the everyday pages, the next few shifts
+ * The app frame after login: a green sidebar (charcoal in the dark theme) with the everyday pages, the next few shifts
  * (each marked with its activity-type dot), and the account menu at the bottom. Keyboard shortcuts:
  * "/" jumps to the page's search box, "?" opens Help.
  */
@@ -159,7 +159,7 @@ const count = (n: number): string => (n > 99 ? '99+' : String(n))
 
 /** One sidebar row. Hover is a colour change only; the current page gets one surface step and a hairline. */
 const row =
-  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 underline-offset-4 duration-feedback aria-[current=page]:transition-none hover:bg-foreground/[0.04] hover:text-foreground not-focus-visible:active:bg-foreground/10 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)] aria-[current=page]:hover:underline'
+  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 underline-offset-4 duration-feedback aria-[current=page]:transition-none hover:bg-sidebar-accent/60 hover:text-foreground not-focus-visible:active:bg-foreground/10 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)] aria-[current=page]:hover:underline'
 
 function Section({
   label,
@@ -326,7 +326,7 @@ export function AppShell(): React.JSX.Element {
           </NavLink>
           {/* Not modal: a modal menu hides the app with aria-hidden while its controls stay focusable (axe aria-hidden-focus). */}
           <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left duration-feedback hover:bg-foreground/[0.04] not-focus-visible:active:bg-foreground/10 data-[state=open]:bg-foreground/[0.04]">
+            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left duration-feedback hover:bg-sidebar-accent/60 not-focus-visible:active:bg-foreground/10 data-[state=open]:bg-sidebar-accent/60">
               <span className="sr-only">Account menu for </span>
               <span
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-2xs font-medium"

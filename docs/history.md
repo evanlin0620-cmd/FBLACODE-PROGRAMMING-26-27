@@ -2,6 +2,17 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Sidebar hover and example tiles, 2026-12-25
+
+- Sidebar rows and the account button hovered in a 4% foreground tint, which barely showed on the green. Now `sidebar-accent` at 60%, so hover stays weaker than the current row in both themes.
+- The "Try as…" tiles ran about 60px past the form at large text: a grid without `grid-cols-1` grew to its longest line. The line under each name now wraps there instead of being cut off.
+
+## Sign-up frame drops traced, 2026-12-24
+
+- **What the handoff said before:** `/signup` failed the gate at 11 to 13% dropped (once 22%), as often with the old colours (2 of 6) as the new (1 of 6). The cause is the gate's own sampling, see Watch for in `handoff.md`.
+- **Tried and dropped:** an opaque outline on the type chips halves the stall when sign-up opens (50 to 25 ms), but the icons then compile during the first Pick slide, which went from about 2 dropped frames to 9.
+- **Tried and dropped:** cancelling the finished row moves in `withViewTransition`. They do stay attached, but rows moved in 22 of 22 reorders without it.
+
 ## Colours: green frame, lighter paper, 2026-12-24
 
 The user doubted the cream background, so eight schemes were put on the real app (same screens, same text contrast rules, only colour changed) and judged blind by AI judges in different roles, Claude and GPT.
