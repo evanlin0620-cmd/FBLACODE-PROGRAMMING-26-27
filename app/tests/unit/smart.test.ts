@@ -1,6 +1,6 @@
 /** Recommendations, the Help assistant, reports, and the demo seed. */
 import { describe, expect, it } from 'vitest'
-import { recommend, scoreActivity } from '../../src/shared/recommendations'
+import { rankByPicks, recommend, scoreActivity } from '../../src/shared/recommendations'
 import { answer } from '../../src/shared/help'
 import type { Activity, Profile } from '../../src/shared/types'
 import { openDb } from '../../src/main/db'
@@ -9,6 +9,9 @@ import { DEMO_ADMIN, DEMO_VOLUNTEER } from '../../src/shared/types'
 import { login } from '../../src/main/services/auth'
 import { hoursReport, impactStats, reportToCsv, volunteerDashboard } from '../../src/main/services/reports'
 import { toStamp } from '../../src/shared/time'
+import { makeWorld } from './helpers'
+import { signUp } from '../../src/main/services/signups'
+import { logHours, reviewHours } from '../../src/main/services/hours'
 
 const activity = (patch: Partial<Activity> = {}): Activity => ({
   id: 1,
@@ -103,6 +106,35 @@ describe('help assistant', () => {
   })
 })
 
+describe('sign-up picker order', () => {
+  const full = { capacity: 3, confirmed: 3 }
+  const deck = [
+    activity({ id: 1, type: 'Environmental', skills: [], startAt: '2026-11-21T08:00' }), // Saturday
+    activity({ id: 2, type: 'Food Bank', startAt: '2026-11-19T09:00', ...full }), // Thursday
+    activity({ id: 3, type: 'Health', startAt: '2026-11-16T09:00' }), // Monday
+    activity({ id: 4, type: 'Food Bank', startAt: '2026-11-28T09:00' }) // Saturday
+  ]
+  const order = (...picks: [Activity['type'][], number[]]): number[] => rankByPicks(deck, ...picks).map((r) => r.activity.id)
+  const matches = (...picks: [Activity['type'][], number[]]): number[] =>
+    rankByPicks(deck, ...picks).filter((r) => r.match).map((r) => r.activity.id)
+
+  it('puts a full Food Bank shift above one that needs no skills when Food Bank is picked', () => {
+    expect(order(['Food Bank'], [])).toEqual([4, 2, 3, 1]) // the open match first, then the full one
+    expect(matches(['Food Bank'], [])).toEqual([4, 2])
+  })
+
+  it('ranks on a day alone, and higher when type and day both fit', () => {
+    expect(order([], [6])).toEqual([1, 4, 3, 2])
+    expect(matches([], [6])).toEqual([1, 4])
+    expect(order(['Food Bank'], [6])).toEqual([4, 1, 2, 3])
+  })
+
+  it('lists the soonest first with no picks, full shifts after the open ones, and claims no matches', () => {
+    expect(order([], [])).toEqual([3, 1, 4, 2])
+    expect(matches([], [])).toEqual([])
+  })
+})
+
 describe('demo data and reports', () => {
   const now = new Date('2026-11-05T12:00')
   const db = openDb(':memory:')
@@ -137,6 +169,30 @@ describe('demo data and reports', () => {
     // A shift is never both waiting to be logged and already logged.
     const logged = new Set(dash.logs.filter((l) => l.status !== 'rejected').map((l) => l.activityId))
     expect(dash.toLog.every((s) => !logged.has(s.activityId) && s.type.length > 0)).toBe(true)
+  })
+
+  it('fills missing months across New Year without adding entries to the CSV', () => {
+    const w = makeWorld('2026-11-01T08:00')
+    const admin = w.as(w.admin)
+    const volunteer = w.as(w.volunteer())
+    expect(hoursReport(admin).byMonth).toEqual([])
+    for (const day of ['2026-11-02', '2027-02-02']) {
+      const activityId = w.activity({ startAt: `${day}T09:00`, endAt: `${day}T12:00` })
+      signUp(volunteer, activityId)
+      w.clock.now = `${day}T13:00`
+      const log = logHours(volunteer, { activityId, hours: 3, note: '' })
+      reviewHours(admin, { ids: [log.id], decision: 'approved', note: '' })
+    }
+    const report = hoursReport(admin)
+    expect(report.byMonth).toEqual([
+      { month: '2026-11', hours: 3 },
+      { month: '2026-12', hours: 0 },
+      { month: '2027-01', hours: 0 },
+      { month: '2027-02', hours: 3 }
+    ])
+    expect(report.totalHours).toBe(6)
+    expect(reportToCsv(report).split('\r\n')).toHaveLength(4)
+    expect(hoursReport(admin, { from: '2027-01-01' }).byMonth).toEqual([{ month: '2027-02', hours: 3 }])
   })
 
   it('filters the report and exports CSV that matches the totals', () => {

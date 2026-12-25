@@ -1,4 +1,4 @@
-# Turnout handoff (updated 2026-12-24)
+# Turnout handoff (updated 2026-12-25)
 
 What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
 
@@ -6,19 +6,23 @@ What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what w
 
 Everything below is pushed to `main`.
 
-Checks, from `app/`, run on 2026-12-24 with everything in place:
+Checks, from `app/`, run on 2026-12-25 with everything in place (`test:qa` ran before the last five small layout and test fixes):
 
 | Check | Result | Took |
 |---|---|---|
-| `npm run check` (types, 189 unit tests, lint) | passes | 12 s |
+| `npm run check` (types, 194 unit tests, lint) | passes | 12 s |
 | `npm run test:e2e` | 16 passed | 33 s |
 | `npm run test:qa` | 16 passed, none skipped | 66 s |
 | `npm run test:breaks` | 0 breaks | 65 s |
-| `npm run test:gate` | 2 findings in 180 states, both dropped frames at 1440 light (`/signup`, volunteer sign-up toast), see Watch for | 7 min |
+| `npm run test:gate` | passes: 0 findings in 180 states | 7 min |
 
 ## Colours, 2026-12-24
 
 The light theme is a deep green sidebar and sign-in panel (#143121) around a lighter warm page (#f6f2ea). Before, it was tan on cream. In a blind comparison 11 of 12 AI judges put it first, all calling the preference mild. Surfaces in that green take the `on-green` class, and the text inside them follows. Dark is unchanged apart from slightly more vivid activity dots and bars. Rules are in `app/DESIGN.md`; the test, its limits and the old values are in `docs/history.md`. `app/.impeccable/design.json` still describes the 2026-11 look, so don't trust its colours. With large text the "Try as…" tiles move onto the light card, where they were nearly invisible and wider than the form; both fixed. Sidebar rows hover in 60% of the current row's fill, since the old 4% tint barely showed on the green.
+
+## Sign-up and design pass, 2026-12-25
+
+Sign-up ranks all upcoming shifts by what the person picked, shows the best eight, and says those picks become their profile interests and availability. Each row has a description line, and "Create an account without a shift" is offered on the first two steps only. Sign-in has a clear "Create an account" button. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`.
 
 ## First-time user test, 2026-12-23
 
@@ -56,9 +60,8 @@ The agent rules and guides were checked against the app and corrected; the list 
 
 ## Watch for
 
-- `test:gate` can fail on `1440-dark /login` with 10 to 12% dropped frames. The sign-in animation usually drops 7 to 9% and the limit is 10%. It did so before the 2026-12-24 fixes too. Rerun with `ONLY='1440-dark /login$'`; a lighter clipboard animation would fix it for good.
-- `test:gate` also fails now and then on `1440-light /signup`. **That finding is false:** the gate's `record()` samples with `requestAnimationFrame`, which Chrome counts as an animation, so a still page reports about 270 "animated" frames (0 when sampled with `setTimeout`). Opening sign-up does stall about 50 ms while the GPU compiles its shapes, with nothing moving, the same in the old colours. The extra frames also hide real drops elsewhere, so the 10% results are too kind.
-- **Open: recalibrate the jank check.** Sample on a timer in `record()`, then set the limit and the minimum frame count from full runs with no game open. The one full run tried had 132 of 180 states over 10%, but Fortnite was running, so it proves nothing. Not changed yet.
+- **`test:gate` dropped frames, recalibrated 2026-12-25.** It fails when motion freezes over 120 ms (sign-in: 150) or over 40% of 24 or more animated frames drop. The limits sit just above today's worst, so they catch a screen getting worse; they do not say today's stalls are fine. Every state's numbers are in `app/tests/qa/out/gate-frames.json`. Run it with no game open and don't minimise the app window: a minimised window draws nothing, and the run then fails for judging too few states.
+- **Real stalls, open.** Longest freeze over six full runs at 240 Hz: sign-in at 1440 wide 92 to 117 ms, the shift sheet up to 88, the first visit to My hours about 60 (under 10 on the second). Nobody has complained; a lighter clipboard animation is the first thing to try.
 - After a change to printing, run `pdftotext file.pdf -` on a saved PDF: numbers and "a" once went missing from the copied text.
 - `mojo ... rejected by interface blink.mojom.WidgetHost` in a break sweep. Seen twice, both times while Help loaded in a full sweep, never in 9 runs of Help alone, with the page correct. It's a Chromium log line, so the harness prints it and doesn't fail. Look again if it shows up on another page.
 - Certificates issued before `9b31e74` have no saved names and show today's.

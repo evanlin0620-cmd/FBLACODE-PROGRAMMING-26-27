@@ -26,7 +26,7 @@ export function CertificatePage(): React.JSX.Element {
     <>
       <PageHeader
         title="Community service certificate"
-        subtitle="A summary of your approved hours with a code anyone can ask us to verify."
+        subtitle="Your approved hours, with a code we can verify."
         actions={
           <>
             <Button variant="outline" asChild>

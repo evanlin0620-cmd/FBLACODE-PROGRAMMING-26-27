@@ -9,6 +9,12 @@ import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { fmtWhen } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+/** The one-line preview skips the greeting every email opens with, so the news shows. */
+function preview(body: string): string {
+  const text = body.replace(/^Hi [^\n]*,\n+/, '').replace(/\n+/g, ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 export function NotificationsPage(): React.JSX.Element {
   const q = useQuery('notifications.mine')
   const markAll = useMutation('notifications.markRead')
@@ -101,7 +107,7 @@ export function NotificationsPage(): React.JSX.Element {
                           </span>
                         ) : (
                           <span className="block truncate text-sm text-muted-foreground">
-                            {n.body.replace(/\n+/g, ' ')}
+                            {preview(n.body)}
                           </span>
                         )}
                       </span>

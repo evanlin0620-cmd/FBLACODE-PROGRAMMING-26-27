@@ -36,7 +36,7 @@ describe('role-based access', () => {
       ['getVolunteer', () => profiles.getVolunteer(v, 1)],
       ['impactStats', () => reports.impactStats(v)],
       ['hoursReport', () => reports.hoursReport(v)],
-      ['verifyCertificate', () => reports.verifyCertificate(v, 'ABCD-1234')],
+      ['verifyCertificate', () => reports.verifyCertificate(v, 'ABCD-2345')],
       ['outbox', () => log.outbox(v)],
       ['listAudit', () => log.listAudit(v)],
       ['setOrgName', () => settings.setOrgName(v, { name: 'Hijacked' })],
@@ -97,6 +97,12 @@ describe('role-based access', () => {
     const deck = activities.previewActivities(w.as(null))
     expect(deck.map((a) => a.id)).toContain(id)
     expect(deck.every((a) => a.mySignup === null)).toBe(true)
+  })
+
+  it('gives the sign-up deck every open shift, so a later match can still be ranked first', () => {
+    const w = makeWorld()
+    const ids = Array.from({ length: 10 }, () => w.activity())
+    expect(activities.previewActivities(w.as(null)).map((a) => a.id).sort((a, b) => a - b)).toEqual(ids)
   })
 
   it('leaves shifts already under way out of the sign-up deck, since sign-up would refuse them', () => {

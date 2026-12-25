@@ -207,7 +207,7 @@ export function ShiftSheet({
         aria-modal="true"
         aria-labelledby="sheet-title"
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 mx-auto max-h-[90vh] w-full max-w-[560px] flex touch-pan-y flex-col rounded-t-3xl border border-b-0 bg-card text-foreground shadow-[0_-12px_40px_rgb(0_0_0/0.35)] outline-none"
+        className="absolute inset-x-0 bottom-0 mx-auto max-h-[90vh] w-full max-w-[560px] flex touch-pan-y flex-col rounded-t-3xl border border-b-0 bg-card text-foreground shadow-[0_-12px_40px_rgb(40_25_10/0.35)] outline-none"
         style={{ transform: 'translateY(100%)' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

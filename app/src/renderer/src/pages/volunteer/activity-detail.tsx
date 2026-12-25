@@ -43,7 +43,7 @@ export function ActivityDetail(): React.JSX.Element {
                 </p>
               </TypeBand>
               <Panel title="About this shift">
-                <p className="max-w-[65ch] leading-relaxed">{a.description}</p>
+                <p className="max-w-[65ch] leading-relaxed [overflow-wrap:anywhere]">{a.description}</p>
                 {a.skills.length > 0 && (
                   <>
                     <h3 className="mt-6 text-sm font-medium">Skills that help</h3>

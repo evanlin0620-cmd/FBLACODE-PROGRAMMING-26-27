@@ -28,7 +28,7 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: '#111111', // graphite canvas, so the window never flashes white before the first paint
+    backgroundColor: '#f6f2ea', // the default (light) page colour, so nothing else flashes before the first paint
     title: 'Turnout',
     icon,
     webPreferences: {

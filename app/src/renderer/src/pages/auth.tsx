@@ -15,6 +15,7 @@ import {
   Car,
   CarTaxiFront,
   Check,
+  CircleQuestionMark,
   Eye,
   Loader2,
   EyeOff,
@@ -50,7 +51,7 @@ import { useLiveCheck, useMutation, usePageTitle, useQuery } from '@/lib/hooks'
 import { loginSchema, setupSchema, signupSchema } from '@shared/schemas'
 import { useSession } from '@/lib/session'
 import { fmtDay, fmtHours, fmtRange, spotsLabel, tallyUnit } from '@/lib/format'
-import { FREE_DAY, scoreActivity } from '@shared/recommendations'
+import { rankByPicks } from '@shared/recommendations'
 import { hoursBetween } from '@shared/time'
 import {
   ACTIVITY_TYPES,
@@ -115,23 +116,23 @@ function Clipboard(): React.JSX.Element {
       role="img"
       aria-label={`Example sign-up sheet for Creek Cleanup with ${names.length} of ${SHEET.length} spots filled`}
       className={cn(
-        'relative mx-auto w-full max-w-[340px] -rotate-1 rounded-2xl bg-[linear-gradient(180deg,#c9a57b,#bb9568)] p-4 pt-8 shadow-[0_1px_2px_rgb(0_0_0/0.1),0_18px_40px_-14px_rgb(40_25_10/0.5)]',
+        'relative mx-auto w-full max-w-[340px] -rotate-1 rounded-2xl bg-[linear-gradient(180deg,#c9a57b,#bb9568)] p-4 pt-8 shadow-[0_1px_2px_rgb(5_18_11/0.3),0_18px_40px_-14px_rgb(5_18_11/0.75)]',
         from === 0 && 'animate-settle',
         !go && '[animation-play-state:paused]! **:[animation-play-state:paused]!'
       )}
     >
-      <div className="absolute top-[-12px] left-1/2 h-10 w-28 -translate-x-1/2 rounded-lg bg-[linear-gradient(180deg,#e4e4e4,#a9a9a9)] shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_2px_4px_rgb(0_0_0/0.25)]">
-        <div className="mx-auto mt-2.5 h-2 w-14 rounded-full bg-[#8f8f8f] shadow-[inset_0_1px_1px_rgb(0_0_0/0.35)]" />
+      <div className="absolute top-[-12px] left-1/2 h-10 w-28 -translate-x-1/2 rounded-lg bg-[linear-gradient(180deg,#e7e3da,#ada79a)] shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_2px_4px_rgb(0_0_0/0.25)]">
+        <div className="mx-auto mt-2.5 h-2 w-14 rounded-full bg-[#928c80] shadow-[inset_0_1px_1px_rgb(0_0_0/0.35)]" />
       </div>
       {/* The sheet is paper in both themes: it is an object on the desk, not a surface of the app. */}
-      <div className="rounded-[4px] bg-[#fffdf8] px-5 pt-4 pb-3 text-[#1f1b16] shadow-[0_1px_2px_rgb(0_0_0/0.1)]">
-        <p className="font-mono text-2xs text-[#5e554a]">Volunteer sign-up sheet</p>
+      <div className="rounded-[4px] bg-[#fffdf8] px-5 py-3 text-[#1f1b16] shadow-[0_1px_2px_rgb(0_0_0/0.1)]">
+        <p className="font-mono text-sm text-[#5e554a]">Volunteer sign-up sheet</p>
         <p className="mt-0.5 font-serif text-xl leading-tight">Creek Cleanup</p>
-        <p className="mt-0.5 text-xs text-[#5e554a]">Sat, Dec 5, 8:00 AM to 12:00 PM</p>
-        <ol className="mt-3">
+        <p className="mt-0.5 text-sm text-[#5e554a]">Saturday, 8:00 AM to 12:00 PM</p>
+        <ol className="mt-2">
           {SHEET.map((_, i) => names[i] ?? '').map((name, i) => (
             <li key={i} className="flex h-7 items-end gap-3 border-b border-[#ddd5c6] pb-1">
-              <span className="w-4 font-mono text-2xs text-[#5e554a] tabular-nums">{i + 1}</span>
+              <span className="w-4 font-mono text-sm leading-none text-[#5e554a] tabular-nums">{i + 1}</span>
               {name && (
                 // The pen: a window slides open left to right while the name inside stays put (transform only).
                 <span
@@ -148,34 +149,35 @@ function Clipboard(): React.JSX.Element {
             </li>
           ))}
         </ol>
-        <div className="mt-3 flex items-center justify-between">
+        <div className="mt-2 flex items-center justify-between">
           <span className="relative flex gap-[3px]">
             {SHEET.map((_, i) => (
               <span
                 key={i}
-                className="relative h-3 w-1.5 overflow-hidden rounded-[2px] bg-[#e2e2e2]"
+                className="relative h-3 w-1.5 overflow-hidden rounded-[2px] bg-[#d7d0c3]"
               >
                 {/* Fills from the bottom when its name lands. */}
                 <span
                   className={cn(
-                    'absolute inset-0 origin-bottom bg-[#404040] transition-transform duration-change ease-snappy',
+                    'absolute inset-0 origin-bottom bg-[#373228] transition-transform duration-change ease-snappy',
                     i < landed ? 'scale-y-100' : 'scale-y-0'
                   )}
                 />
               </span>
             ))}
             {landed === names.length && (
-              // The fifth stroke of a tally, as in the Turnout mark: once every name is in, the sheet is counted.
+              // The fifth stroke of a tally, as in the Turnout mark: it rises from the foot of the first filled mark to the top of the last.
               <span
                 aria-hidden
+                style={{ width: `calc(${names.length} * (0.375rem + 3px) + 4px)` }}
                 className={cn(
-                  'absolute top-1/2 left-[-3px] h-[2px] w-[39px] origin-left -translate-y-1/2 -rotate-[24deg] rounded-full bg-[#1d6a42]',
+                  'absolute top-full left-[-3px] h-[2px] origin-left -translate-y-1/2 -rotate-[17deg] rounded-full bg-[#2f9a62]',
                   play && 'animate-strike'
                 )}
               />
             )}
           </span>
-          <span className="font-mono text-2xs text-[#5e554a] tabular-nums">
+          <span className="font-mono text-sm text-[#5e554a] tabular-nums">
             <span key={landed} className={cn('inline-block', play && landed > 0 && 'animate-tick')}>
               {SHEET.length - landed}
             </span>{' '}
@@ -217,7 +219,7 @@ function ExampleRoles(): React.JSX.Element {
       role: 'admin' as const,
       initials: 'DW',
       title: 'Try as a coordinator',
-      who: 'Dana Whitfield approves hours and reports impact'
+      who: 'Dana Whitfield adds shifts and checks hours'
     }
   ]
   return (
@@ -301,17 +303,19 @@ function AuthFrame({
             <p className="mt-10 max-w-[30rem] font-serif text-4xl [@media(max-height:720px)]:mt-6 lg:text-5xl">
               Every shift’s sign-up sheet, in one place
             </p>
-            {/* With the example on offer the sheet explains enough, so this line gives it the room. */}
+            {/* With the example on offer this line stands in for the sheet when that hides (large text leaves room for neither). */}
             <p
               className={cn(
-                'mt-5 max-w-[28rem] text-base leading-relaxed text-paper-ink-2 [@media(max-height:720px)]:hidden',
-                aside && 'hidden'
+                'mt-5 max-w-[28rem] text-base leading-relaxed text-paper-ink-2',
+                aside
+                  ? '[@media(max-height:580px)]:hidden [@media(min-height:761px)]:hidden'
+                  : '[@media(max-height:720px)]:hidden'
               )}
             >
               For any nonprofit’s volunteer program. Volunteers pick shifts and log their hours;
               coordinators approve them and see what the hours added up to.
             </p>
-            {/* Under 720px tall (the 960x640 minimum) the explainer hides; with the example on offer, the sheet steps aside too. */}
+            {/* Under 720px tall (the 960x640 minimum) the sheet and the explainer don’t both fit: with the example on offer the sheet steps aside, without it the explainer does. */}
             <div
               className={cn(
                 'grid flex-1 place-items-center py-6 [@media(max-height:720px)]:py-4',
@@ -331,8 +335,8 @@ function AuthFrame({
       <section
         className={cn(
           'flex flex-col bg-card px-6 py-10 md:px-12 lg:px-16 [@media(max-height:720px)]:py-5',
-          // shortcut: 214px is half the sign-in block's height, so it sits where centring put it; retune if that form grows.
-          anchored ? 'justify-start pt-[max(40px,calc(50svh-214px))]!' : 'justify-center'
+          // shortcut: 238px is half the sign-in block's height with the example loaded, so it sits where centring would put it; retune if that form grows.
+          anchored ? 'justify-start pt-[max(40px,calc(50svh-238px))]!' : 'justify-center'
         )}
       >
         <div className={cn('mx-auto w-full', wide ? 'max-w-[440px]' : 'max-w-[360px]')}>
@@ -340,7 +344,7 @@ function AuthFrame({
           <h1 className="text-2xl font-medium">{title}</h1>
           <p className="mt-1 mb-8 text-sm text-text-2">{subtitle}</p>
           {children}
-          {footer && <p className="mt-4 text-center text-sm text-text-2">{footer}</p>}
+          {footer && <div className="mt-4 text-center text-sm text-text-2">{footer}</div>}
           {/* Large text (Ctrl +) can narrow the page until the left panel hides. */}
           {aside && <div className="mt-10 md:hidden">{aside}</div>}
         </div>
@@ -406,30 +410,26 @@ export function LoginPage(): React.JSX.Element {
       title="Sign in"
       subtitle={
         <>
-          to <Org />. Volunteers and coordinators use the same sign-in.
+          to <Org />
         </>
       }
       aside={example ? <ExampleRoles /> : undefined}
       anchored
       footer={
         <>
-          New here?{' '}
-          <Link
-            to="/signup"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Create an account
-          </Link>
-          <span className="mt-2 block">Forgot your password? Ask a coordinator.</span>
+          <p>New volunteer?</p>
+          <Button asChild variant="outline" className="mt-2 h-10 w-full">
+            <Link to="/signup">Create an account</Link>
+          </Button>
           {example && (
-            <span className="mt-2 block">
+            <p className="mt-6 border-t pt-4">
               <Link
                 to="/welcome"
-                className="font-medium text-foreground underline-offset-4 hover:underline"
+                className="underline decoration-muted-foreground underline-offset-4 hover:text-foreground hover:decoration-current"
               >
                 Set up your own organization
               </Link>
-            </span>
+            </p>
           )}
         </>
       }
@@ -453,7 +453,11 @@ export function LoginPage(): React.JSX.Element {
               />
             )}
           </FormField>
-          <FormField label="Password" error={check.error('password')}>
+          <FormField
+            label="Password"
+            error={check.error('password')}
+            labelAction={<span className="text-xs text-text-2">Forgot it? Ask a coordinator.</span>}
+          >
             {(p) => (
               <Input
                 {...p}
@@ -655,7 +659,7 @@ export function WelcomePage(): React.JSX.Element {
 /** Mon to Sun on screen; the numbers are the app's weekdays (0 = Sunday). */
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
-// All the sign-up choices use the same surface step, from the filters to the season goal.
+// All the sign-up choices use the same surface step, from the filters to the hours goal.
 // `label`: the choice is a label around a native radio, which takes the focus, so the press guard looks inside it.
 function selection(on: boolean, label = false): string {
   return cn(
@@ -705,15 +709,17 @@ const TRAVEL: PlanOption[] = [
   { label: 'Walk', Icon: Footprints, said: 'walking' },
   { label: 'Bike', Icon: Bike, said: 'by bike' },
   { label: 'Bus', Icon: Bus, said: 'by bus' },
-  { label: 'Ride', Icon: CarTaxiFront, said: 'getting a ride' },
-  { label: 'Drive', Icon: Car, said: 'driving' }
+  { label: 'Get a ride', Icon: CarTaxiFront, said: 'getting a ride' },
+  { label: 'Drive', Icon: Car, said: 'driving' },
+  // Also the answer for a remote shift.
+  { label: 'Not sure yet', Icon: CircleQuestionMark, said: 'travel not decided yet' }
 ]
 const COMPANY: PlanOption[] = [
   { label: 'Just me', Icon: User, said: 'on your own' },
   { label: 'A friend', Icon: UserPlus, said: 'with a friend' },
   { label: 'Family', Icon: Users, said: 'with family' }
 ]
-/** Season goals offered at sign-up; 20 is the profile default, so skipping changes nothing. */
+/** Hour goals offered at sign-up; 20 is the profile default, so skipping changes nothing. */
 const GOALS = [10, 20, 40, 60]
 const DEFAULT_GOAL = 20
 
@@ -729,18 +735,23 @@ const isFull = (a: Activity): boolean => a.confirmed >= a.capacity
 
 function PlanQuestion({
   question,
+  note,
   options,
   answer,
   onAnswer
 }: {
   question: string
+  note?: string
   options: PlanOption[]
   answer: PlanOption | null
   onAnswer: (option: PlanOption) => void
 }): React.JSX.Element {
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">{question}</legend>
+      <legend className="mb-2 text-sm font-medium">
+        {question}
+        {note && <span className="font-normal text-text-2"> {note}</span>}
+      </legend>
       <div className="flex gap-2">
         {options.map((option) => (
           <button
@@ -750,7 +761,7 @@ function PlanQuestion({
             onClick={() => onAnswer(option)}
             className={cn(
               selection(answer === option),
-              'relative flex h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-sm'
+              'relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-sm'
             )}
           >
             <option.Icon size={22} strokeWidth={1.75} aria-hidden />
@@ -797,7 +808,7 @@ function SignupShift({
     >
       <span className="self-stretch" style={{ background: typeInk(shift.type) }} aria-hidden />
       <TypeMark type={shift.type} size={40} />
-      <div className="min-w-0 py-3 [overflow-wrap:anywhere]">
+      <div className="min-w-0 py-2 [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-center gap-x-3">
           <span className="font-medium">{shift.title}</span>
           {match && (
@@ -809,6 +820,14 @@ function SignupShift({
         <p className="text-text-2">
           {shift.type} · {shift.location}
         </p>
+        <p className="truncate text-xs text-text-2" title={shift.description}>
+          {shift.description}
+        </p>
+        {picked && shift.skills.length > 0 && (
+          <p className="text-xs text-text-2">
+            Skills that help: {shift.skills.map((s) => s.name).join(', ')}
+          </p>
+        )}
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <Slots
             filled={shift.confirmed + (addMark ? 1 : 0)}
@@ -842,7 +861,7 @@ function SignupShift({
       <Button
         type="button"
         variant={picked ? 'ghost' : 'outline'}
-        className="min-w-20 justify-self-end px-3 shadow-none"
+        className={cn('px-3 shadow-none', picked ? 'justify-self-end' : 'w-full')}
         disabled={disabled}
         aria-label={`${action}${!picked && full ? ' for' : ''} ${shift.title} on ${fmtDay(shift.startAt)}`}
         onClick={onClick}
@@ -881,31 +900,12 @@ function ShiftPicker({
   const typesIn = ACTIVITY_TYPES.filter((t) => open.some((a) => a.type === t))
   const daysIn = WEEK.filter((d) => open.some((a) => new Date(a.startAt).getDay() === d))
   const narrowed = types.length + days.length > 0
-  const profile = {
-    skills: [],
-    interests: types,
-    availability: days.map((weekday) => ({ weekday, ...FREE_DAY }))
-  }
-  // Soonest first. A match needs to beat the score with no preferences.
-  const rows = open
-    .map((shift) => {
-      const score = narrowed ? scoreActivity(shift, profile).score : 0
-      const match =
-        narrowed && score > scoreActivity(shift, { skills: [], interests: [], availability: [] }).score
-      return { shift, score, match }
-    })
-    .sort((a, b) => b.score - a.score || a.shift.startAt.localeCompare(b.shift.startAt))
-    .slice(0, 8)
+  const rows = rankByPicks(open, types, days).slice(0, 8)
 
   return (
     <>
-      <div
-        role="group"
-        aria-label="Narrow the list (optional)"
-        className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-y-2 text-sm"
-      >
-        <span className="text-xs font-medium text-muted-foreground">Type</span>
-        <div className="grid grid-cols-4 gap-2">
+      <div role="group" aria-label="Narrow the list (optional)" className="space-y-2 text-sm">
+        <div role="group" aria-label="Type" className="grid grid-cols-3 gap-2 md:grid-cols-4">
           {typesIn.map((type) => (
             <button
               key={type}
@@ -914,7 +914,7 @@ function ShiftPicker({
               onClick={() => rerank(() => setTypes((t) => flip(t, type)))}
               className={cn(
                 selection(types.includes(type)),
-                'flex h-9 items-center gap-2 rounded-xl pr-2 pl-1.5'
+                'flex min-h-8 items-center gap-2 rounded-xl pr-2 pl-1 text-left'
               )}
             >
               <TypeMark type={type} size={26} />
@@ -923,8 +923,7 @@ function ShiftPicker({
             </button>
           ))}
         </div>
-        <span className="text-xs font-medium text-muted-foreground">Day</span>
-        <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Day" className="flex flex-wrap items-center gap-2">
           {daysIn.map((day) => (
             <button
               key={day}
@@ -954,10 +953,13 @@ function ShiftPicker({
               Clear
             </Button>
           )}
+          <p className="min-w-56 flex-1 text-right text-xs text-balance text-text-2">
+            Types and days become your profile interests and availability.
+          </p>
         </div>
       </div>
       <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
-        {rows.map(({ shift, match }) => (
+        {rows.map(({ activity: shift, match }) => (
           <li key={shift.id}>
             <SignupShift shift={shift} match={match} onClick={() => onPick(shift)} />
           </li>
@@ -977,8 +979,8 @@ const STAGE_LABEL: Record<Stage, string> = {
 
 /**
  * Sign-up, shift first (the onboarding prototype's winner, prototypes/onboarding/VERDICT.md): pick a real shift in
- * one tap, say how you'll get there, choose a season goal, and only then create the account, which signs you up.
- * Nothing is written until that last step. Skipping the shift is always one click away.
+ * one tap, say how you'll get there, choose an hours goal, and only then create the account, which signs you up.
+ * Nothing is written until that last step. The first two steps offer an account without a shift; past them a stray click would throw the pick away.
  */
 export function SignupPage(): React.JSX.Element {
   usePageTitle('Create an account')
@@ -1071,7 +1073,7 @@ export function SignupPage(): React.JSX.Element {
   const titles = {
     pick: 'Pick your first shift',
     plan: 'Make your plan',
-    goal: 'How many hours this season?',
+    goal: 'How many hours do you want to give?',
     account: picked ? (full ? 'Save your place in line' : 'Save your spot') : 'Create your account'
   }
   const descriptions = {
@@ -1079,7 +1081,7 @@ export function SignupPage(): React.JSX.Element {
     plan: full
       ? 'If a spot opens, you move up automatically and we let you know.'
       : 'You’ll get a reminder when you sign in during the week before your shift.',
-    goal: 'Track hours on your home page. Change your goal any time in your profile.',
+    goal: 'Every approved hour counts toward it. Change it any time in your profile.',
     account: picked
       ? full
         ? 'Creating your account adds you to the waitlist.'
@@ -1087,10 +1089,23 @@ export function SignupPage(): React.JSX.Element {
       : 'Three fields and you’re in. You can choose a shift later.'
   }
 
+  // In each step's footer, opposite its main button. The arrow, not the hover fill, sits on the column's left edge.
+  const back = (
+    <Button
+      type="button"
+      variant="ghost"
+      className="-ml-3"
+      disabled={pending}
+      onClick={() => go(stages[step - 1]!)}
+    >
+      <ArrowLeft strokeWidth={1.75} aria-hidden /> Back
+    </Button>
+  )
+
   return (
     <div
       ref={scroller}
-      className="h-svh overflow-y-auto bg-background pb-8 [scrollbar-gutter:stable] motion-reduce:[&_button:active]:scale-100"
+      className="h-svh overflow-y-auto bg-background pb-6 [scrollbar-gutter:stable] motion-reduce:[&_button:active]:scale-100"
     >
       <div className="mx-auto w-full max-w-[52rem] px-6 pt-4 [@media(min-height:720px)]:pt-7">
         <header className="flex h-8 items-center justify-between gap-4">
@@ -1098,11 +1113,7 @@ export function SignupPage(): React.JSX.Element {
             <Brand className="shrink-0" />
             <Org header />
           </div>
-          {step > 0 ? (
-            <Button variant="ghost" size="sm" disabled={pending} onClick={() => go(stages[step - 1]!)}>
-              <ArrowLeft strokeWidth={1.75} aria-hidden /> Back
-            </Button>
-          ) : (
+          {step === 0 && (
             <Link
               to="/login"
               className="shrink-0 text-sm text-text-2 underline-offset-4 hover:text-foreground hover:underline"
@@ -1142,13 +1153,12 @@ export function SignupPage(): React.JSX.Element {
               </h1>
               <p className="mt-1 text-sm text-text-2">{descriptions[stage]}</p>
             </div>
-            {!skipped && (
+            {(stage === 'pick' || stage === 'plan') && (
               <Button
                 type="button"
                 variant="link"
                 className="h-auto shrink-0 px-0 py-0 font-medium text-text-2 underline decoration-muted-foreground hover:text-foreground hover:decoration-current"
-                disabled={pending}
-                onClick={() => go(stage === 'account' ? 'account' : 'goal', null)}
+                onClick={() => go('goal', null)}
               >
                 Create an account without a shift
               </Button>
@@ -1192,12 +1202,14 @@ export function SignupPage(): React.JSX.Element {
               />
               <PlanQuestion
                 question="Bringing anyone?"
+                note="Everyone who comes needs their own account and spot."
                 options={COMPANY}
                 answer={company}
                 onAnswer={setCompany}
               />
               <div className="flex items-center justify-between gap-4 border-t pt-3">
-                <p className="text-sm text-text-2 [overflow-wrap:anywhere]" aria-live="polite">
+                {back}
+                <p className="min-w-0 flex-1 text-sm text-text-2 [overflow-wrap:anywhere]" aria-live="polite">
                   {plan ? (
                     <span className="inline-block text-balance motion-safe:animate-tick">
                       <span className="font-medium text-foreground">Your plan:</span> {plan}
@@ -1220,34 +1232,35 @@ export function SignupPage(): React.JSX.Element {
           {stage === 'goal' && (
             <>
               <fieldset className="grid grid-cols-4 gap-2">
-                <legend className="sr-only">Season goal</legend>
-                {GOALS.map((g) => (
-                  <label
-                    key={g}
-                    className={cn(
-                      selection(goal === g, true),
-                      'relative cursor-pointer rounded-xl p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
-                    )}
-                  >
-                    <input
-                      className="absolute inset-0 size-full cursor-pointer opacity-0"
-                      type="radio"
-                      name="goal"
-                      value={g}
-                      checked={goal === g}
-                      onChange={() => setGoal(g)}
-                    />
-                    <span className="block text-lg font-medium tabular-nums">{g} h</span>
-                    {goal === g && <Selected className="absolute top-3 right-3" />}
-                    <span className="block text-xs text-text-2">
-                      {hours > 0
-                        ? `About ${Math.ceil(g / hours)} shifts like this one`
-                        : g === DEFAULT_GOAL
-                          ? 'The usual start'
-                          : `${g} hours`}
-                    </span>
-                  </label>
-                ))}
+                <legend className="sr-only">Hours goal</legend>
+                {GOALS.map((g) => {
+                  const shifts = Math.ceil(g / (hours || 3))
+                  return (
+                    <label
+                      key={g}
+                      className={cn(
+                        selection(goal === g, true),
+                        'relative cursor-pointer rounded-xl p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
+                      )}
+                    >
+                      <input
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
+                        type="radio"
+                        name="goal"
+                        value={g}
+                        checked={goal === g}
+                        onChange={() => setGoal(g)}
+                      />
+                      <span className="block text-lg font-medium tabular-nums">{g} h</span>
+                      {goal === g && <Selected className="absolute top-3 right-3" />}
+                      <span className="block text-xs text-text-2">
+                        About {shifts} {hours ? '' : 'three-hour '}
+                        {shifts === 1 ? 'shift' : 'shifts'}
+                        {hours ? ' like this one' : ''}
+                      </span>
+                    </label>
+                  )
+                })}
               </fieldset>
               <div className="rounded-2xl border bg-card p-4 dark:[--pending-a:color-mix(in_srgb,var(--primary)_70%,var(--card))]">
                 <TallyMarks approved={0} pending={full ? 0 : hours} goal={goal} intro={false} />
@@ -1257,7 +1270,8 @@ export function SignupPage(): React.JSX.Element {
                     : `Each mark is ${tallyUnit(goal) === 1 ? 'an hour' : `${tallyUnit(goal)} hours`} you’ve given. ${goal} to go.`}
                 </p>
               </div>
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between gap-4">
+                {back}
                 <Button onClick={() => go('account')}>
                   Set my goal <ArrowRight strokeWidth={1.75} aria-hidden />
                 </Button>
@@ -1268,38 +1282,41 @@ export function SignupPage(): React.JSX.Element {
           {stage === 'account' && (
             <form onSubmit={submit} noValidate>
               <FieldGroup className="gap-3 [&_[data-slot=field]]:gap-1.5 [@media(min-height:720px)]:gap-4">
-                <FormField label="Full name" error={check.error('fullName')}>
-                  {(p) => (
-                    <Input
-                      {...p}
-                      className="bg-card"
-                      autoComplete="name"
-                      value={form.fullName}
-                      onChange={(e) => (
-                        setForm({ ...form, fullName: e.target.value }),
-                        signup.clearField('fullName')
-                      )}
-                      onBlur={check.touch('fullName')}
-                    />
-                  )}
-                </FormField>
-                <FormField label="Email" error={check.error('email')}>
-                  {(p) => (
-                    <Input
-                      {...p}
-                      className="bg-card"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                      value={form.email}
-                      onChange={(e) => (
-                        setForm({ ...form, email: e.target.value }),
-                        signup.clearField('email')
-                      )}
-                      onBlur={check.touch('email')}
-                    />
-                  )}
-                </FormField>
+                {/* As on Welcome: side by side, so the submit button stays on screen at 960x640 with every error showing. */}
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField label="Full name" error={check.error('fullName')}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        className="bg-card"
+                        autoComplete="name"
+                        value={form.fullName}
+                        onChange={(e) => (
+                          setForm({ ...form, fullName: e.target.value }),
+                          signup.clearField('fullName')
+                        )}
+                        onBlur={check.touch('fullName')}
+                      />
+                    )}
+                  </FormField>
+                  <FormField label="Email" error={check.error('email')}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        className="bg-card"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={form.email}
+                        onChange={(e) => (
+                          setForm({ ...form, email: e.target.value }),
+                          signup.clearField('email')
+                        )}
+                        onBlur={check.touch('email')}
+                      />
+                    )}
+                  </FormField>
+                </div>
                 <FormField
                   label="Password"
                   error={check.error('password')}
@@ -1337,13 +1354,16 @@ export function SignupPage(): React.JSX.Element {
                     </span>
                   )}
                 </FormField>
-                <Button type="submit" className="self-end" pending={pending}>
-                  {picked
-                    ? full
-                      ? 'Create account and join the waitlist'
-                      : 'Create account and sign up'
-                    : 'Create account'}
-                </Button>
+                <div className="flex items-center justify-between gap-4">
+                  {back}
+                  <Button type="submit" pending={pending}>
+                    {picked
+                      ? full
+                        ? 'Create account and join the waitlist'
+                        : 'Create account and sign up'
+                      : 'Create account'}
+                  </Button>
+                </div>
               </FieldGroup>
             </form>
           )}

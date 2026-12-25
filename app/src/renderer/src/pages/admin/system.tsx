@@ -86,8 +86,8 @@ export function Outbox(): React.JSX.Element {
                 description="Emails appear here when volunteers sign up or hours are reviewed."
               />
             ) : (
-              <div className="grid min-h-[480px] overflow-hidden rounded-2xl border bg-card lg:grid-cols-[380px_minmax(0,1fr)]">
-                <ul className="max-h-[640px] divide-y overflow-y-auto border-r" aria-label="Emails">
+              <div className="grid grid-cols-1 overflow-hidden rounded-2xl border bg-card lg:min-h-[480px] lg:grid-cols-[380px_minmax(0,1fr)]">
+                <ul className="max-h-[28vh] divide-y overflow-y-auto border-b lg:max-h-[640px] lg:border-r lg:border-b-0" aria-label="Emails">
                   {rows.map((n) => (
                     <li key={n.id}>
                       <button
@@ -123,7 +123,7 @@ export function Outbox(): React.JSX.Element {
                   // Keyed by email so each pick fades in rather than swapping text in place; same quick fade as Help answers.
                   <article
                     key={open.id}
-                    className="turnout-in p-6 duration-pop ease-snappy fade-in-0"
+                    className="turnout-in p-4 wrap-anywhere duration-pop ease-snappy fade-in-0 max-lg:flex max-lg:flex-col lg:p-6"
                     aria-label="Email preview"
                   >
                     <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-y-1 border-b pb-4 text-sm">
@@ -134,7 +134,7 @@ export function Outbox(): React.JSX.Element {
                       <dt className="text-muted-foreground">Sent</dt>
                       <dd>{fmtWhen(open.createdAt)}</dd>
                     </dl>
-                    <h2 className="mt-4 text-lg font-medium">{open.subject}</h2>
+                    <h2 className="text-lg font-medium max-lg:order-first max-lg:mb-3 lg:mt-4">{open.subject}</h2>
                     <p className="mt-3 max-w-[65ch] leading-relaxed whitespace-pre-line">
                       {open.body}
                     </p>
@@ -196,20 +196,21 @@ export function AuditLog(): React.JSX.Element {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell className="pl-4 text-muted-foreground">
-                          {fmtWhen(r.at)}
-                        </TableCell>
-                        <TableCell className="font-medium">{r.actorName}</TableCell>
-                        <TableCell>
-                          {ACTION_LABELS[r.action] ?? r.action.replaceAll('_', ' ')}
-                        </TableCell>
-                        <TableCell className="pr-4 whitespace-normal text-muted-foreground">
-                          {r.detail}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {rows.map((r) => {
+                      const action = ACTION_LABELS[r.action] ?? r.action.replaceAll('_', ' ')
+                      return (
+                        <TableRow key={r.id}>
+                          <TableCell className="pl-4 text-muted-foreground">
+                            {fmtWhen(r.at)}
+                          </TableCell>
+                          <TableCell className="font-medium">{r.actorName}</TableCell>
+                          <TableCell>{action}</TableCell>
+                          <TableCell className="pr-4 whitespace-normal text-muted-foreground">
+                            {r.detail !== action && r.detail}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
                   </TableBody>
                 </Table>
                 {rows.length >= RECENT_LIMIT && (

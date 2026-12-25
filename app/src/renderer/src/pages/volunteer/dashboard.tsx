@@ -341,12 +341,14 @@ export function VolunteerDashboard(): React.JSX.Element {
                                             (x, y) => y.points / y.max - x.points / x.max
                                           )[0]?.note
                                         }
-                                        {/* A factor never breaks inside itself; the space before it is the break point. */}
-                                        {rec.factors.map((f) => (
+                                        {'\u00a0·'}
+                                        {/* A factor never breaks inside itself and keeps its dot after it, so no line starts with one. */}
+                                        {rec.factors.map((f, i) => (
                                           <Fragment key={f.label}>
                                             {' '}
                                             <span className="whitespace-nowrap">
-                                              · {f.label} {f.points}/{f.max}
+                                              {f.label} {f.points}/{f.max}
+                                              {i < rec.factors.length - 1 && '\u00a0·'}
                                             </span>
                                           </Fragment>
                                         ))}

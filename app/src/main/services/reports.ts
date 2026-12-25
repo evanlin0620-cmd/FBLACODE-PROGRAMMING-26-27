@@ -145,6 +145,23 @@ export function impactStats(ctx: Ctx): ImpactStats {
   }
 }
 
+/** Keep the time axis continuous between the first and last matching shifts. */
+function monthlyHours(rows: ReportRow[]): HoursReport['byMonth'] {
+  if (!rows.length) return []
+  const totals = new Map<number, number>()
+  for (const { date, hours } of rows) {
+    const index = Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1
+    totals.set(index, (totals.get(index) ?? 0) + hours)
+  }
+  const first = Math.min(...totals.keys())
+  const last = Math.max(...totals.keys())
+  return Array.from({ length: last - first + 1 }, (_, i) => {
+    const index = first + i
+    const month = `${Math.floor(index / 12)}-${String(index % 12 + 1).padStart(2, '0')}`
+    return { month, hours: totals.get(index) ?? 0 }
+  })
+}
+
 /** The customizable report: filter by date range, activity type, and/or one volunteer. */
 export function hoursReport(ctx: Ctx, input: unknown = {}): HoursReport {
   requireAdmin(ctx)
@@ -194,13 +211,7 @@ export function hoursReport(ctx: Ctx, input: unknown = {}): HoursReport {
     rows,
     totalHours: rows.reduce((s, r) => s + r.hours, 0),
     volunteerCount: new Set(rows.map((r) => r.volunteerEmail)).size,
-    byMonth: totalsBy(
-      rows,
-      (r) => r.date.slice(0, 7),
-      (r) => r.hours
-    )
-      .sort((a, b) => a.key.localeCompare(b.key))
-      .map((t) => ({ month: t.key, hours: t.total })),
+    byMonth: monthlyHours(rows),
     byType: totalsBy(
       rows,
       (r) => r.activityType,

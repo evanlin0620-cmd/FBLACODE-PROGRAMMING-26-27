@@ -136,7 +136,7 @@ function LogHoursForm({
               min={0.25}
               max={picked?.maxHours ?? 24}
               step={0.25}
-              className="w-32 tabular"
+              className="max-w-32 tabular"
               value={hours}
               onBlur={check.touch('hours')}
               onChange={(e) => {
@@ -214,48 +214,51 @@ export function MyHours(): React.JSX.Element {
                 ) : (
                   <>
                     {/* Fixed columns: a newly logged row can't re-flow the others, so rows slide without their text jumping. */}
-                    <Table className="table-fixed">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Activity</TableHead>
-                          <TableHead className="w-28">Date</TableHead>
-                          <TableHead className="w-14 text-right">Hours</TableHead>
-                          <TableHead className="w-28">Status</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {page.shown.map((h) => (
-                          // The row just logged holds a faint wash for a moment, so the eye finds what changed.
-                          // On each cell: a row can't hold a positioned layer.
-                          <TableRow
-                            key={h.id}
-                            className={h.id === fresh ? '[&>td]:flash-wash' : undefined}
-                            style={{ viewTransitionName: `log-${h.id}` }}
-                          >
-                            <TableCell className="whitespace-normal">
-                              <div className="flex items-center gap-2.5">
-                                <TypeMark type={h.activityType} />
-                                <div className="min-w-0">
-                                  <p className="font-medium">{h.activityTitle}</p>
-                                  {h.status === 'rejected' && h.reviewNote && (
-                                    <p className="mt-0.5 text-sm text-destructive">
-                                      Reason: {h.reviewNote}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {fmtDate(h.date)}
-                            </TableCell>
-                            <TableCell className="text-right">{fmtHours(h.hours)}</TableCell>
-                            <TableCell>
-                              <HourPill status={h.status} />
-                            </TableCell>
+                    {/* Pulled out by the cell padding: text lines up with the heading, the row hover sticks out past it. */}
+                    <div className="-mx-2">
+                      <Table className="min-w-[30rem] table-fixed">
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Activity</TableHead>
+                            <TableHead className="w-28">Date</TableHead>
+                            <TableHead className="w-14 text-right">Hours</TableHead>
+                            <TableHead className="w-28">Status</TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                        </TableHeader>
+                        <TableBody>
+                          {page.shown.map((h) => (
+                            // The row just logged holds a faint wash for a moment, so the eye finds what changed.
+                            // On each cell: a row can't hold a positioned layer.
+                            <TableRow
+                              key={h.id}
+                              className={h.id === fresh ? '[&>td]:flash-wash' : undefined}
+                              style={{ viewTransitionName: `log-${h.id}` }}
+                            >
+                              <TableCell className="whitespace-normal">
+                                <div className="flex items-center gap-2.5">
+                                  <TypeMark type={h.activityType} />
+                                  <div className="min-w-0">
+                                    <p className="font-medium">{h.activityTitle}</p>
+                                    {h.status === 'rejected' && h.reviewNote && (
+                                      <p className="mt-0.5 text-sm text-destructive">
+                                        Reason: {h.reviewNote}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">
+                                {fmtDate(h.date)}
+                              </TableCell>
+                              <TableCell className="text-right">{fmtHours(h.hours)}</TableCell>
+                              <TableCell>
+                                <HourPill status={h.status} />
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
                     <ShowMore page={page} noun="entries" />
                   </>
                 )

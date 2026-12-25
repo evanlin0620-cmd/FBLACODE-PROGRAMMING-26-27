@@ -69,6 +69,30 @@ export function scoreActivity(activity: Activity, profile: Pick<Profile, 'skills
   return { activity, score: Math.max(0, Math.min(100, Math.round(score))), reasons, factors }
 }
 
+/**
+ * The sign-up screen's order, from the types and weekdays someone just tapped (they have no skills or profile yet):
+ * most picks met first, then open before full, then soonest. Meeting any pick is a match.
+ */
+export function rankByPicks(
+  activities: Activity[],
+  types: Activity['type'][],
+  weekdays: number[]
+): { activity: Activity; match: boolean }[] {
+  return activities
+    .map((activity) => ({
+      activity,
+      hits: Number(types.includes(activity.type)) + Number(weekdays.includes(weekdayOf(activity.startAt))),
+      full: activity.confirmed >= activity.capacity
+    }))
+    .sort(
+      (a, b) =>
+        b.hits - a.hits ||
+        Number(a.full) - Number(b.full) ||
+        a.activity.startAt.localeCompare(b.activity.startAt)
+    )
+    .map(({ activity, hits }) => ({ activity, match: hits > 0 }))
+}
+
 /** Only real matches are recommended; below this the dashboard says nothing fits well instead of padding the list. */
 export const MIN_MATCH = 50
 

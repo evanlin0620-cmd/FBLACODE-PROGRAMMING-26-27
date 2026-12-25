@@ -126,11 +126,21 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await expect(page.getByLabel('Full name')).toHaveCount(0)
   await expect(page.getByText(/Nothing is saved until you create your account/)).toBeVisible()
   await shot(page, '00a-signup-pick')
+  // Health's shift isn't first until its type is picked.
+  const top = page.locator('main li').first()
+  const health = page.getByRole('group', { name: /Narrow the list/ }).getByRole('button', { name: 'Health' })
+  await expect(top).not.toContainText('Blood Drive Welcome Desk')
+  await health.click()
+  await expect(top).toContainText('Blood Drive Welcome Desk')
+  await health.click()
+  // The picks go into the profile, and the screen says so.
+  await expect(page.getByText('Types and days become your profile interests and availability.')).toBeVisible()
   // The chips re-rank the list; the first row is then the best fit, and one tap picks it.
   await page
     .getByRole('group', { name: /Narrow the list/ })
     .getByRole('button', { name: 'Tutoring' })
     .click()
+  await expect(page.locator('main li').first()).toContainText('Matches your picks')
   const shifts = page.getByRole('button', { name: /^(Pick|Join waitlist for) .+ on / })
   const first = shifts.first()
   const pick = (await first.getAttribute('aria-label'))!.match(
@@ -138,7 +148,7 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   )![1]!
   // Switching to another shift must clear both answers before we can confirm its plan.
   await shifts.nth(1).click()
-  await page.getByRole('button', { name: 'Walk' }).click()
+  await page.getByRole('button', { name: 'Walk', exact: true }).click() // "Shelter Dog Walking" has buttons too
   await page.getByRole('button', { name: 'Family' }).click()
   await page.getByRole('button', { name: /^Change / }).click()
   await first.click()
@@ -154,9 +164,17 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await expect(go).toBeInViewport({ ratio: 1 })
   await shot(page, '00b-signup-plan-960')
   await go.click()
+  // Past the plan, no one-click way to lose the pick; Back sits in the footer.
+  await expect(page.getByRole('button', { name: 'Create an account without a shift' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Back' })).toBeInViewport({ ratio: 1 })
   await page.getByRole('radio', { name: /^40 h/ }).click()
   await page.getByRole('button', { name: 'Set my goal' }).click()
   await expect(page.getByRole('region', { name: 'Your pick' })).toContainText(pick)
+  // The submit button stays on screen at the smallest window, with every error showing too.
+  await page.getByRole('button', { name: /^Create account/ }).click()
+  await expect(page.getByText('Enter a full name')).toBeVisible()
+  await expect(page.getByText('Use at least 8 characters')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Create account/ })).toBeInViewport({ ratio: 1 })
   await page.getByLabel('Full name').fill('Test Person')
   await page.getByLabel('Email').fill('test.person@example.com')
   await page.getByLabel('Password', { exact: true }).fill('abcdefg1')

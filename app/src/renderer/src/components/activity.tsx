@@ -47,12 +47,12 @@ export function TypeBand({
       }}
     >
       <Icon
-        className="absolute -right-3 -bottom-4 size-24 text-white/20"
+        className="absolute -right-3 -bottom-4 size-24 text-white opacity-20"
         strokeWidth={1}
         aria-hidden
       />
       {badge && (
-        <span className="absolute top-3 right-3 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-[#171717] tabular-nums">
+        <span className="absolute top-3 right-3 rounded-full bg-[#fffdf9] px-2 py-0.5 text-xs font-medium text-[#1e1b16] tabular-nums">
           {badge}
         </span>
       )}

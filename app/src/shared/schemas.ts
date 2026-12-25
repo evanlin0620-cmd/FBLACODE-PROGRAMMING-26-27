@@ -19,6 +19,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 const name = z.string().trim().min(2, 'Enter at least 2 characters').max(80, 'Keep it under 80 characters')
+/** A person's name. "A" full name, not "your": coordinators also type it for someone else. */
+const fullName = z.string().trim().min(2, 'Enter a full name').max(80, 'Keep it under 80 characters')
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email, like name@example.com'))
 const password = z
   .string()
@@ -34,7 +36,7 @@ export const loginSchema = z.object({
 
 export const signupSchema = z
   .object({
-    fullName: name,
+    fullName,
     email,
     password,
     confirmPassword: z.string(),
@@ -49,10 +51,10 @@ export const signupSchema = z
     path: ['confirmPassword']
   })
 
-export const createAdminSchema = z.object({ fullName: name, email, password })
+export const createAdminSchema = z.object({ fullName, email, password })
 
 const currentPassword = z.string().min(1, 'Enter your current password')
-export const accountSchema = z.object({ fullName: name, email, currentPassword })
+export const accountSchema = z.object({ fullName, email, currentPassword })
 export const changePasswordSchema = z
   .object({ currentPassword, password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] })
@@ -62,7 +64,7 @@ export const orgNameSchema = z.object({ name })
 
 /** First-run setup: the nonprofit's name and its first coordinator. */
 export const setupSchema = z
-  .object({ orgName: name, fullName: name, email, password, confirmPassword: z.string() })
+  .object({ orgName: name, fullName, email, password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] })
 
 export const availabilitySchema = z
@@ -75,7 +77,7 @@ export const availabilitySchema = z
 
 export const profileSchema = z
   .object({
-    fullName: name,
+    fullName,
     phone: z
       .string()
       .trim()

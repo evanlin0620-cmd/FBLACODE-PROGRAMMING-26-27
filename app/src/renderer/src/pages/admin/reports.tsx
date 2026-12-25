@@ -201,7 +201,8 @@ function MonthBars({
           className="fill-foreground"
           fontSize={12}
           // Whole hours once they're long, so neighbours don't collide; the tooltip has the exact figure.
-          formatter={(v) => (Number(v) < 100 ? fmtHours(Number(v)) : fmtCount(Math.round(Number(v))))}
+          // Past a year and a half there's no room for them; the tooltip and the table for screen readers still have them.
+          formatter={(v) => (months.length > 18 ? '' : Number(v) < 100 ? fmtHours(Number(v)) : fmtCount(Math.round(Number(v))))}
         />
       </Bar>
     </BarChart>
@@ -230,7 +231,7 @@ function VerifyCertificate(): React.JSX.Element {
               <Input
                 {...p}
                 className="flex-1 font-mono uppercase"
-                placeholder="ABCD-1234"
+                placeholder="ABCD-2345"
                 maxLength={9}
                 value={code}
                 onChange={(e) => {
@@ -407,7 +408,7 @@ export function Reports(): React.JSX.Element {
               <div className="space-y-5" aria-busy={updating}>
                 <div className="hidden print:block">
                   <h1 className="text-2xl font-medium">Volunteer hours report</h1>
-                  <p className="text-sm text-zinc-600">
+                  <p className="text-sm text-text-2">
                     {org} · {r.filter.from ? fmtDate(r.filter.from) : 'All time'} to{' '}
                     {r.filter.to ? fmtDate(r.filter.to) : 'today'}
                     {r.filter.type ? ` · ${r.filter.type}` : ''}

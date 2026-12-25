@@ -2,6 +2,21 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Design pass from "17 Design Polish Tips", 2026-12-25
+
+The user asked for the app, and sign-up most of all, to be checked against a short video by brianwhitfield.ai (instagram.com/p/DhVjfqToN_j). Tips that fit a desktop app were applied: fewer alignment lines, buttons on one line, no thin small text, urgency in words, shadows tinted on colour, hanging quote marks, nothing scrolling sideways. Link previews and phone heights don't apply here.
+- **Sign-up ranked the wrong shift first.** The list used the dashboard's match score, and a new person has no skills yet, so a shift that needs none (50 points) beat the full Food Bank shift the person had picked. `rankByPicks` orders by picks, then open before full, then soonest.
+- **Holding the right arrow on Impact** approved entry after entry. Repeated key events are now ignored.
+- **Reports** skipped months without hours, which hid gaps. They now show as zero, and bar labels hide past 18 months.
+- **At 144% text** the History table on My hours scrolls inside its own box, because its columns were unreadable when squeezed.
+
+## Gate's dropped-frame check recalibrated, 2026-12-25
+
+- **Before:** over 10% of animated frames dropped failed a state. The recorder sampled with `requestAnimationFrame`, which Chrome counts as an animation, so still pages reported hundreds of animated frames. That hid real drops and failed `/login`, `/signup` and others at random. With the sampling on a timer, the old 10% rule failed 25 to 27 states in each of three runs.
+- **Why a freeze in ms:** the longest run of dropped frames repeats closely between runs and means the same at any refresh rate. The share swings with how short the animation is.
+- **Checked:** heavy blur added to the volunteer pages failed all 4 states tried, a 100 ms width animation was caught, the untouched app passed.
+- **A run that saw nothing:** in one full run a whole configuration reported 0 to 5 frames per state, and the old "half the states" check let it through. Minimising the window does this; covering it doesn't. The check now wants 90% (a normal run judges about 95%).
+
 ## Sidebar hover and example tiles, 2026-12-25
 
 - Sidebar rows and the account button hovered in a 4% foreground tint, which barely showed on the green. Now `sidebar-accent` at 60%, so hover stays weaker than the current row in both themes.

@@ -2,7 +2,7 @@
  * Admin home. What needs the coordinator comes first (hour logs to approve in place,
  * skill gaps); the chart answers "how are we doing" second.
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ChartColumn, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -266,7 +266,7 @@ function SendBack({
             <Button type="button" variant="outline" onClick={close} disabled={review.pending}>
               Keep reviewing
             </Button>
-            <Button type="submit" variant="destructive" pending={review.pending}>
+            <Button type="submit" variant="destructive" pending={review.pending} onKeyDown={preventRepeat}>
               Send back
             </Button>
           </DialogFooter>
@@ -277,6 +277,42 @@ function SendBack({
 }
 
 type Decision = 'approved' | 'sent back'
+
+function preventRepeat(e: React.KeyboardEvent<HTMLButtonElement>): void {
+  if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
+}
+
+function ReviewNote({ note }: { note: string }): React.JSX.Element {
+  const text = useRef<HTMLParagraphElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+  useEffect(() => {
+    const el = text.current
+    if (!el || expanded) return
+    const observer = new ResizeObserver(() => setOverflows(el.scrollHeight > el.clientHeight))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [expanded, note])
+
+  return (
+    <div className="relative mt-1 text-xs text-muted-foreground">
+      <span className="absolute right-full">“</span>
+      <p ref={text} className={cn('whitespace-pre-line wrap-anywhere', !expanded && 'line-clamp-3')}>
+        {note}”
+      </p>
+      {overflows && (
+        <button
+          type="button"
+          className="mt-1 text-text-2 underline underline-offset-4"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Show less' : 'Show full note'}
+        </button>
+      )}
+    </div>
+  )
+}
 
 /**
  * Hour logs as a stack of cards, reviewed one at a time: Approve throws the top card right, Send back throws it
@@ -342,7 +378,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         aria-describedby={top ? 'stack-hint' : undefined}
         tabIndex={top ? 0 : -1}
         onKeyDown={(e) => {
-          if (e.target !== e.currentTarget || !top || leaving || review.pending) return
+          if (e.repeat || e.target !== e.currentTarget || !top || leaving || review.pending) return
           if (e.key === 'ArrowRight') {
             e.preventDefault()
             void approve(true)
@@ -378,6 +414,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
               <article
                 key={e.id}
                 aria-hidden={depth > 0 || undefined}
+                inert={depth > 0}
                 style={{
                   zIndex: 10 - depth,
                   transform: flying
@@ -386,7 +423,9 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                   opacity: flying ? 0 : 1
                 }}
                 className={cn(
-                  'absolute inset-0 flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-leave ease-snappy starting:opacity-0',
+                  depth === 0 ? 'relative min-h-[232px]' : 'absolute inset-0 overflow-hidden',
+                  slot > 0 && '[&>*]:invisible',
+                  'flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-leave ease-snappy starting:opacity-0',
                   // Thrown from its bottom edge, and the fade starts late (glide) so the stamp can be read.
                   flying && 'origin-bottom [transition-timing-function:var(--ease-snappy),var(--ease-glide)]'
                 )}
@@ -414,11 +453,9 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                     {depth + 1} of {fmtCount(list.length)} · {fmtDay(e.date)}
                   </p>
                 </div>
-                <h3 className="mt-auto truncate text-xl font-medium">{e.volunteerName}</h3>
-                <p className="truncate text-sm text-text-2">{e.activityTitle}</p>
-                {e.note && (
-                  <p className="mt-1 truncate text-xs text-muted-foreground">“{e.note}”</p>
-                )}
+                <h3 className="mt-auto pt-2 text-xl font-medium wrap-anywhere">{e.volunteerName}</h3>
+                <p className="text-sm wrap-anywhere text-text-2">{e.activityTitle}</p>
+                {e.note && <ReviewNote note={e.note} />}
                 <p className="mt-3 text-4xl leading-none font-medium tabular-nums">
                   {fmtHours(e.hours)}
                   <span className="ml-1 text-base font-normal text-muted-foreground">hours</span>
@@ -429,11 +466,12 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
         )}
       </div>
       {top && (
-        <div className="mt-6 flex items-center justify-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <Button
             variant="outline"
             disabled={!top || !!leaving || review.pending}
             onClick={() => top && setSendingBack(top)}
+            onKeyDown={preventRepeat}
             aria-label={top ? `Send back ${top.volunteerName}’s hours` : 'Send back'}
           >
             <X aria-hidden /> Send back
@@ -442,6 +480,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
             disabled={!top || !!leaving}
             pending={review.pending}
             onClick={(e) => void approve(e.detail === 0)} // detail 0: Enter or Space, so no flight
+            onKeyDown={preventRepeat}
             aria-label={
               top ? `Approve ${fmtHours(top.hours)} hours for ${top.volunteerName}` : 'Approve'
             }

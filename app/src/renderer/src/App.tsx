@@ -8,7 +8,7 @@ import { createHashRouter, Navigate, Outlet, RouterProvider, useRouteError } fro
 import { AlertTriangle } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
-import { ACTION_ERROR } from '@/lib/hooks'
+import { ACTION_ERROR, usePageTitle } from '@/lib/hooks'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { AppShell } from '@/components/app-shell'
@@ -71,6 +71,7 @@ function FriendlyError({
   message?: string
   onReset: () => void
 }): React.JSX.Element {
+  usePageTitle('Something went wrong')
   return (
     <main className="grid min-h-svh place-items-center p-8">
       <div role="alert" className="max-w-md text-center">

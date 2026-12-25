@@ -100,9 +100,9 @@ export function loadActivities(
   }))
 }
 
-/** Public: the next few open shifts for the sign-up screen's deck. Counts only, nothing about who signed up. */
+/** Public: every upcoming open shift, for the sign-up screen to rank and cut. Counts only, nothing about who signed up. */
 export function previewActivities(ctx: Ctx): Activity[] {
-  return loadActivities(ctx.db, 0, "a.status = 'open' AND a.start_at > ?", [ctx.now()]).slice(0, 8) // started shifts refuse sign-ups
+  return loadActivities(ctx.db, 0, "a.status = 'open' AND a.start_at > ?", [ctx.now()]) // started shifts refuse sign-ups
 }
 
 /** Search and filter the catalog. Volunteers only ever see open activities. */

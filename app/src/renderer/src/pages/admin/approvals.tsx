@@ -262,10 +262,13 @@ function ApprovalRows({
                                 <div className="min-w-0">
                                   {h.activityTitle}
                                   {h.note && (
-                                    <p className="text-xs text-muted-foreground">“{h.note}”</p>
+                                    // The negative indent hangs the opening quote, so the note's words line up with the title.
+                                    <p className="-indent-[0.4em] text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                                      “{h.note}”
+                                    </p>
                                   )}
                                   {h.status === 'rejected' && h.reviewNote && (
-                                    <p className="text-xs text-destructive">Reason: {h.reviewNote}</p>
+                                    <p className="text-xs text-destructive [overflow-wrap:anywhere]">Reason: {h.reviewNote}</p>
                                   )}
                                 </div>
                               </div>

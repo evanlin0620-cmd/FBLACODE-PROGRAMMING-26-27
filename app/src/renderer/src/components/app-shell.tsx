@@ -239,7 +239,7 @@ export function AppShell(): React.JSX.Element {
   return (
     <div className="flex h-svh" data-app-frame>
       <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar on-green" data-print-hide>
-        <div className="flex min-h-16 shrink-0 items-center gap-2.5 px-5 py-2">
+        <div className="flex min-h-16 shrink-0 items-center gap-1.5 px-5 py-2">
           <BrandMark size={24} />
           <span className="min-w-0">
             <span className="block text-base leading-tight font-medium">Turnout</span>
@@ -293,17 +293,15 @@ export function AppShell(): React.JSX.Element {
                       to={detailPath(a)}
                       className={cn(
                         row,
-                        'gap-3',
                         side.fresh.has(a.id) && 'flash-wash'
                       )}
                       title={`${a.title}, ${a.type}`}
                     >
                       {/* The signature: every shift carries its activity-type dot. */}
-                      <span
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ background: typeInk(a.type) }}
-                        aria-hidden
-                      />
+                      {/* As wide as a menu icon, so both lists' text starts on one edge. */}
+                      <span className="grid w-4 shrink-0 place-items-center" aria-hidden>
+                        <span className="size-2 rounded-full" style={{ background: typeInk(a.type) }} />
+                      </span>
                       <span className="min-w-0 flex-1 truncate">{a.title}</span>
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                         {fmtDay(a.startAt).replace(/^\w+, /, '')}
@@ -326,10 +324,10 @@ export function AppShell(): React.JSX.Element {
           </NavLink>
           {/* Not modal: a modal menu hides the app with aria-hidden while its controls stay focusable (axe aria-hidden-focus). */}
           <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left duration-feedback hover:bg-sidebar-accent/60 not-focus-visible:active:bg-foreground/10 data-[state=open]:bg-sidebar-accent/60">
+            <DropdownMenuTrigger className="flex w-full items-center gap-1.5 rounded-lg p-1.5 text-left duration-feedback hover:bg-sidebar-accent/60 not-focus-visible:active:bg-foreground/10 data-[state=open]:bg-sidebar-accent/60">
               <span className="sr-only">Account menu for </span>
               <span
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-2xs font-medium"
+                className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-2xs font-medium"
                 aria-hidden
               >
                 {initials(user.fullName)}
@@ -416,7 +414,7 @@ export function AppShell(): React.JSX.Element {
       </aside>
 
       {/* relative: absolute children (sr-only text, chart layers) scroll inside main instead of stretching the page */}
-      <main ref={main} id="main" className="relative min-w-0 flex-1 overflow-y-auto">
+      <main ref={main} id="main" className="relative min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {/* Keyed by page so each page change gets the short fade-and-rise; reduced motion turns it off. */}
         <div key={pathname} className={calm ? undefined : 'animate-page'}>
           <Outlet />

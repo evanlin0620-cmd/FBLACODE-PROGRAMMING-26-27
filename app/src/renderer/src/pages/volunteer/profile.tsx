@@ -202,7 +202,7 @@ function InterestTiles({
             <span
               className={cn(
                 'transition-opacity duration-feedback',
-                !on && 'opacity-45 grayscale'
+                !on && 'opacity-45 grayscale sepia-[.4]'
               )}
             >
               <TypeMark type={t} size={30} />
@@ -498,7 +498,7 @@ function ProfileForm({
                   type="number"
                   min={1}
                   max={1000}
-                  className="w-28 tabular-nums"
+                  className="max-w-28 tabular-nums"
                   value={hourGoal}
                   onChange={(ev) => setHourGoal(ev.target.value)}
                 />

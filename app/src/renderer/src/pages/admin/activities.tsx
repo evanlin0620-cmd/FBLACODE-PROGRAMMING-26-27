@@ -160,7 +160,7 @@ export function AdminActivities(): React.JSX.Element {
                           ) : a.endAt < nowStamp() ? (
                             <Pill>Finished</Pill>
                           ) : (
-                            <Pill tone="green">Open</Pill>
+                            <Pill tone="green">Active</Pill>
                           )}
                         </TableCell>
                       </TableRow>

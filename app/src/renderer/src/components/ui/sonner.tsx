@@ -29,6 +29,8 @@ const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
+      // Sonner's own description grey outranks a plain class, hence the "!".
+      toastOptions={{ classNames: { description: "text-text-2!" } }}
       {...props}
     />
   )

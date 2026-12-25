@@ -59,8 +59,10 @@ const FILL = 'h-full w-full rounded-full transition-transform duration-travel ea
 export function CapacityBar({ activity, className }: { activity: Activity; className?: string }): React.JSX.Element {
   const { confirmed, capacity } = activity
   const closed = closedLabel(activity) !== null
-  const full = confirmed >= capacity && !closed
-  const label = spotsLabel(activity, closed)
+  // "Waitlist open" is noise, and amber a false alarm, for someone who already holds a spot.
+  const mine = activity.mySignup === 'confirmed' && confirmed >= capacity && !closed
+  const full = confirmed >= capacity && !closed && !mine
+  const label = mine ? 'Full' : spotsLabel(activity, closed)
   return (
     <div className={cn('min-w-0', className)}>
       <p className={cn('text-xs tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>{label}</p>
