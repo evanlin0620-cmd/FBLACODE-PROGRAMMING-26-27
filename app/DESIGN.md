@@ -23,7 +23,7 @@ colors:
   line: "rgb(60 45 25 / 0.14)"
   input-line: "rgb(60 45 25 / 0.55)"
   slot-filled: "#373228"
-  slot-open: "#d7d0c3"
+  slot-open: "#958c7c"
   paper: "#143121"
   paper-ink: "#f3f6f1"
   paper-ink-2: "#c3d3c8"
@@ -142,7 +142,7 @@ The screens are calm and fairly dense, built for a 1280x800 laptop window, with 
 
 **Key Characteristics:**
 - Panels one surface step above the canvas, with hairline borders (`border`: 14% ink in light, 8% in dark) and 16px corners, flat at rest.
-- Green for the main button, approved hours and the Impact chart line. Activity types carry their own tint, only on card bands and type marks.
+- Green for the main button, approved hours and the month charts. Activity types carry their own tint, only on card bands and type marks.
 - Headlines on the sign-in screen and the certificate in a system serif (Sitka, falling back to Georgia). No font packages beyond Allo.
 - Medium (500) weight for titles and big numbers; no semibold headlines.
 - Every status has a word, not just a color.
@@ -150,12 +150,12 @@ The screens are calm and fairly dense, built for a 1280x800 laptop window, with 
 ## Colors
 
 ### Primary
-- **Brand Green** (brand-green, civic green #1d6a42 in light, #74cf98 in dark): primary buttons, the app icon, approved hours in the tally, count badges, the month in progress on the Impact chart, focus rings. Never a page wash.
+- **Brand Green** (brand-green, civic green #1d6a42 in light, #74cf98 in dark): primary buttons, the app icon, approved hours in the tally, count badges, the month bars, focus rings. Never a page wash.
 - **Frame Green** (frame-green #143121, light theme only): the sidebar and the sign-in panel, nowhere else. It is far darker than Brand Green on purpose, so it never looks like a button. Put the `on-green` class (main.css) on such a surface and everything inside reads light-on-dark values through the same tokens. The dark theme keeps its charcoal sidebar.
 - **Approved Fill / Success ink** (approved-bg, success-fg): "Confirmed" and "Approved" pills, and the goal-reached note.
 
 ### Secondary
-- **Waiting Amber** (waiting-amber, waiting-bg): waitlist, pending, "Full · waitlist open" (a muted "Full" on a shift you already hold a spot on). Hours waiting for approval are pale green tally marks (`--pending-a`), with the number in words beside them.
+- **Waiting Amber** (waiting-amber, waiting-bg): waitlist, pending, "Full · waitlist open" (a muted "Full" on a shift you already hold a spot on). Hours waiting for approval are mid-green tally marks (`--pending-a`, 3:1 on the card), with the number in words beside them.
 
 ### Activity tints
 One per activity type, in `lib/activity-style.ts` (`TYPE_STYLE`, `typeGradient`), each with a Lucide mark: Food Bank #984726, Tutoring #434f94, Environmental #366847, Animal Care #79571f, Senior Care #73477d, Fundraising #953c53, Event Support #385f78, Health #196973: earthy, poster-like tints that sit on the paper. Every tint keeps white text at 6:1 or better. Used for the band at the top of a shift card, the shift sheet, `TypeMark`, card-edge stripes, sidebar dots, and bars that stand for a type or an activity (Hours by activity type, Top activities). Bands and marks look the same in light and dark; stripes, dots and bars go through `typeInk()`, which raises only the lightness on dark surfaces (`--tint-min`: 0.66 in the dark theme, 0.76 on the green frame), so it keeps its hue and 3:1. The type is always written next to the band, so colour never carries the meaning alone.
@@ -168,7 +168,7 @@ One per activity type, in `lib/activity-style.ts` (`TYPE_STYLE`, `typeGradient`)
 - **Ink** (ink) for main text, **Text 2** (text-2) for secondary text and nav labels (7:1), **Muted Ink** (muted-ink) for helper lines and icons.
 - **Soft** (soft), **Surface step** (surface-step) and **Track** (track) for quiet fills and empty bars.
 - **Line** (line) for every border and divider; **Input line** (input-line) one step darker for fields.
-- **Slot filled / open** (slot-filled, slot-open) for slot marks; neutral, not green.
+- **Slot filled / open** (slot-filled, slot-open) for slot marks; neutral, not green. Open marks are outlined and hold 3:1 on the card in both themes. The unfilled part of a tally is `--tally-open`, a step lighter.
 - **Paper** (paper, paper-ink, paper-ink-2): the sign-in panel only; Frame Green in light, charcoal in dark.
 
 The names in this file are friendly aliases; the Tailwind classes are: ink = `foreground`, muted ink = `muted-foreground`, line = `border`, input line = `input`, soft = `muted`, page = `background`, approved fill = `success-bg`, waiting amber = `warning` / `warning-bg`, error red = `destructive`; text-2, track, success-fg and slot-filled keep their names. Classes like `text-ink` or `bg-page` don't exist and silently draw nothing.
@@ -189,7 +189,7 @@ One scale, defined in `@theme` in `assets/main.css`; each step carries its own l
 
 | Role | Class | At the 17px root | Used for |
 |---|---|---|---|
-| Display | `text-4xl font-medium leading-none` | 45px | all-time hours on Impact, the hours on a review card |
+| Display | `text-4xl font-medium leading-none` | 45px | the last six months’ hours on Impact, the hours on a review card |
 | Stat | `text-3xl font-medium leading-none` | 32px | stat cards |
 | Headline | `text-xl font-medium` | 22px | the page title, with its subtitle on the same baseline |
 | Title | `text-lg font-medium` | 19px | panel, dialog and day headings |
@@ -212,7 +212,7 @@ A 240px sidebar in Frame Green (the canvas colour in dark): the brand with the o
 
 Every screen starts with a 64px page header: title and subtitle on one baseline at left, one or two buttons at right, a bottom border. The body is centered, at most 1200px wide, with 32px padding; a narrower reading column (760, 900, 1000px) starts at the left padding instead, on the same edge as the title.
 
-The volunteer home ("Agenda", chosen 2026-12-13) is one 760px column titled "Your week", never a greeting: the hours line, any shifts owed hours, a 7-day strip, then the agenda. It reads the same at 960px. Impact puts the review stack beside the month chart (1fr / 1.15fr), then three stat cards, then Skill gaps beside Top activities. 16px gaps throughout.
+The volunteer home ("Agenda", chosen 2026-12-13) is one 760px column titled "Your week", never a greeting: the hours line, any shifts owed hours, a 7-day strip, then the agenda. It reads the same at 960px. Impact opens with what needs doing: Shifts that need people beside the review stack (1.15fr / 1fr), then three stat cards, then the month chart beside Top activities. 16px gaps throughout.
 
 ## Elevation & Depth
 
@@ -240,7 +240,7 @@ Every duration and delay is a token in `main.css` (the `@theme static` block and
 | `change` | 200 | dialogs opening, More options, sign-up progress, the sign-in tally filling, a button turning into its spinner |
 | `leave` | 260 | a reviewed hour log flying off (the queue waits exactly as long) |
 | `travel` | 300 | meters and bars filling, a review log row arriving |
-| sequences | | `--enter-gap` 45, `--figure-gap` 40, `--count-up` 700, `--meter-*` 120 + 50, `--bar-*` 240 + 60, `--tile-*` 120 + 14, `--tally-*` 120 + 32, `--sign-*` 900 + 640, `--chart-point-delay` 700, `--tooltip-delay` 250 |
+| sequences | | `--enter-gap` 45, `--figure-gap` 40, `--count-up` 700, `--meter-*` 120 + 50, `--bar-*` 240 + 60, `--tile-*` 120 + 14, `--tally-*` 120 + 32, `--sign-*` 900 + 640, `--tooltip-delay` 250 |
 
 ### Where it moves
 
@@ -251,7 +251,7 @@ Every duration and delay is a token in `main.css` (the `@theme static` block and
 - **Press feedback:** pointer presses scale buttons to 0.97 and release, both in 100ms (`feedback`); a row that opens something presses to 0.985 (0.97 on a 690px row is a 21px shrink); keyboard presses stay still.
 - **Fast exits:** menus, selects and tooltips enter in `pop` (150ms) and leave in `exit` (100ms); dialogs and their backdrops open in `change` (200ms) and close in `pop`. Popovers use `turnout-in` / `turnout-out` (main.css): tw-animate's offsets and trigger origins without its `blur(0)` filter.
 - **List refreshes** (`withViewTransition`, type `refresh`): rows with a `viewTransitionName` slide to their new place in 220ms; a row that changed size travels by transform and scale at its final size (`flipGroups` in lib/utils.ts), never by width and height.
-- **Once per login:** dashboard panels rise in a 240ms wave (45ms apart, capped at the ninth; the hours panel rises furthest, 10/8/6/4px down the page, and a day heading shares its first row's beat), and the page's own fade is skipped that visit so only one entrance plays; the approved tally strokes are drawn one after another, each scaling from the pen's start (uprights down from the top, the fifth across; 420ms `animate-tally`, 32ms apart, capped at the tenth) while the hours figure counts up; the "Who's going" tiles settle in as the first sheet of the session arrives (220ms `animate-tile`, 14ms apart, the delay capped at the tenth tile), and later sheets show them at once; on Impact the top row arrives first, in reading order: the line draws left to right (640ms sliding window, `animate-draw`), the all-time hours count up beside it, and the value label lands as the line reaches it; then the stat cards rise and count; the Top activities bars grow from their left edge (480ms `animate-grow`, scale only, 60ms apart). Every block is done inside 1000ms.
+- **Once per login:** dashboard panels rise in a 240ms wave (45ms apart, capped at the ninth; the hours panel rises furthest, 10/8/6/4px down the page, and a day heading shares its first row's beat), and the page's own fade is skipped that visit so only one entrance plays; the approved tally strokes are drawn one after another, each scaling from the pen's start (uprights down from the top, the fifth across; 420ms `animate-tally`, 32ms apart, capped at the tenth) while the hours figure counts up; the "Who's going" tiles settle in as the first sheet of the session arrives (220ms `animate-tile`, 14ms apart, the delay capped at the tenth tile), and later sheets show them at once; on Impact the top row arrives first, in reading order: the shift list, then the review stack; then the stat cards rise and count; the month bars grow up from the baseline and the Top activities bars from their left edge (480ms `animate-grow`, scale only, 60ms apart). Every block is done inside 1000ms.
 - **Figures never jump** (`components/count-up.tsx`): they count up from zero on the entrance (700ms, ease-out quartic), and after that a change rolls only the digits that changed, like an odometer (`Odometer`, 240ms `animate-roll-in`/`-out`, up when the number grew, down when it shrank), as on Reports totals when a filter changes and the sidebar counts after an approval. At rest only the current digits are in the DOM; screen readers get only the final value.
 - **Card to page**: a Browse card's type band crossfades into the activity page's band at its final size (`<Link viewTransition>`, band named `band-<id>`, 260ms). The bands differ in size, and a size morph would animate width and height. The page draws at once from the card's copy (`state.preview`) and swaps in the fresh one, so it never flashes a skeleton. The page's own fade is off during the flight.
 - **Sending** (`<Button pending>`): the button keeps its box and a clip-path pulls it into a circle its own height with a spinner (`change` 200ms in, `feedback` 100ms out), so nothing around it moves; the label stays for screen readers and `aria-busy` is set. Only the initiating button spins; conflicting actions disable without spinning.
@@ -294,7 +294,7 @@ Cards, panels, empty states: 16px. The shift sheet: 24px top corners. Inline lis
 `components/brand-mark.tsx` (`BrandMark`), masters in `build/brand/` (`node build/brand/make.mjs`, then `npx electron build/brand/render.cjs` for the PNG/ICO/ICNS icons). **"Room for one more"** (2026-12-23, replacing the straight "Counted in" tally of 2026-12-10): four tally bars of different heights, like people standing together, in the current text colour, and the fifth stroke rising across them in primary green inside its own paper channel. The fifth is you. Geometry on 256: bars 30 wide with 20 gaps and round ends, all standing on y 228, tops at 48, 28, 46 and 20; the sweep 32 wide along `M25 153Q128 141 231 78`, in a 64-wide channel. Light on dark (the dark theme, the green frame) the bars thin to 28, as they read heavier (`--mark-bar`), and the sweep is the light green. One-colour use (stamps, single-ink print): the sweep takes the bar colour and the channel stays. The wordmark is "Turnout" in Allo 500 beside the mark (24 px mark: sidebar at 15px, sign-in at 17px). The app icon is the mark at 82% on a #fbf8f1 paper tile with 56/256 corners; at 16 px it is a separate drawing with bars and gaps on whole pixels.
 
 ### Slot marks (signature)
-`components/slots.tsx`. `Slots` draws one 6x12px mark per spot (filled = slot-filled, open = slot-open), up to 20 marks; bigger shifts scale and never look full or empty unless they are. `SpotsRow` adds the words. `CapacityBar` (status.tsx) wraps them with the words above, amber when full.
+`components/slots.tsx`. `Slots` draws one 6x12px mark per spot (filled = slot-filled, open = a 1px slot-open outline), up to 20 marks; bigger shifts scale and never look full or empty unless they are. `SpotsRow` adds the words. `CapacityBar` (status.tsx) wraps them with the words above, amber when full.
 
 ### Shift card band
 `TypeBand` (components/activity.tsx): a 64px band in the type's tint with its mark, at the top of every Browse card. On the activity page it is 96px and carries the shift's day and time in white serif (`text-2xl`, lining numerals), bottom left, so the band is never an empty stripe. Below it, "About this shift" ends with the same **Who's going** tiles as the shift sheet (at rest, no entrance), so the capacity isn't drawn twice on the page.
@@ -304,10 +304,10 @@ Every row that names an activity starts with its `TypeMark`: 28px in dense table
 
 ### Volunteer home
 One column, time first (`pages/volunteer/dashboard.tsx`). The sidebar omits its upcoming list on this screen.
-- **Hours line**: the approved figure counting up, "of N h approved", the tally (`TallyMarks`, 35px groups: four strokes and the fifth across, the Turnout mark's gesture; approved in primary, waiting in `--pending-a`, the rest track (an open group still shows its fifth stroke in track, under the bars, so the tally always reads as the whole goal); whole marks only; goals over 50 hours scale so a mark is several hours, and the label says so), with "N waiting · N to go" in small type under the figure so the line stays one row at 960. At the goal that becomes a certificate link.
+- **Hours line**: the approved figure counting up, "of N h approved", the tally (`TallyMarks`, 35px groups: four strokes and the fifth across, the Turnout mark's gesture; approved in primary, waiting in `--pending-a`, the rest `--tally-open` (an open group still shows its fifth stroke, under the bars, so the tally always reads as the whole goal); whole marks only; goals over 50 hours scale so a mark is several hours, and the label says so), with "N waiting · N to go" in small type under the figure so the line stays one row at 960. At the goal that becomes a certificate link.
 - **Needs your hours**: up to three finished shifts still owed hours, in the hours card under a hairline (one topic, one card), each a plain row whose primary Log hours button is the one loud thing on the page.
 - **7-day strip**: today an ink ring with a bold label (green stays for actions); hover is a border change, never a lift; a filled dot for your shift, a ring for a suggested one; a day with something on it jumps to it, an empty day is inert.
-- **Agenda**: your shifts and the suggested ones in one list, by day ("Today"/"Tomorrow" beside the date), each row a 4px type-tint edge, the time, title and place, then its action: your shift shows Confirmed or Waitlisted and a chevron at the row's end, and the whole row opens the shift sheet (it hovers, presses and takes the focus ring as one); a suggested one shows Sign up, with a muted line under it: "Suggested · N%", the strongest factor's note and all three factor scores, so the match is never a black box. A shift never appears twice.
+- **Agenda**: your shifts and the suggested ones in one list, by day ("Today"/"Tomorrow" beside the date), each row a 4px type-tint edge, the time, title and place, then its action: your shift shows Confirmed or Waitlisted and a chevron at the row's end, and the whole row opens the shift sheet (it hovers, presses and takes the focus ring as one); a suggested one shows Sign up, with a muted line under it: "Suggested · " and the one strongest reason in words (`topReason`), never a score. If the time doesn't fit, a second line says "Check the time: …". A shift never appears twice.
 - **Entrance**: once per login the sections and rows settle in 45ms apart (capped at eight), `animate-enter`; later visits are still.
 - **Shift sheet** (`ShiftSheet`): rises from the bottom, 560px wide, a solid card with one soft neutral shadow (it floats over the page) and a grab handle; the title in Allo 500 beside the `TypeMark`. When and Where in a hairline list, then **Who's going**: one square tile per spot (about 44px, ten across in the sheet), "You" in primary, taken spots in slot-filled with a person mark, open spots dashed "Open"; over 40 spots it falls back to `SpotsRow`. Volunteers never see other volunteers' names. Add to calendar and Full details sit under a hairline at the bottom; only the middle scrolls, so the title and actions never scroll away. Drag down, Escape or the scrim closes it; the app behind is inert while it's up and focus returns to the row.
 
@@ -323,11 +323,14 @@ Two columns from 1024px: a 320px identity card (sticky) beside the editable sect
 ### Suggested volunteers (admin activity page)
 Below the roster while a shift is upcoming with open spots: up to five volunteers at a 50% match or better who haven't signed up, each with "N% match" in text-2, the strongest reason in muted text, and an outline Invite button (Send icon) that becomes a muted "Invited" with a check. Same scoring as the volunteer's own recommendations, but the reason is said about the volunteer ("Fits their Tuesday availability", "Interested in Food Bank") and is always one that earned points. A shift needing no skills never shows "No special skills needed" unless nothing else is in that person's favour.
 
+### Shifts that need people (admin Impact)
+One list (`shiftsNeedingPeople` in `shared/recommendations.ts`) of upcoming shifts with a free spot that are under half full or missing a skill: by week, then emptiest, then soonest. Five rows, each with its `TypeMark`, title, date, `SpotsRow`, "Still needs: …" and Find volunteers, then "and N more in Activities". A full shift that lacks a skill is left out, because nobody can be invited to it.
+
 ### Review stack (admin Impact)
 Pending hour logs, oldest first, as up to three stacked cards (type mark, volunteer, activity, date, note, hours in 40px). Approve (or the right arrow while the stack has focus) throws the top card right with an "Approved" stamp; Send back (or the left arrow) asks for a 5+ character reason, then throws it left. A "Just reviewed" list keeps the last five decisions. Approving refreshes the chart, the stats and the tab badge. No undo: the backend can't reverse a review.
 
 ### Month chart
-One smooth green line (`smoothPath` in `lib/chart.ts`, clamped so it never dips below zero) over a faint green fill, solid hairline gridlines, `text-2xs` axis labels, a scale rounded up to a multiple of 4 with 20% headroom. It grows with the panel (220 to 380px), so it ends level with the review stack. Only the month in progress gets a point and a value label. Each month is a focusable column with a tooltip and a hairline on hover; a hidden table carries the numbers for screen readers.
+`MonthBars` (`components/month-bars.tsx`, labels from `monthBars` in `lib/chart.ts`), the same on Impact, Reports and the saved PDF. Bars start at zero, with the value written above each one and no axis or gridlines. Values are exact up to 6 bars, rounded from 100 up to 13 bars, and past that only the highest month is labelled. When a label isn't exact, that bar has a tooltip and a note says where the exact totals are. The month in progress is outlined over a 20% wash and says "so far". The year shows under the first bar and each January. The big figure always equals the sum of the bars; the all-time total is small, in the corner, when it differs. A hidden table carries the numbers for screen readers. It was a smooth line until 2026-12-27; people read values off the curve between months.
 
 ### Sign-up
 Shift first, account last, in one centred column ("Type-led shifts", `prototypes/signup-look/VERDICT.md`, following `prototypes/onboarding/VERDICT.md`). Turnout, the organization and the Example data tag when applicable sit above four labelled progress segments (three without a shift). Steps slide forward or back, carrying the picked row with them. "Create an account without a shift" is offered on the first two steps only: past the plan, one stray click would throw the pick away. From the second step, Back sits at the left of the step's footer, opposite the main button. Nothing is written until account creation.

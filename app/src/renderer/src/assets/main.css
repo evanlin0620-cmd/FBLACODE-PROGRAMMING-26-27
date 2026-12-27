@@ -52,8 +52,9 @@
   --paper-ink: #f3f6f1;
   --paper-ink-2: #c3d3c8;
   --slot-filled: #373228;
-  --slot-open: #d7d0c3;
-  --pending-a: #b7d3be;
+  --slot-open: #958c7c; /* the outline of a free spot: 3:1 on a card */
+  --tally-open: #b3a999; /* hours still to go: over 2:1, and quieter than waiting (3:1) and approved (6:1) */
+  --pending-a: #5f9a7a;
   --pending-b: #fffdf9;
   --tint-min: 0; /* the least lightness an activity tint may have as a bar or dot (typeInk) */
   --mark-bar: 30; /* the Turnout mark's bars; thinner when light on dark, which reads heavier */
@@ -105,8 +106,9 @@
   --paper-ink: #f2ede4;
   --paper-ink-2: #b5ab9c;
   --slot-filled: #ded6c9;
-  --slot-open: #3a352e;
-  --pending-a: #2f5a3f;
+  --slot-open: #7a7164;
+  --tally-open: #5f5850;
+  --pending-a: #438059;
   --pending-b: #1f1c18;
   --tint-min: 0.66; /* the raw tints sink into charcoal; lifted they keep 3:1 */
   --mark-bar: 28;
@@ -180,14 +182,12 @@ html:not(.dark) .on-green {
   --animate-reveal: reveal 700ms var(--ease-snappy) backwards;
   /* Every page change: a quick fade and a 4px rise, short enough to never feel like waiting. */
   --animate-page: page 200ms var(--ease-snappy) both;
-  /* A chart line drawing itself left to right, once per login. */
-  --animate-draw: draw 640ms var(--ease-glide) 120ms backwards;
   /* A name on the sign-up sheet writing itself in, left to right at an even pen speed. Visible by default. */
   --animate-write: write 560ms linear backwards;
   /* The tally stroke drawing across the filled slot marks once the last name lands. */
   --animate-strike: strike 420ms var(--ease-snappy) 160ms backwards;
   /*
-   * Put animate-write, animate-draw or animate-reveal and any delay on a transformable
+   * Put animate-write or animate-reveal and any delay on a transformable
    * .wipe.overflow-clip window. Its equal-sized direct .ink child moves the opposite way.
    * Filter bubbled animationend events by target. Use origin-left on animate-strike.
    */
@@ -213,11 +213,6 @@ html:not(.dark) .on-green {
     from {
       opacity: 0;
       translate: 0 4px;
-    }
-  }
-  @keyframes draw {
-    from {
-      translate: var(--wipe-x, -100%) 0;
     }
   }
   @keyframes panel-enter {
@@ -247,11 +242,11 @@ html:not(.dark) .on-green {
   }
   /* A meter filling from empty, once per login. */
   --animate-fill: fill 600ms var(--ease-snappy) backwards;
-  /* A ranked bar growing out from its left edge, once per login. Scale, never width. */
+  /* A bar growing from its left edge, or up from the baseline with --grow-from: 1 0, once per login. Scale, never size. */
   --animate-grow: grow 480ms var(--ease-snappy) backwards;
   @keyframes grow {
     from {
-      scale: 0 1;
+      scale: var(--grow-from, 0 1);
     }
   }
   /* Each approved tally stroke drawn once per login: uprights grow down from the top, the fifth across from its start. Scale only. */
@@ -390,7 +385,7 @@ html:not(.dark) .on-green {
   --count-up: 700ms; /* how long a number takes to count */
   --meter-start: 120ms; /* meters filling */
   --meter-gap: 50ms;
-  --bar-start: 240ms; /* ranked bars growing */
+  --bar-start: 240ms; /* chart and ranked bars growing */
   --bar-gap: 60ms;
   --tile-start: 120ms; /* "who's going" tiles */
   --tile-gap: 14ms;
@@ -398,7 +393,6 @@ html:not(.dark) .on-green {
   --tally-gap: 32ms;
   --sign-start: 900ms; /* names writing onto the sign-in sheet */
   --sign-gap: 640ms;
-  --chart-point-delay: 700ms; /* the last point fades in as the line reaches it */
   /* Hover intent before the first tooltip opens; neighbours then open at once. Not feedback: the trigger's own hover is. */
   --tooltip-delay: 250ms;
 }

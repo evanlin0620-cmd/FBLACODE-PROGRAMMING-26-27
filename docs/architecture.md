@@ -36,7 +36,7 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 | `services/hours.ts` | Log hours (confirmed, finished, ≤ shift length, no duplicates), approval queue, bulk approve/reject, `reopenHours` (takes back an approval, with a reason), `approvedTotal`. |
 | `services/profiles.ts` | Volunteer profile (skills, interests, availability, goal), admin directory search and volunteer record. |
 | `../shared/recommendations.ts` | Pure scoring (shared, so sign-up can score before an account exists): skills 50 + availability 30 + interest 20, minus 25 when full. No DB access. |
-| `services/reports.ts` | Volunteer dashboard, admin impact stats (incl. skill gaps), customizable hours report, CSV text, certificate issue/verify. Totals count approved hours only. |
+| `services/reports.ts` | Volunteer dashboard, admin impact stats (incl. shifts that need people), customizable hours report, CSV text, certificate issue/verify. Totals count approved hours only. |
 | `services/settings.ts` | Organization name, first-run setup (`setupStatus`, `createOrganization`), loading the example, and `migrateLegacyInstall`. |
 | `error-log.ts` | `logError`: unexpected errors go to `errors.log` in the data folder as well as the console. |
 | `services/log.ts` | `notify` (outbox row) and `audit` (audit row) write helpers, inbox, mark-read, admin outbox and audit list. |
@@ -67,7 +67,7 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 - `lib/session.tsx`: mirrors the main-process session (`auth.me`) and the light/dark theme.
 - `lib/format.ts`: display formatting (`fmtDay`, `fmtRange`, `fmtHours`, `nowStamp`, `today`, …).
 - `lib/utils.ts`: `cn` and `returnFocusOnClose` (focus restore for state-driven dialogs).
-- `components/`: `app-shell` (sidebar nav with badge counts, keyboard shortcuts), `page` (header, body, `Loader`, empty/error states, `ChartTable` for screen readers), `form` (`FormField` with labels and announced errors), `status` (pills, capacity bar, meter), `slots` (one mark per spot), `activity` (card, type marks, sign-up and calendar buttons), `journey` (shift sheet, Who's going, tally marks), `count-up`, `brand-mark`, `certificate-view`; `ui/` is generated shadcn/ui.
+- `components/`: `app-shell` (sidebar nav with badge counts, keyboard shortcuts), `page` (header, body, `Loader`, empty/error states, `ChartTable` for screen readers), `form` (`FormField` with labels and announced errors), `status` (pills, capacity bar, meter), `slots` (one mark per spot), `activity` (card, type marks, sign-up and calendar buttons), `journey` (shift sheet, Who's going, tally marks), `month-bars` (hours by month, on Impact, Reports and the PDF), `count-up`, `brand-mark`, `certificate-view`; `ui/` is generated shadcn/ui.
 - `pages/`: `auth`, `account`, `help`, `notifications`; `volunteer/` (dashboard, browse, activity-detail, shifts, hours, certificate, profile); `admin/` (impact, activities, approvals, volunteers, reports, system = outbox/audit/settings).
 
 ## A request end to end

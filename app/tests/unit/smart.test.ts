@@ -1,8 +1,8 @@
 /** Recommendations, the Help assistant, reports, and the demo seed. */
 import { describe, expect, it } from 'vitest'
-import { rankByPicks, recommend, scoreActivity } from '../../src/shared/recommendations'
+import { rankByPicks, recommend, scoreActivity, shiftsNeedingPeople, timeWarning, topReason } from '../../src/shared/recommendations'
 import { answer } from '../../src/shared/help'
-import type { Activity, Profile } from '../../src/shared/types'
+import type { Activity, Profile, ShiftNeed } from '../../src/shared/types'
 import { openDb } from '../../src/main/db'
 import { seedDemo } from '../../src/main/db/seed'
 import { DEMO_ADMIN, DEMO_VOLUNTEER } from '../../src/shared/types'
@@ -211,5 +211,43 @@ describe('demo data and reports', () => {
     const row = { volunteerName: '=HYPERLINK("http://x")', volunteerEmail: '@a', activityTitle: 'Plain', activityType: 'Health' as const, date: '2026-11-01', hours: 2 }
     const line = reportToCsv({ ...hoursReport(ctxFor(DEMO_ADMIN.email, DEMO_ADMIN.password), {}), rows: [row] }).split('\r\n')[1]
     expect(line).toBe(`"'=HYPERLINK(""http://x"")","'@a","Plain","Health","2026-11-01","2"`)
+  })
+})
+
+describe('shifts that need people', () => {
+  const now = '2026-10-28T12:00' // the clocks go back on Nov 1
+  const need = (id: number, startAt: string, confirmed: number, capacity: number, missingSkills: string[] = []): ShiftNeed => ({
+    id, title: `Shift ${id}`, type: 'Health', startAt, confirmed, capacity, missingSkills
+  })
+  const order = (...shifts: ShiftNeed[]): number[] => shiftsNeedingPeople(shifts, now).map((s) => s.id)
+
+  it('puts this week before next week, and the emptiest first within a week', () => {
+    expect(
+      order(
+        need(1, '2026-11-04T08:00', 0, 6), // seven days off, so next week
+        need(2, '2026-11-03T23:00', 2, 5),
+        need(3, '2026-10-30T09:00', 1, 5),
+        need(4, '2026-10-29T09:00', 1, 5)
+      )
+    ).toEqual([4, 3, 2, 1])
+  })
+
+  it('leaves out full shifts and ones at least half full, unless a skill is missing', () => {
+    expect(order(need(1, '2026-10-29T09:00', 3, 6), need(2, '2026-10-29T09:00', 6, 6, ['Cooking']), need(3, '2026-10-29T09:00', 5, 6, ['Cooking']))).toEqual([3])
+  })
+})
+
+describe('why a shift is suggested', () => {
+  it('never gives "no skills needed" as the reason, and warns when the time doesn’t fit', () => {
+    const r = scoreActivity(activity({ skills: [] }), profile({ interests: ['Health'], availability: [{ weekday: 1, start: '08:00', end: '12:00' }] }))
+    expect(topReason(r)).toBe('You’re interested in Health')
+    expect(timeWarning(r)).toBe('Outside your usual free times')
+  })
+  it('says the free times are missing instead of calling the shift outside them', () => {
+    expect(timeWarning(scoreActivity(activity(), profile({ interests: ['Health'] })))).toBe('You haven’t added your free times yet')
+  })
+  it('has no warning when the shift fits', () => {
+    const r = scoreActivity(activity(), profile({ availability: [{ weekday: 6, start: '08:00', end: '13:00' }] }))
+    expect(timeWarning(r)).toBeNull()
   })
 })

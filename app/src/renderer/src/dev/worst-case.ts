@@ -35,6 +35,7 @@ type Obj = Record<string, unknown>
 
 /** Spreads different failures across the first rows (what's on screen), as real data does. */
 function worst(o: Obj, i: number): Obj {
+  if ('missingSkills' in o) return i % 2 ? { ...o, title: LONG_TITLE, capacity: 500, confirmed: 1, missingSkills: [] } : { ...o, title: LONG_TITLE, missingSkills: TEN_SKILLS }
   if ('capacity' in o && 'startAt' in o) {
     if (i % 4 === 0)
       return { ...o, title: LONG_TITLE, skills: TEN_SKILLS.map((name, id) => ({ id: 900 + id, name })), capacity: 1, confirmed: 1, waitlisted: 1284, myWaitlistPosition: o.mySignup === 'waitlisted' ? 1284 : o.myWaitlistPosition }
@@ -47,8 +48,7 @@ function worst(o: Obj, i: number): Obj {
   if ('subject' in o && 'body' in o) return i === 0 ? { ...o, subject: `You’re on the waitlist: ${LONG_TITLE}`, recipientEmail: LONG_EMAIL } : o
   if ('reasons' in o && Array.isArray(o.reasons)) return { ...o, score: i === 0 ? 100 : 0, reasons: ['Uses your skills: American Sign Language (ASL) interpreter, Spanish translator, First aid / CPR', ...o.reasons] }
   if ('hourGoal' in o) return { ...o, approvedHours: 1284.25, hourGoal: 1000, pendingHours: 23.75, unread: 1284 }
-  if ('totalApprovedHours' in o) return { ...o, totalApprovedHours: 12845.5, volunteerCount: 1, upcomingActivities: 1, pendingApprovals: 1284 }
-  if ('missingSkills' in o) return { ...o, activityTitle: LONG_TITLE, missingSkills: TEN_SKILLS }
+  if ('totalApprovedHours' in o) return { ...o, totalApprovedHours: 12845.5, volunteerCount: 1, upcomingActivities: 1, openSpots: 12845, pendingApprovals: 1284 }
   if ('title' in o && 'hours' in o) return i === 0 ? { ...o, title: LONG_TITLE } : o
   return o
 }
@@ -59,7 +59,7 @@ function walk(v: unknown, i: number): unknown {
   return worst(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, i)])), i)
 }
 
-const COUNTS = ['approvedHours', 'pendingHours', 'unread', 'totalApprovedHours', 'volunteerCount', 'upcomingActivities', 'pendingApprovals', 'totalHours']
+const COUNTS = ['approvedHours', 'pendingHours', 'unread', 'totalApprovedHours', 'volunteerCount', 'upcomingActivities', 'openSpots', 'pendingApprovals', 'totalHours']
 
 /** Zero items everywhere: every list empty, every count 0 (goals keep their value, they can't be 0). */
 function empty(v: unknown): unknown {

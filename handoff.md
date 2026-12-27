@@ -1,16 +1,16 @@
-# Turnout handoff (updated 2026-12-25)
+# Turnout handoff (updated 2026-12-27)
 
 What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
 
 ## State
 
-Everything below is pushed to `main`.
+Everything below is pushed to `main`, except the 2026-12-27 dashboard work, which is not committed yet.
 
-Checks, from `app/`, run on 2026-12-25 with everything in place (`test:qa` ran before the last five small layout and test fixes):
+Checks, from `app/`, run on 2026-12-27 with everything in place:
 
 | Check | Result | Took |
 |---|---|---|
-| `npm run check` (types, 194 unit tests, lint) | passes | 12 s |
+| `npm run check` (types, 200 unit tests, lint) | passes | 12 s |
 | `npm run test:e2e` | 16 passed | 33 s |
 | `npm run test:qa` | 16 passed, none skipped | 66 s |
 | `npm run test:breaks` | 0 breaks | 65 s |
@@ -19,6 +19,10 @@ Checks, from `app/`, run on 2026-12-25 with everything in place (`test:qa` ran b
 ## Colours, 2026-12-24
 
 The light theme is a deep green sidebar and sign-in panel (#143121) around a lighter warm page (#f6f2ea). Before, it was tan on cream. In a blind comparison 11 of 12 AI judges put it first, all calling the preference mild. Surfaces in that green take the `on-green` class, and the text inside them follows. Dark is unchanged apart from slightly more vivid activity dots and bars. Rules are in `app/DESIGN.md`; the test, its limits and the old values are in `docs/history.md`. `app/.impeccable/design.json` still describes the 2026-11 look, so don't trust its colours. With large text the "Try as…" tiles move onto the light card, where they were nearly invisible and wider than the form; both fixed. Sidebar rows hover in 60% of the current row's fill, since the old 4% tint barely showed on the green.
+
+## Dashboards and graphs, 2026-12-27
+
+Impact opens with one "Shifts that need people" list beside the review stack. Hours by month is the same labelled bar chart on Impact, Reports and the PDF. Suggestions show one plain reason instead of scores. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`. Left for later: a two-column volunteer home.
 
 ## Sign-up and design pass, 2026-12-25
 

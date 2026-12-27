@@ -28,7 +28,7 @@ export function Slots({
           key={i}
           className={cn(
             'h-3 w-1.5 rounded-[2px]',
-            i < shownFilled ? 'bg-[var(--slot-filled)]' : 'bg-[var(--slot-open)]',
+            i < shownFilled ? 'bg-[var(--slot-filled)]' : 'shadow-[inset_0_0_0_1px_var(--slot-open)]',
             i === shownFilled - 1 && lastClassName
           )}
         />
@@ -41,7 +41,7 @@ export function Slots({
 export function SpotsRow({ confirmed, capacity, waitlisted = 0 }: { confirmed: number; capacity: number; waitlisted?: number }): React.JSX.Element {
   const text = spotsLabel({ confirmed, capacity, waitlisted })
   return (
-    <span className="flex min-w-0 items-center gap-3">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <Slots filled={confirmed} total={capacity} label={text} />
       <span className="truncate text-xs text-muted-foreground tabular-nums" aria-hidden>
         {text}

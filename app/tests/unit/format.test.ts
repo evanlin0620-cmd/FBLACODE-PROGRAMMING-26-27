@@ -6,7 +6,8 @@ describe('spotsLabel', () => {
     expect(spotsLabel({ confirmed: 2, capacity: 1500, waitlisted: 0 })).toBe('1,498 of 1,500 spots left')
   })
   it('says "Last spot" when one is left', () => {
-    expect(spotsLabel({ confirmed: 0, capacity: 1, waitlisted: 0 })).toBe('Last spot')
+    expect(spotsLabel({ confirmed: 4, capacity: 5, waitlisted: 0 })).toBe('Last spot')
+    expect(spotsLabel({ confirmed: 0, capacity: 1, waitlisted: 0 })).toBe('1 spot open') // nobody took the others
   })
   it('shows the waitlist once full', () => {
     expect(spotsLabel({ confirmed: 1, capacity: 1, waitlisted: 1284 })).toBe('Full · 1,284 on waitlist')

@@ -1,10 +1,10 @@
 /**
- * Admin home. What needs the coordinator comes first (hour logs to approve in place,
- * skill gaps); the chart answers "how are we doing" second.
+ * Admin home. What needs the coordinator comes first (shifts short of people, hour logs to approve in place);
+ * the chart answers "how are we doing" second.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ChartColumn, Check, X } from 'lucide-react'
+import { ChartColumn, Check, Clock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,19 +16,18 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { FormField } from '@/components/form'
-import { ChartTable, EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
+import { EmptyState, Loader, PageBody, PageHeader, Panel } from '@/components/page'
 import { TypeMark } from '@/components/activity'
+import { MonthBars } from '@/components/month-bars'
 import { SpotsRow } from '@/components/slots'
 import { refreshNavCounts, useMutation, useQuery, useWelcome } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
-import { fmtCount, fmtDay, fmtHours, fmtMonth, today } from '@/lib/format'
+import { fmtCount, fmtDay, fmtHours, hoursText } from '@/lib/format'
 import { cn, entrance } from '@/lib/utils'
-import { smoothPath } from '@/lib/chart'
 import { CountUp } from '@/components/count-up'
 import { typeInk } from '@/lib/activity-style'
-import type { HourLog, ImpactStats } from '@shared/types'
+import type { HourLog, ShiftNeed } from '@shared/types'
 import { motionMs, step } from '@/lib/motion'
 
 /** A stat card. On the once-per-login entrance it rises in and its figure counts up with it. */
@@ -62,149 +61,6 @@ function Stat({
   )
 }
 
-/**
- * Approved hours as one smooth line on a muted grid. The line is the accent; the month still in progress gets the
- * only labelled point. Each month is a focusable column, so keyboard users get the same detail as hover.
- */
-function MonthChart({
-  months,
-  intro
-}: {
-  months: { label: string; hours: number }[]
-  intro: boolean
-}): React.JSX.Element {
-  // Round up to a multiple of 4 with headroom, so the line and the label never touch the top.
-  const max = Math.max(4, Math.ceil((Math.max(...months.map((m) => m.hours)) * 1.2) / 4) * 4)
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max)
-  const W = 600
-  const H = 220
-  const n = months.length
-  const pts = months.map((m, i): [number, number] => [((i + 0.5) / n) * W, H - (m.hours / max) * H])
-  const line = smoothPath(pts, H)
-  const area = `${line} L${pts[n - 1]![0]},${H} L${pts[0]![0]},${H} Z`
-  const last = months[n - 1]!
-  // The month in progress isn't a result yet: its segment is dashed, so a low December reads as "so far", not a collapse.
-  const split = n > 1 ? pts[n - 2]![0] : 0
-  return (
-    // Fills the panel, which is as tall as the review stack beside it.
-    <figure className="flex flex-1 flex-col">
-      <div className="relative max-h-[380px] min-h-[220px] flex-1">
-        {ticks.map((t) => (
-          <div
-            key={t}
-            className="absolute right-0 left-8 border-t border-border"
-            style={{ bottom: `${(t / max) * 100}%` }}
-            aria-hidden
-          >
-            <span className="absolute -top-2 -left-8 w-6 text-right text-2xs text-muted-foreground tabular-nums">
-              {fmtCount(t)}
-            </span>
-          </div>
-        ))}
-        <div className="absolute inset-y-0 right-0 left-8">
-          {/* The line draws left to right: a clipping window slides open while the chart inside holds still. */}
-          <div className={cn('absolute inset-0', intro && 'wipe animate-draw overflow-clip [overflow-clip-margin:8px]')}>
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            preserveAspectRatio="none"
-            className="ink absolute inset-0 size-full overflow-visible"
-            aria-hidden
-          >
-            <defs>
-              <linearGradient id="impact-area" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--primary)" stopOpacity="0.22" />
-                <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
-              </linearGradient>
-              <clipPath id="impact-done">
-                <rect x={-10} y={-10} width={split + 10} height={H + 20} />
-              </clipPath>
-              <clipPath id="impact-now">
-                <rect x={split} y={-10} width={W - split + 10} height={H + 20} />
-              </clipPath>
-            </defs>
-            <path d={area} fill="url(#impact-area)" />
-            <path
-              d={line}
-              clipPath="url(#impact-done)"
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-              strokeLinejoin="round"
-            />
-            <path
-              d={line}
-              clipPath="url(#impact-now)"
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2"
-              strokeDasharray="4 5"
-              vectorEffect="non-scaling-stroke"
-              strokeLinecap="round"
-            />
-          </svg>
-          </div>
-          {/* The current month's point and value, drawn in HTML so they stay round when the chart stretches. */}
-          <span
-            className={cn(
-              'pointer-events-none absolute flex -translate-x-1/2 translate-y-[5px] flex-col items-center',
-              intro && 'animate-appear'
-            )}
-            style={{
-              left: `${((n - 0.5) / n) * 100}%`,
-              bottom: `${(last.hours / max) * 100}%`,
-              animationDelay: intro ? 'var(--chart-point-delay)' : undefined
-            }}
-            aria-hidden
-          >
-            <span className="mb-2 rounded-md bg-foreground px-1.5 text-2xs font-medium leading-5 text-background tabular-nums">
-              {fmtHours(last.hours)}
-            </span>
-            <span className="size-2.5 rounded-full border-2 border-card bg-primary shadow-[0_0_0_1px_var(--primary)]" />
-          </span>
-          <div className="absolute inset-0 flex">
-            {months.map((m, i) => {
-              const current = i === n - 1
-              return (
-                <Tooltip key={m.label}>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="group relative h-full min-w-0 flex-1 rounded-md"
-                      aria-label={`${m.label}: ${fmtHours(m.hours)} approved hours${current ? ' so far' : ''}`}
-                    >
-                      {/* A hairline under the pointer, so hover reads as "this month". */}
-                      <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/15 opacity-0 transition-opacity duration-feedback group-hover:opacity-100 group-focus-visible:opacity-100" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    {fmtHours(m.hours)} hours approved in {m.label}
-                    {current ? ', month still in progress' : ''}
-                  </TooltipContent>
-                </Tooltip>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-      <div className="mt-2 flex pl-8" aria-hidden>
-        {months.map((m, i) => (
-          <span
-            key={m.label}
-            className={cn(
-              'min-w-0 flex-1 text-center text-2xs leading-4',
-              i === n - 1 ? 'text-foreground' : 'text-muted-foreground'
-            )}
-          >
-            {m.label}
-            {i === n - 1 && <span className="block text-muted-foreground">so far</span>}
-          </span>
-        ))}
-      </div>
-    </figure>
-  )
-}
-
 function SendBack({
   entry,
   onClose,
@@ -228,7 +84,7 @@ function SendBack({
           <DialogTitle>Send these hours back?</DialogTitle>
           <DialogDescription>
             {entry?.volunteerName} sees your reason and can log the hours again.{' '}
-            {entry && fmtHours(entry.hours)} hours, {entry?.activityTitle}.
+            {entry && hoursText(entry.hours)}, {entry?.activityTitle}.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -320,7 +176,7 @@ function ReviewNote({ note }: { note: string }): React.JSX.Element {
  * from "Card Stack" by kuratlielia on 21st.dev, rebuilt with CSS transitions (this app doesn't ship `motion`).
  * No undo here: taking back an approval needs a reason, so it's in Hour approvals (Approved, then Reopen).
  */
-function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element {
+function ReviewStack({ fresh, onChange }: { fresh: boolean; onChange: () => void }): React.JSX.Element {
   const waiting = useQuery('hours.forReview', 'pending')
   const review = useMutation('hours.review')
   const [leaving, setLeaving] = useState<Decision | null>(null)
@@ -350,7 +206,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
   const approve = async (instant = false): Promise<void> => {
     if (!top || leaving) return
     if (await review.run({ ids: [top.id], decision: 'approved', note: '' })) {
-      toast(`Approved ${fmtHours(top.hours)} hours for ${top.volunteerName}`, {
+      toast(`Approved ${hoursText(top.hours)} for ${top.volunteerName}`, {
         description: 'To take it back, use Reopen in Hour approvals.'
       })
       await finish(top, 'approved', instant)
@@ -368,7 +224,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
     >
       <div
         className={cn(
-          'relative mx-auto mt-2 min-h-[232px] w-full max-w-[380px] rounded-2xl',
+          'relative mx-auto mt-2 min-h-[212px] w-full max-w-[380px] rounded-2xl',
           // "All caught up" fills the panel beside the chart; a card keeps its own height.
           waiting.data && !top && 'max-w-none flex-1'
         )}
@@ -388,7 +244,14 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
           }
         }}
       >
-        {waiting.data === undefined ? null : !top ? (
+        {waiting.data === undefined ? null : !top && fresh ? (
+          <EmptyState
+            className="absolute inset-0"
+            icon={<Clock />}
+            title="No hour logs yet"
+            description="After a shift, volunteers send you their hours. You approve them here."
+          />
+        ) : !top ? (
           // An empty queue is good news, so it says so instead of leaving a dashed hole and two dead buttons.
           <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 rounded-2xl bg-muted/60 text-center">
             <span className="grid size-10 place-items-center rounded-full bg-success-bg text-success-fg">
@@ -423,7 +286,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                   opacity: flying ? 0 : 1
                 }}
                 className={cn(
-                  depth === 0 ? 'relative min-h-[232px]' : 'absolute inset-0 overflow-hidden',
+                  depth === 0 ? 'relative min-h-[212px]' : 'absolute inset-0 overflow-hidden',
                   slot > 0 && '[&>*]:invisible',
                   'flex flex-col rounded-2xl border bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_30px_-14px_rgb(0_0_0/0.3)] transition-[transform,opacity] duration-leave ease-snappy starting:opacity-0',
                   // Thrown from its bottom edge, and the fade starts late (glide) so the stamp can be read.
@@ -449,16 +312,14 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
                 )}
                 <div className="flex items-center justify-between gap-3">
                   <TypeMark type={e.activityType} size={40} />
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {depth + 1} of {fmtCount(list.length)} · {fmtDay(e.date)}
-                  </p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{fmtDay(e.date)}</p>
                 </div>
                 <h3 className="mt-auto pt-2 text-xl font-medium wrap-anywhere">{e.volunteerName}</h3>
                 <p className="text-sm wrap-anywhere text-text-2">{e.activityTitle}</p>
                 {e.note && <ReviewNote note={e.note} />}
                 <p className="mt-3 text-4xl leading-none font-medium tabular-nums">
                   {fmtHours(e.hours)}
-                  <span className="ml-1 text-base font-normal text-muted-foreground">hours</span>
+                  <span className="ml-1 text-base font-normal text-muted-foreground">{e.hours === 1 ? 'hour' : 'hours'}</span>
                 </p>
               </article>
             )
@@ -482,7 +343,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
             onClick={(e) => void approve(e.detail === 0)} // detail 0: Enter or Space, so no flight
             onKeyDown={preventRepeat}
             aria-label={
-              top ? `Approve ${fmtHours(top.hours)} hours for ${top.volunteerName}` : 'Approve'
+              top ? `Approve ${hoursText(top.hours)} for ${top.volunteerName}` : 'Approve'
             }
           >
             <Check aria-hidden /> Approve
@@ -492,14 +353,9 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
       {/* Progress through this sitting, not just a count going down: how far along, and how much is left. */}
       {total > 0 && (
         <div className="mx-auto mt-5 w-full max-w-[380px]">
-          <div className="flex justify-between text-xs text-text-2 tabular-nums">
-            <span>
-              {fmtCount(done)} of {fmtCount(total)} reviewed
-            </span>
-            <span className="text-muted-foreground">
-              {list.length ? `${fmtCount(list.length)} to go` : 'Done'}
-            </span>
-          </div>
+          <p className="text-xs text-text-2 tabular-nums">
+            {fmtCount(done)} of {fmtCount(total)} reviewed
+          </p>
           <div
             className="mt-1.5 h-1 overflow-hidden rounded-full bg-track"
             role="progressbar"
@@ -517,7 +373,7 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
       )}
       {top && (
         <p id="stack-hint" className="mt-2 text-center text-xs text-muted-foreground">
-          Focus the stack, then use the right arrow to approve and the left arrow to send back.
+          Shortcut: click the card, then press → to approve or ← to send back.
         </p>
       )}
       {log.length > 0 && (
@@ -568,74 +424,64 @@ function ReviewStack({ onChange }: { onChange: () => void }): React.JSX.Element 
   )
 }
 
-/** Upcoming shifts where nobody confirmed has a skill the shift needs. */
-function SkillGaps({
-  gaps,
-  upcoming
-}: {
-  gaps: ImpactStats['skillGaps']
-  upcoming: number
-}): React.JSX.Element {
+/** Shifts short of people or of a skill, most pressing first (shiftsNeedingPeople), each with the way to fix it. */
+function NeedsPeople({ shifts, upcoming }: { shifts: ShiftNeed[]; upcoming: number }): React.JSX.Element {
+  const more = shifts.length - 5
   return (
-    <Panel title="Skill gaps" description="Shifts where nobody confirmed has a skill it needs">
-      {gaps.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {upcoming === 0
-            ? 'No upcoming shifts to check yet.'
-            : 'Every upcoming shift has the skills it needs.'}
-        </p>
+    <Panel
+      className="flex flex-col"
+      title="Shifts that need people"
+      description="Under half full or missing a skill. This week first."
+    >
+      {shifts.length === 0 ? (
+        <EmptyState
+          className="flex-1"
+          icon={<Check />}
+          title={upcoming === 0 ? 'No upcoming shifts yet' : 'Every shift is in good shape'}
+          description={
+            upcoming === 0
+              ? 'Add an activity, and it shows up here until enough people join.'
+              : 'Each one is at least half full and has the skills it needs.'
+          }
+        />
       ) : (
         <ul className="divide-y">
-          {gaps.slice(0, 4).map((g) => (
-            <li key={g.activityId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-              <TypeMark type={g.activityType} size={32} />
-              <p className="min-w-0 flex-1 text-sm">
-                <span className="font-medium">{g.activityTitle}</span>{' '}
-                <span className="text-text-2">
-                  · {fmtDay(g.startAt)} · needs {g.missingSkills.join(', ')}
-                </span>
-              </p>
+          {shifts.slice(0, 5).map((s) => (
+            <li key={s.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <TypeMark type={s.type} size={32} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="flex flex-wrap gap-x-2">
+                  <Link to={`/admin/activities/${s.id}`} className="min-w-0 font-medium wrap-anywhere hover:underline">
+                    {s.title}
+                  </Link>
+                  <span className="whitespace-nowrap text-text-2">{fmtDay(s.startAt)}</span>
+                </p>
+                <div className="mt-1">
+                  <SpotsRow confirmed={s.confirmed} capacity={s.capacity} />
+                </div>
+                {s.missingSkills.length > 0 && (
+                  <p className="mt-1 line-clamp-2 text-xs text-text-2" title={s.missingSkills.join(', ')}>
+                    Still needs: {s.missingSkills.join(', ')}
+                  </p>
+                )}
+              </div>
               <Button variant="outline" size="sm" asChild>
-                <Link to={`/admin/activities/${g.activityId}`}>Find volunteers</Link>
+                <Link to={`/admin/activities/${s.id}`} aria-label={`Find volunteers for ${s.title}, ${fmtDay(s.startAt)}`}>
+                  Find volunteers
+                </Link>
               </Button>
             </li>
           ))}
         </ul>
       )}
-    </Panel>
-  )
-}
-
-/** Upcoming open shifts with the most empty spots, as slot marks. */
-function ShortShifts(): React.JSX.Element | null {
-  const q = useQuery('activities.list', { from: today() })
-  const short = (q.data ?? [])
-    .filter((a) => a.status === 'open' && a.confirmed < a.capacity)
-    .sort((a, b) => a.confirmed / a.capacity - b.confirmed / b.capacity)
-    .slice(0, 4)
-  if (short.length === 0) return null
-  return (
-    <Panel
-      title="Shifts that need people"
-      action={<span className="text-sm text-muted-foreground">Emptiest first</span>}
-    >
-      <ul className="divide-y">
-        {short.map((a) => (
-          <li
-            key={a.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0"
-          >
-            <TypeMark type={a.type} size={32} />
-            <span className="min-w-0 flex-1 truncate text-sm" title={`${a.title} · ${fmtDay(a.startAt)}`}>
-              <Link to={`/admin/activities/${a.id}`} className="font-medium hover:underline">
-                {a.title}
-              </Link>{' '}
-              <span className="text-muted-foreground">· {fmtDay(a.startAt)}</span>
-            </span>
-            <SpotsRow confirmed={a.confirmed} capacity={a.capacity} waitlisted={a.waitlisted} />
-          </li>
-        ))}
-      </ul>
+      {more > 0 && (
+        <Link
+          to="/admin/activities"
+          className="mt-auto self-start pt-4 text-sm text-text-2 underline underline-offset-4 hover:text-foreground"
+        >
+          and {fmtCount(more)} more in Activities
+        </Link>
+      )}
     </Panel>
   )
 }
@@ -651,9 +497,16 @@ export function ImpactDashboard(): React.JSX.Element {
         title="Impact"
         subtitle={org}
         actions={
-          <Button asChild variant={q.data?.pendingApprovals ? 'outline' : 'default'}>
-            <Link to="/admin/reports">Create report</Link>
-          </Button>
+          // Nothing to report and nothing planned: the first step is an activity.
+          q.data?.totalApprovedHours === 0 && q.data.upcomingActivities === 0 ? (
+            <Button asChild>
+              <Link to="/admin/activities/new">Add your first activity</Link>
+            </Button>
+          ) : (
+            <Button asChild variant={q.data?.pendingApprovals ? 'outline' : 'default'}>
+              <Link to="/admin/reports">Create report</Link>
+            </Button>
+          )
         }
       />
       <PageBody>
@@ -661,58 +514,49 @@ export function ImpactDashboard(): React.JSX.Element {
           {(s) => {
             const topMax = Math.max(1, ...s.topActivities.map((t) => t.hours))
             const sixMonthTotal = s.hoursByMonth.reduce((t, m) => t + m.hours, 0)
-            const months = s.hoursByMonth.map((m) => ({ label: fmtMonth(m.month), hours: m.hours }))
+            const top = (
+              <Panel
+                title="Top activities"
+                action={<span className="text-sm text-muted-foreground">Hours, all time</span>}
+              >
+                {s.topActivities.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No approved hours yet.</p>
+                ) : (
+                  <ol className="space-y-3">
+                    {s.topActivities.map((t, i) => (
+                      <li key={t.title} className="flex items-center gap-3">
+                        <TypeMark type={t.type} size={32} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex justify-between gap-3 text-sm">
+                            <span className="truncate" title={t.title}>{t.title}</span>
+                            <span className="shrink-0 text-text-2 tabular-nums">{fmtHours(t.hours)}</span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 rounded-full bg-track" aria-hidden>
+                            <div
+                              className={cn('h-full origin-left rounded-full', w && 'animate-grow')}
+                              style={{
+                                background: typeInk(t.type),
+                                width: `${(t.hours / topMax) * 100}%`,
+                                animationDelay: w ? `${step('bar', i)}ms` : undefined
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Panel>
+            )
             return (
               <div className="space-y-4">
-                {/* What needs the coordinator sits beside how it's going. */}
+                {/* The two to-do lists side by side, then how it's going. */}
                 <div
-                  className={cn(
-                    'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]',
-                    panels.className
-                  )}
+                  className={cn('grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]', panels.className)}
                   style={panels.style}
                 >
-                  <ReviewStack onChange={() => void q.reload()} />
-                  <Panel
-                    className="flex flex-col"
-                    title="Approved hours by month"
-                    action={
-                      sixMonthTotal > 0 && (
-                        <span className="text-sm text-muted-foreground tabular-nums">
-                          {fmtHours(sixMonthTotal)} hours in 6 months
-                        </span>
-                      )
-                    }
-                  >
-                    <p className="mb-6 text-4xl leading-none font-medium tabular-nums">
-                      <CountUp
-                        value={s.totalApprovedHours}
-                        format={fmtHours}
-                        intro={w}
-                        delay={step('meter', 0)}
-                      />
-                      <span className="ml-2 text-sm font-normal text-muted-foreground">
-                        approved hours, all time
-                      </span>
-                    </p>
-                    {sixMonthTotal === 0 ? (
-                      <EmptyState
-                        className="flex-1"
-                        icon={<ChartColumn />}
-                        title="No approved hours yet"
-                        description="Once you approve logged hours, they show up here by month."
-                      />
-                    ) : (
-                      <>
-                        <ChartTable
-                          caption="Approved hours by month"
-                          unit="hours"
-                          rows={months.map((m) => ({ label: m.label, value: m.hours }))}
-                        />
-                        <MonthChart months={months} intro={w} />
-                      </>
-                    )}
-                  </Panel>
+                  <NeedsPeople shifts={s.needsPeople} upcoming={s.upcomingActivities} />
+                  <ReviewStack fresh={s.totalApprovedHours === 0} onChange={() => void q.reload()} />
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
@@ -734,52 +578,52 @@ export function ImpactDashboard(): React.JSX.Element {
                     rise={8}
                   />
                   <Stat
-                    label="Waiting for approval"
-                    value={s.pendingApprovals}
-                    note="Hour logs to review"
+                    label="Spots to fill"
+                    value={s.openSpots}
+                    note="Across upcoming activities"
                     intro={w}
                     delay={step('enter', 6)}
                     rise={8}
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <SkillGaps gaps={s.skillGaps} upcoming={s.upcomingActivities} />
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                   <Panel
-                    title="Top activities"
-                    action={<span className="text-sm text-muted-foreground">Hours</span>}
+                    className="flex flex-col"
+                    title="Approved hours by month"
+                    action={
+                      // Said only when it differs: a young organization's six months are its whole history.
+                      s.totalApprovedHours !== sixMonthTotal && (
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                          {fmtHours(s.totalApprovedHours)} all time
+                        </span>
+                      )
+                    }
                   >
-                    {s.topActivities.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No approved hours yet.</p>
+                    {sixMonthTotal === 0 ? (
+                      <EmptyState
+                        className="flex-1"
+                        icon={<ChartColumn />}
+                        title={s.totalApprovedHours === 0 ? 'No approved hours yet' : 'No approved hours in the last 6 months'}
+                        description="Once you approve logged hours, they show up here by month."
+                      />
                     ) : (
-                      <ol className="space-y-3">
-                        {s.topActivities.map((t, i) => (
-                          <li key={t.title} className="flex items-center gap-3">
-                            <TypeMark type={t.type} size={32} />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex justify-between gap-3 text-sm">
-                                <span className="truncate" title={t.title}>{t.title}</span>
-                                <span className="shrink-0 text-text-2 tabular-nums">{fmtHours(t.hours)}</span>
-                              </div>
-                              <div className="mt-1.5 h-1.5 rounded-full bg-track" aria-hidden>
-                                <div
-                                  className={cn('h-full origin-left rounded-full', w && 'animate-grow')}
-                                  style={{
-                                    background: typeInk(t.type),
-                                    width: `${(t.hours / topMax) * 100}%`,
-                                    animationDelay: w ? `${step('bar', i)}ms` : undefined
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
+                      <>
+                        <p className="mb-4 text-4xl leading-none font-medium tabular-nums">
+                          <CountUp value={sixMonthTotal} format={fmtHours} intro={w} delay={step('meter', 0)} />
+                          <span className="ml-2 text-sm font-normal text-muted-foreground">hours in the last 6 months</span>
+                        </p>
+                        <MonthBars months={s.hoursByMonth} intro={w} />
+                        {s.pendingApprovals > 0 && (
+                          <p className="mt-3 text-xs text-muted-foreground">
+                            Hours still waiting for your review aren’t counted yet.
+                          </p>
+                        )}
+                      </>
                     )}
                   </Panel>
+                  {top}
                 </div>
-
-                <ShortShifts />
               </div>
             )
           }}

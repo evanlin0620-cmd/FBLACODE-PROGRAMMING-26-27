@@ -105,7 +105,6 @@ All of these are open source. None are copied into our code; they're installed w
 | class-variance-authority | 0.7 | Apache-2.0 | Component variants |
 | clsx | 2 | MIT | Class names |
 | lucide-react | 1 | ISC | Icons |
-| Recharts | 3 | MIT | Charts |
 | Sonner | 2 | MIT | Toast messages |
 | zod | 4 | MIT | Input validation |
 | Allo (via @fontsource/allo) | 5 | SIL OFL 1.1 | Font, bundled so it works offline |

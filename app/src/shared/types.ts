@@ -210,13 +210,21 @@ export interface ImpactStats {
   hoursByMonth: { month: string; hours: number }[]
   topActivities: { title: string; type: ActivityType; hours: number }[]
   hoursByType: { type: ActivityType; hours: number }[]
-  skillGaps: {
-    activityId: number
-    activityTitle: string
-    activityType: ActivityType
-    startAt: string
-    missingSkills: string[]
-  }[]
+  /** Free places across every upcoming open activity. */
+  openSpots: number
+  /** Upcoming shifts short of people or of a skill, most pressing first (shiftsNeedingPeople). */
+  needsPeople: ShiftNeed[]
+}
+
+export interface ShiftNeed {
+  id: number
+  title: string
+  type: ActivityType
+  startAt: string
+  confirmed: number
+  capacity: number
+  /** Skills the shift asks for that nobody confirmed has. */
+  missingSkills: string[]
 }
 
 export interface ReportFilter {

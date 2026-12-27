@@ -2,6 +2,16 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Dashboards and graphs after a newcomer critique, 2026-12-27
+
+Six AI reviewers who knew nothing about the app were shown the screens, dashboards and graphs most of all. Two more (Codex) failed partway. They are not real users. The user approved three packages.
+- **The curve misled.** The Impact line smoothed between months, its axis ran 691 / 1,382, and the big figure was the all-time total (14,905) over a graph that adds up to 7,461.5. Now both pages share one bar chart, and the figure is the sum of the bars.
+- **Rounded labels didn't add up** (14,907 against 14,905), so rounding only happens where exact labels don't fit, with a note.
+- **Urgent shifts were last on the page**, split over "Skill gaps" and a list of short shifts, while the waiting count appeared five times. Now one list at the top, and the stat card that repeated the count shows spots to fill.
+- **Scores like "Availability 0/30" read as a verdict on the volunteer.** Suggestions give one reason in words.
+- **Open slot marks were about 1.5:1** on the card. They are outlined at 3:1 now.
+- **Removed:** Recharts, `ui/chart.tsx` and the line-drawing animation, all unused after this.
+
 ## Design pass from "17 Design Polish Tips", 2026-12-25
 
 The user asked for the app, and sign-up most of all, to be checked against a short video by brianwhitfield.ai (instagram.com/p/DhVjfqToN_j). Tips that fit a desktop app were applied: fewer alignment lines, buttons on one line, no thin small text, urgency in words, shadows tinted on colour, hanging quote marks, nothing scrolling sideways. Link previews and phone heights don't apply here.

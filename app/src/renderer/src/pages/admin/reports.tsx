@@ -6,7 +6,6 @@ import { memo, useMemo, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Download, FileSpreadsheet, FileText, ShieldCheck } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from 'recharts'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,15 +17,8 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { TypeMark } from '@/components/activity'
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig
-} from '@/components/ui/chart'
 import { CountUp } from '@/components/count-up'
 import {
-  ChartTable,
   EmptyState,
   Loader,
   PageBody,
@@ -34,6 +26,7 @@ import {
   Panel,
   ShowMore
 } from '@/components/page'
+import { MonthBars } from '@/components/month-bars'
 import { Meter } from '@/components/status'
 import { FormField } from '@/components/form'
 import { CertificateView } from '@/components/certificate-view'
@@ -44,12 +37,11 @@ import {
   fmtDate,
   fmtDay,
   fmtHours,
-  fmtMonth,
   fmtMonthYear,
   today
 } from '@/lib/format'
 import { useSession } from '@/lib/session'
-import { ACTIVITY_TYPES, type ActivityType, type HoursReport, type ReportFilter, type ReportRow } from '@shared/types'
+import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
 import { step } from '@/lib/motion'
 import { typeInk } from '@/lib/activity-style'
 import { fold } from '@shared/fold'
@@ -150,65 +142,6 @@ const EntryLedger = memo(function EntryLedger({
   )
 })
 
-const chartConfig = { hours: { label: 'Hours', color: 'var(--chart-1)' } } satisfies ChartConfig
-
-/** A panel's inside width on Letter paper, in CSS pixels. */
-const PAPER_WIDTH = 616
-
-/** The month bars. Given a width, they draw at that size at once, for paper; without one, the ChartContainer sizes them. */
-function MonthBars({
-  months,
-  ...size
-}: {
-  months: HoursReport['byMonth']
-  width?: number
-  height?: number
-}): React.JSX.Element {
-  return (
-    <BarChart
-      {...size}
-      data={months.map((m) => ({
-        label: `${fmtMonth(m.month)} ’${m.month.slice(2, 4)}`,
-        hours: m.hours
-      }))}
-      margin={{ top: 20 }}
-      accessibilityLayer={false}
-    >
-      <CartesianGrid vertical={false} stroke="color-mix(in srgb, var(--border) 50%, transparent)" />
-      <XAxis
-        dataKey="label"
-        tickLine={false}
-        axisLine={false}
-        tickMargin={8}
-        tick={{ fill: 'var(--muted-foreground)' }}
-      />
-      {!size.width && (
-        <ChartTooltip
-          isAnimationActive={false}
-          cursor={false}
-          content={<ChartTooltipContent hideIndicator />}
-        />
-      )}
-      <Bar
-        dataKey="hours"
-        fill="var(--chart-1)"
-        radius={5}
-        isAnimationActive={false}
-      >
-        <LabelList
-          dataKey="hours"
-          position="top"
-          className="fill-foreground"
-          fontSize={12}
-          // Whole hours once they're long, so neighbours don't collide; the tooltip has the exact figure.
-          // Past a year and a half there's no room for them; the tooltip and the table for screen readers still have them.
-          formatter={(v) => (months.length > 18 ? '' : Number(v) < 100 ? fmtHours(Number(v)) : fmtCount(Math.round(Number(v))))}
-        />
-      </Bar>
-    </BarChart>
-  )
-}
-
 function VerifyCertificate(): React.JSX.Element {
   const [code, setCode] = useState('')
   const verify = useMutation('certificates.verify')
@@ -279,6 +212,7 @@ export function Reports(): React.JSX.Element {
   const rangeError = report.error?.fields?.to
   // A typed name that isn't one of the suggestions has no id, and the query would quietly widen to everyone.
   const invalidVolunteer = who.trim() !== '' && volunteerId === undefined
+  const unfiltered = !from && to === today() && type === 'any' && !who.trim()
   // Exports belong to a result: this filter's, valid, loaded without error. A stale result (a filter just changed) waits.
   const ready =
     !invalidVolunteer &&
@@ -442,37 +376,23 @@ export function Reports(): React.JSX.Element {
                 {r.rows.length === 0 ? (
                   <EmptyState
                     icon={<FileText />}
-                    title="No approved hours match these filters"
-                    description="Widen the date range or clear a filter."
+                    title={unfiltered ? 'No approved hours yet' : 'No approved hours match these filters'}
+                    description={
+                      unfiltered
+                        ? 'Once you approve a volunteer’s hours, you can report on them here.'
+                        : 'Widen the date range or clear a filter.'
+                    }
                   />
                 ) : (
                   <>
                     <div className="grid gap-5 lg:grid-cols-2">
-                      <Panel title="Hours by month">
-                        <ChartTable
-                          caption="Approved hours by month"
-                          unit="hours"
-                          rows={r.byMonth.map((m) => ({
-                            label: `${fmtMonth(m.month)} ${m.month.slice(0, 4)}`,
-                            value: m.hours
-                          }))}
-                        />
-                        <ChartContainer
-                          config={chartConfig}
-                          className="aspect-auto h-[220px] w-full print:hidden"
-                          aria-hidden
-                        >
-                          <MonthBars months={r.byMonth} />
-                        </ChartContainer>
-                        {/* The chart above keeps its on-screen width when printed, too narrow or too wide for the page. */}
-                        <div className="hidden text-xs print:block" aria-hidden>
-                          <MonthBars months={r.byMonth} width={PAPER_WIDTH} height={220} />
-                        </div>
+                      <Panel title="Hours by month" className="flex flex-col">
+                        <MonthBars months={r.byMonth} />
                       </Panel>
                       <Panel title="Hours by activity type">
                         <ul className="space-y-3">
                           {r.byType.map((t, i) => (
-                            <li key={t.type} className="flex items-center gap-3">
+                            <li key={t.type} className="flex break-inside-avoid items-center gap-3">
                               <TypeMark type={t.type} size={32} />
                               <div className="min-w-0 flex-1">
                                 <div className="mb-1 flex justify-between text-sm">

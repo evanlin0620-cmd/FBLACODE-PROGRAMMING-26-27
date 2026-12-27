@@ -1,18 +1,42 @@
-/** Geometry for the hand-drawn SVG charts. */
+/** What is written on and under each bar of the month chart. */
+import { fmtCount, fmtHours, fmtMonth } from './format'
 
-/** A smooth path through the points (Catmull-Rom as cubic Béziers), kept inside the plot so it never dips below zero. */
-export function smoothPath(pts: [number, number][], height: number): string {
-  if (pts.length === 0) return ''
-  const clamp = (y: number): number => Math.min(height, Math.max(0, y))
-  let d = `M${pts[0]![0]},${pts[0]![1]}`
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i]!
-    const p1 = pts[i]!
-    const p2 = pts[i + 1]!
-    const p3 = pts[i + 2] ?? p2
-    const c1: [number, number] = [p1[0] + (p2[0] - p0[0]) / 6, clamp(p1[1] + (p2[1] - p0[1]) / 6)]
-    const c2: [number, number] = [p2[0] - (p3[0] - p1[0]) / 6, clamp(p2[1] - (p3[1] - p1[1]) / 6)]
-    d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`
-  }
-  return d
+export interface MonthBar {
+  month: string // "2026-11"
+  hours: number
+  /** Month name, or '' where a long range has no room for every one. */
+  name: string
+  /** Under the name: the year at the first bar and each January, or "so far" for the month in progress. */
+  under: string
+  soFar: boolean
+  /** Written above the bar; '' on long ranges, except on the highest month. */
+  value: string
+  /** The label is the whole figure, not a rounded one. */
+  exact: boolean
+}
+
+const ROOM = 13 // names and rounded figures fit side by side up to about a year; exact figures up to six
+
+export function monthBars(months: { month: string; hours: number }[], thisMonth: string): MonthBar[] {
+  const n = months.length
+  const every = Math.ceil(n / ROOM)
+  const top = months.reduce((best, m, i) => (m.hours > months[best]!.hours ? i : best), 0)
+  const january = months.findIndex((m, i) => i > 0 && m.month.endsWith('-01'))
+  const endsSoFar = months[n - 1]?.month === thisMonth
+  return months.map(({ month, hours }, i) => {
+    const soFar = month === thisMonth
+    // A year is dropped where it would run into the next label on that line.
+    const year = i === 0 ? january === -1 || january >= every : month.endsWith('-01') && (!endsSoFar || n - 1 - i >= every)
+    const shown = n <= ROOM || i === top
+    const value = !shown ? '' : n <= 6 || hours < 100 ? fmtHours(hours) : fmtCount(Math.round(hours))
+    return {
+      month,
+      hours,
+      name: (n - 1 - i) % every === 0 ? fmtMonth(month) : '',
+      under: soFar ? 'so far' : year ? month.slice(0, 4) : '',
+      soFar,
+      value,
+      exact: value === fmtHours(hours)
+    }
+  })
 }

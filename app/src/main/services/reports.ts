@@ -20,7 +20,7 @@ import { audit } from './log'
 import { loadActivities } from './activities'
 import { approvedTotal, hourLogsFor, loggableShifts } from './hours'
 import { loadProfile } from './profiles'
-import { recommend } from '@shared/recommendations'
+import { recommend, shiftsNeedingPeople } from '@shared/recommendations'
 
 export function volunteerDashboard(ctx: Ctx): VolunteerDashboard {
   const user = requireVolunteer(ctx)
@@ -88,10 +88,10 @@ export function impactStats(ctx: Ctx): ImpactStats {
     ).map((t) => [t.key, t.total])
   )
 
-  // Skill gaps: upcoming activities needing a skill that none of their confirmed volunteers has.
+  // Missing skills: what a shift asks for that none of its confirmed volunteers has.
   const upcoming = loadActivities(ctx.db, 0, "a.status = 'open' AND a.start_at > ?", [now])
-  const skillGaps = upcoming
-    .map((a) => {
+  const needsPeople = shiftsNeedingPeople(
+    upcoming.map((a) => {
       const covered = new Set(
         all<{ skill_id: number }>(
           ctx.db,
@@ -101,14 +101,17 @@ export function impactStats(ctx: Ctx): ImpactStats {
         ).map((r) => r.skill_id)
       )
       return {
-        activityId: a.id,
-        activityTitle: a.title,
-        activityType: a.type,
+        id: a.id,
+        title: a.title,
+        type: a.type,
         startAt: a.startAt,
+        confirmed: a.confirmed,
+        capacity: a.capacity,
         missingSkills: a.skills.filter((s) => !covered.has(s.id)).map((s) => s.name)
       }
-    })
-    .filter((g) => g.missingSkills.length > 0)
+    }),
+    now
+  )
 
   return {
     totalApprovedHours: approved.reduce((sum, r) => sum + r.hours, 0),
@@ -141,7 +144,8 @@ export function impactStats(ctx: Ctx): ImpactStats {
     )
       .sort((a, b) => b.total - a.total)
       .map((t) => ({ type: t.key, hours: t.total })),
-    skillGaps
+    openSpots: upcoming.reduce((sum, a) => sum + Math.max(0, a.capacity - a.confirmed), 0),
+    needsPeople
   }
 }
 

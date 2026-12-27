@@ -50,7 +50,7 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()
   await expect(page.getByRole('img', { name: /^Tally: / })).toBeVisible()
   const agenda = page.getByRole('region', { name: 'Your agenda' })
-  await expect(agenda.getByText(/^Suggested · \d+%$/).first()).toBeVisible()
+  await expect(agenda.getByText(/^Suggested · \D/).first()).toBeVisible()
   // Yours and the suggested shifts share one list, so each title appears once
   const nextShift = agenda.getByRole('button', { name: /, shift details$/ }).first()
   const title = await nextShift.innerText()

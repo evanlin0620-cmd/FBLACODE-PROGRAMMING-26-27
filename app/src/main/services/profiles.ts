@@ -13,7 +13,7 @@ import type {
   VolunteerSuggestion,
   VolunteerSummary
 } from '@shared/types'
-import { MIN_MATCH, scoreActivity } from '@shared/recommendations'
+import { MIN_MATCH, scoreActivity, topReason } from '@shared/recommendations'
 import { prettyStamp } from '@shared/time'
 import { type Ctx, parse, requireAdmin, requireUser, requireVolunteer } from './context'
 import { checkSkillsExist, getActivity, loadActivities } from './activities'
@@ -191,16 +191,12 @@ export function suggestVolunteers(ctx: Ctx, id: unknown): VolunteerSuggestion[] 
     .filter((p) => !findClash(ctx.db, p.id, activity.id, activity.startAt, activity.endAt)) // they couldn't accept
     .map((p) => {
       const r = scoreActivity(activity, loadProfile(ctx.db, p.id))
-      // A shift needing no skills gives everyone full skill points, so that note would repeat on every row: skip it.
-      // Only factors that earned points: a suggestion's reason is never a reason against.
-      const own = r.factors.filter((f) => f.points > 0 && (f.label !== 'Skills' || activity.skills.length > 0))
-      const top = [...own].sort((x, y) => y.points / y.max - x.points / x.max)[0] ?? r.factors[0]
       return {
         userId: p.id,
         fullName: p.full_name,
         score: r.score,
         // The notes speak to the volunteer; a coordinator reads them about someone else.
-        note: (top?.note ?? '').replace('You’re interested', 'Interested').replace(/\byour\b/, 'their'),
+        note: topReason(r).replace('You’re interested', 'Interested').replace(/\byour\b/, 'their'),
         invited: p.invited === 1
       }
     })

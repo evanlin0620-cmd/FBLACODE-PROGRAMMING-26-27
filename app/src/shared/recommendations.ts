@@ -10,7 +10,7 @@
  * Full activities are moved down by 25 points, because the volunteer would only
  * join a waitlist. Each match also adds a plain-English reason to show on the card.
  */
-import type { Activity, Factor, Profile, Recommendation } from './types'
+import type { Activity, Factor, Profile, Recommendation, ShiftNeed } from './types'
 import { WEEKDAYS } from './types'
 import { timeOf, weekdayOf } from './time'
 
@@ -47,7 +47,9 @@ export function scoreActivity(activity: Activity, profile: Pick<Profile, 'skills
       ? `Fits your ${WEEKDAYS[day]} availability`
       : bestFit > 0
         ? `Partly fits your ${WEEKDAYS[day]} availability`
-        : 'Outside your usual free times'
+        : profile.availability.length === 0
+          ? 'You haven’t added your free times yet'
+          : 'Outside your usual free times'
 
   // Interest
   const interested = profile.interests.includes(activity.type)
@@ -91,6 +93,34 @@ export function rankByPicks(
         a.activity.startAt.localeCompare(b.activity.startAt)
     )
     .map(({ activity, hits }) => ({ activity, match: hits > 0 }))
+}
+
+/**
+ * Why a shift is suggested, in one line: the strongest factor that earned points. A shift that asks for no skills gives
+ * everyone full skill points, so that never counts as a reason.
+ */
+export function topReason(r: Pick<Recommendation, 'activity' | 'factors'>): string {
+  const earned = r.factors.filter((f) => f.points > 0 && (f.label !== 'Skills' || r.activity.skills.length > 0))
+  return ([...earned].sort((x, y) => y.points / y.max - x.points / x.max)[0] ?? r.factors[0])?.note ?? ''
+}
+
+/** What to know before saying yes: the shift is outside, or only partly inside, the times the volunteer gave. */
+export function timeWarning(r: Pick<Recommendation, 'activity' | 'factors'>): string | null {
+  const time = r.factors.find((f) => f.label === 'Availability')
+  return time && time.points < time.max && time.note !== topReason(r) ? time.note : null
+}
+
+/**
+ * The coordinator's to-do list: upcoming shifts with a free spot that are under half full or missing a skill.
+ * This week's come first, then next week's, and so on; within a week the emptiest leads, then the soonest.
+ */
+export function shiftsNeedingPeople(shifts: ShiftNeed[], now: string): ShiftNeed[] {
+  const midnight = (stamp: string): number => new Date(`${stamp.slice(0, 10)}T00:00`).getTime()
+  // Rounded: a day is 23 or 25 hours long when the clocks change.
+  const week = (s: ShiftNeed): number => Math.floor(Math.round((midnight(s.startAt) - midnight(now)) / 86_400_000) / 7)
+  return shifts
+    .filter((s) => s.confirmed < s.capacity && (s.confirmed * 2 < s.capacity || s.missingSkills.length > 0))
+    .sort((a, b) => week(a) - week(b) || a.confirmed / a.capacity - b.confirmed / b.capacity || a.startAt.localeCompare(b.startAt))
 }
 
 /** Only real matches are recommended; below this the dashboard says nothing fits well instead of padding the list. */

@@ -3,7 +3,7 @@
  * Approved hours as a one-line tally, any finished shifts still owed hours, a 7-day strip that jumps to a day,
  * then one list of your shifts and the suggested ones, grouped by day, each row with its own action.
  */
-import { Fragment, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { CalendarX, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,7 @@ import { useQuery, useWelcome } from '@/lib/hooks'
 import { fmtDay, fmtHours, fmtTime, spotsLabel } from '@/lib/format'
 import { cn, entrance } from '@/lib/utils'
 import type { Activity, Recommendation } from '@shared/types'
+import { timeWarning, topReason } from '@shared/recommendations'
 import { step } from '@/lib/motion'
 
 const dayKey = (d: Date): string =>
@@ -111,7 +112,10 @@ export function VolunteerDashboard(): React.JSX.Element {
                           />
                         </span>
                         <span className="ml-1.5 text-sm text-text-2">
-                          of {fmtHours(d.hourGoal)} h approved
+                          {/* "395.5 of 40" reads like a mistake. */}
+                          {d.approvedHours > d.hourGoal
+                            ? `h approved, past your ${fmtHours(d.hourGoal)} h goal`
+                            : `of ${fmtHours(d.hourGoal)} h approved`}
                         </span>
                       </p>
                       {/* Under the number, not after the tally, so the row never wraps at 960. */}
@@ -329,29 +333,13 @@ export function VolunteerDashboard(): React.JSX.Element {
                                       )}
                                       {rec && <> · {spotsLabel(a)}</>}
                                     </p>
-                                    {/* Why it was suggested: the strongest reason and the whole score, so the match is never a black box. */}
+                                    {/* One plain reason, then anything to know before saying yes. How shifts are scored is in Help. */}
                                     {rec && (
-                                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                                        <span className="font-medium text-text-2">
-                                          Suggested · {rec.score}%
-                                        </span>
-                                        {' · '}
-                                        {
-                                          [...rec.factors].sort(
-                                            (x, y) => y.points / y.max - x.points / x.max
-                                          )[0]?.note
-                                        }
-                                        {'\u00a0·'}
-                                        {/* A factor never breaks inside itself and keeps its dot after it, so no line starts with one. */}
-                                        {rec.factors.map((f, i) => (
-                                          <Fragment key={f.label}>
-                                            {' '}
-                                            <span className="whitespace-nowrap">
-                                              {f.label} {f.points}/{f.max}
-                                              {i < rec.factors.length - 1 && '\u00a0·'}
-                                            </span>
-                                          </Fragment>
-                                        ))}
+                                      <p className="mt-1 text-xs text-text-2">
+                                        <span className="font-medium">Suggested</span> · {topReason(rec)}
+                                        {timeWarning(rec) && (
+                                          <span className="mt-0.5 block">Check the time: {timeWarning(rec)!.charAt(0).toLowerCase() + timeWarning(rec)!.slice(1)}</span>
+                                        )}
                                       </p>
                                     )}
                                   </div>

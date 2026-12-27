@@ -389,7 +389,7 @@ export function TallyMarks({
   )
   const groups = Array.from({ length: total / 5 }, (_, g) => marks.slice(g * 5, g * 5 + 5))
   const color = (m: Mark): string =>
-    m === 'approved' ? 'var(--primary)' : m === 'pending' ? 'var(--pending-a)' : 'var(--track)'
+    m === 'approved' ? 'var(--primary)' : m === 'pending' ? 'var(--pending-a)' : 'var(--tally-open)'
   // Drawn with the pen: an upright grows down from its top, the fifth stroke across from its start.
   const draw = (i: number, m: Mark, slash: boolean): { className?: string; style?: React.CSSProperties } =>
     intro && m === 'approved'
