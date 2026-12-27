@@ -4,7 +4,7 @@ What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what w
 
 ## State
 
-Everything below is pushed to `main`, except the 2026-12-27 dashboard work, which is not committed yet.
+Everything below is pushed to `main`.
 
 Checks, from `app/`, run on 2026-12-27 with everything in place:
 
