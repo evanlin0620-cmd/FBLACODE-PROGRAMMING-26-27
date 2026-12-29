@@ -10,8 +10,8 @@ describe('spotsLabel', () => {
     expect(spotsLabel({ confirmed: 0, capacity: 1, waitlisted: 0 })).toBe('1 spot open') // nobody took the others
   })
   it('shows the waitlist once full', () => {
-    expect(spotsLabel({ confirmed: 1, capacity: 1, waitlisted: 1284 })).toBe('Full · 1,284 on waitlist')
-    expect(spotsLabel({ confirmed: 3, capacity: 3, waitlisted: 0 })).toBe('Full · waitlist open')
+    expect(spotsLabel({ confirmed: 1, capacity: 1, waitlisted: 1284 })).toBe('Full, 1,284 on waitlist')
+    expect(spotsLabel({ confirmed: 3, capacity: 3, waitlisted: 0 })).toBe('Full, waitlist open')
   })
   it('counts filled spots once the shift is closed', () => {
     expect(spotsLabel({ confirmed: 1, capacity: 4, waitlisted: 0 }, true)).toBe('1 of 4 filled')

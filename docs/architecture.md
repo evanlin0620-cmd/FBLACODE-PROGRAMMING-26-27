@@ -31,12 +31,12 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 | `services/context.ts` | `Ctx = { db, user, now }`, the RBAC guards `requireUser` / `requireAdmin` / `requireVolunteer`, and `parse` (zod → `AppError('VALIDATION', fields)`). Every service starts with a guard. |
 | `services/auth.ts` | scrypt password hashing, sign-up (always volunteer), login, admin-created admins. |
 | `services/account.ts` | My account (email, a coordinator's name, password; each needs the current password) and a coordinator resetting a volunteer's password. The example's two “Try as…” accounts are refused. |
-| `services/activities.ts` | `loadActivities` (one query with sign-up counts and the viewer's status/waitlist position, plus one batched skills query), list/filter, create/update/cancel/delete, roster, `checkSkillsExist`. |
+| `services/activities.ts` | `loadActivities` (sign-up counts and the viewer's status and waitlist position, plus one batched skills query), list and filter, create/update/cancel/delete, and roster. The public `activities.preview` call lists upcoming open shifts with counts. |
 | `services/signups.ts` | Sign up (waitlist when full, no overlapping shifts; signing up again after cancelling makes a new row, so it goes last in line and is reminded again), cancel, `promoteFromWaitlist`, my shifts. All writes in one `tx`. |
 | `services/hours.ts` | Log hours (confirmed, finished, ≤ shift length, no duplicates), approval queue, bulk approve/reject, `reopenHours` (takes back an approval, with a reason), `approvedTotal`. |
 | `services/profiles.ts` | Volunteer profile (skills, interests, availability, goal), admin directory search and volunteer record. |
 | `../shared/recommendations.ts` | Pure scoring (shared, so sign-up can score before an account exists): skills 50 + availability 30 + interest 20, minus 25 when full. No DB access. |
-| `services/reports.ts` | Volunteer dashboard, admin impact stats (incl. shifts that need people), customizable hours report, CSV text, certificate issue/verify. Totals count approved hours only. |
+| `services/reports.ts` | Volunteer dashboard, coordinator home stats (incl. shifts that need people), customizable hours report, CSV text, certificate issue/verify. Totals count approved hours only. |
 | `services/settings.ts` | Organization name, first-run setup (`setupStatus`, `createOrganization`), loading the example, and `migrateLegacyInstall`. |
 | `error-log.ts` | `logError`: unexpected errors go to `errors.log` in the data folder as well as the console. |
 | `services/log.ts` | `notify` (outbox row) and `audit` (audit row) write helpers, inbox, mark-read, admin outbox and audit list. |
@@ -62,23 +62,35 @@ renderer (React UI)  ──api('name', input)──▶  preload  ──ipcRender
 
 - `App.tsx`: route tree with role guards (`PublicOnly`, `RequireRole`), error boundary, toaster.
 - `lib/api.ts`: typed `api(name, input)`; unwraps `Result` or throws `ApiError(code, message, fields)`.
-- `lib/hooks.ts`: `useQuery` (load on mount and when input changes, ignores stale answers, `reload()`), `useMutation` (double-click guard, field errors for forms, toast for other errors; every error toast shares the id `ACTION_ERROR`, which `App` clears when the page changes) and `useShowMore` (shows a long list a page at a time; `ShowMore` in `components/page` draws its button).
+- `lib/hooks.ts` loads and refreshes data with `useQuery`. `useMutation` guards duplicate submissions, returns field errors and shows other errors in a shared `ACTION_ERROR` toast. The app shell clears it on navigation. `useShowMore` reveals lists a page at a time. `useWelcome` reads and clears the login flag for the home entrance.
 - `lib/unsaved.ts` and `components/unsaved.tsx`: `<UnsavedChanges when={…}>` in a form asks before a link, Back or Log out throws it away. Navigate with `state: LEAVE` after saving to skip the question.
 - `lib/session.tsx`: mirrors the main-process session (`auth.me`) and the light/dark theme.
 - `lib/format.ts`: display formatting (`fmtDay`, `fmtRange`, `fmtHours`, `nowStamp`, `today`, …).
 - `lib/utils.ts`: `cn` and `returnFocusOnClose` (focus restore for state-driven dialogs).
-- `components/`: `app-shell` (sidebar nav with badge counts, keyboard shortcuts), `page` (header, body, `Loader`, empty/error states, `ChartTable` for screen readers), `form` (`FormField` with labels and announced errors), `status` (pills, capacity bar, meter), `slots` (one mark per spot), `activity` (card, type marks, sign-up and calendar buttons), `journey` (shift sheet, Who's going, tally marks), `month-bars` (hours by month, on Impact, Reports and the PDF), `count-up`, `brand-mark`, `certificate-view`; `ui/` is generated shadcn/ui.
-- `pages/`: `auth`, `account`, `help`, `notifications`; `volunteer/` (dashboard, browse, activity-detail, shifts, hours, certificate, profile); `admin/` (impact, activities, approvals, volunteers, reports, system = outbox/audit/settings).
+- `lib/activity-style.ts` (one icon per activity type; the colours are in `assets/main.css` under `data-activity`), `lib/motion.ts` (reads the timing tokens from `main.css`), `lib/spring.ts` (the spring for things you drag), `lib/chart.ts` (labels for the month bars).
+- `components/`, the shared pieces (`app/DESIGN.md` says when to use which):
+  - `kit.tsx` supplies page layout, rows, panels, calendars, filters and shift flyers. `FlyerPrint` draws the cropped activity picture and `useFlight` carries it with the flyer to the detail page.
+  - `page`: `Loader`, empty and error states, `ShowMore`, and `ChartTable` for screen readers.
+  - `app-shell`: the sidebar with counts and the next shifts, and the keyboard shortcuts.
+  - `activity`: the sign-up and add-to-calendar buttons. `pull-tab`: the tab you pull off a flyer to sign up, sharing one request with that button.
+  - `flyer-sheet.tsx` opens a shift over the volunteer home. The sheet and detail page use `who-is-going.tsx` for the confirmed count and the current volunteer's place.
+  - `clipboard.tsx` shows the next shift on the green sign-in and setup wall. It uses public counts and a local list of fictional names matched to `db/seed.ts`. Other occupied lines read “Taken”.
+  - `review-stack.tsx` checks hour logs one at a time on the coordinator home.
+  - `journey.tsx` draws the countdown and tally strokes. `meter`, `month-bars` and `count-up` show hours and progress. `form` supplies `FormField` with labels and announced errors, and `brand-mark` draws the Turnout mark.
+  - `certificate-view.tsx` contains the volunteer's on-screen draft and the issued certificate used by the volunteer and coordinator views.
+  - `ui/`: shadcn/ui, restyled.
+- `pages/`: `login`, `signup`, `welcome` (first-run setup), `account`, `help`, `notifications`; `volunteer/` (dashboard, browse, activity-detail, shifts, hours, certificate, profile); `admin/` (home, activities = calendar and list, activity = one activity and the new-activity form, approvals, volunteers, reports, system = outbox/audit/settings).
+- `dev/`: the worst-case data toggle, only in the stress build.
 
 ## A request end to end
 
 Example: a volunteer clicks **Sign up**.
 
-1. `SignupButton` calls `useMutation('signups.join').run({ activityId })`.
+1. `SignupButton` (or letting go of a flyer's pulled tab) calls `join()` from `usePull`, which runs `useMutation('signups.join').run({ activityId })`.
 2. `api()` calls `window.api.call('signups.join', input)`; preload forwards it with `ipcRenderer.invoke('api', …)`.
 3. `ipc.ts` checks the sender URL, finds the handler, builds `Ctx { db, user: session, now }`.
 4. `signups.signUp` runs `requireVolunteer`, `parse(idSchema)`, then one `tx`: re-reads the activity, checks it's open and not started, rejects duplicates and overlapping shifts, counts confirmed, inserts as `confirmed` or `waitlisted`, writes a notification.
-5. The result travels back as `{ ok: true, data: { status, position } }`; the hook shows a toast and the page calls `reload()`.
+5. The result travels back as `{ ok: true, data: { status, position } }`; `usePull` shows a toast and reloads the page's data.
 
 Failures follow the same path back: `AppError` → `{ ok: false, error: { code, message, fields } }` → `ApiError` → field messages under inputs or a toast.
 

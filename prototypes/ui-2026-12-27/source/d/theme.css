@@ -1,0 +1,202 @@
+/* PROTOTYPE variant D, "One thing at a time". A room has one hue: set --hue and --tone and every token follows. */
+html[data-proto='d'] {
+  --hue: 154;
+  --tone: 0.15; /* 0.15 = a plain list page, 1 = a task's room */
+  --radius: 0.875rem;
+}
+/* On html for the page, and on any element that carries its own hue (bands, the peeking next room). */
+html[data-proto='d'],
+html[data-proto='d'] .d-room {
+  --background: oklch(calc(0.975 - 0.058 * var(--tone)) calc(0.052 * var(--tone)) var(--hue));
+  --foreground: oklch(0.24 calc(0.015 + 0.04 * var(--tone)) var(--hue));
+  --text-2: oklch(0.36 calc(0.015 + 0.045 * var(--tone)) var(--hue));
+  --muted-foreground: oklch(0.43 calc(0.015 + 0.045 * var(--tone)) var(--hue));
+  --card: oklch(0.99 calc(0.004 + 0.008 * var(--tone)) var(--hue));
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.43 0.095 var(--hue));
+  --primary-foreground: oklch(0.99 0.008 var(--hue));
+  --secondary: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --accent: color-mix(in oklab, var(--foreground) 9%, var(--card));
+  --accent-foreground: var(--foreground);
+  --border: color-mix(in oklab, var(--foreground) 16%, transparent);
+  --input: color-mix(in oklab, var(--foreground) 58%, transparent);
+  --ring: var(--foreground);
+  --track: color-mix(in oklab, var(--foreground) 16%, transparent);
+  --slot-filled: var(--foreground);
+  --slot-open: var(--input);
+  --tally-open: var(--input);
+}
+html[data-proto='d'].dark,
+html[data-proto='d'].dark .d-room {
+  --background: oklch(calc(0.195 + 0.065 * var(--tone)) calc(0.045 * var(--tone)) var(--hue));
+  --foreground: oklch(0.95 calc(0.006 + 0.012 * var(--tone)) var(--hue));
+  --text-2: oklch(0.85 calc(0.01 + 0.025 * var(--tone)) var(--hue));
+  --muted-foreground: oklch(0.76 calc(0.01 + 0.03 * var(--tone)) var(--hue));
+  --card: oklch(calc(0.24 + 0.065 * var(--tone)) calc(0.006 + 0.04 * var(--tone)) var(--hue));
+  --primary: oklch(0.84 0.095 var(--hue));
+  --primary-foreground: oklch(0.2 0.04 var(--hue));
+}
+html[data-proto='d'] .d-room {
+  background: var(--background);
+  color: var(--foreground);
+}
+html[data-proto='d'] .d-room:has(> input:checked) {
+  background: var(--foreground);
+  color: var(--background);
+}
+html[data-proto='d'] body {
+  transition: background-color var(--transition-duration-travel) var(--ease-snappy);
+}
+
+/* Type: one sentence per screen, set large. */
+html[data-proto='d'] .d-say {
+  font-size: clamp(2.3rem, min(4.4vw, 7.2vh), 4.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  font-weight: 500;
+  max-width: 17em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+html[data-proto='d'] .d-say.d-long {
+  font-size: clamp(1.85rem, min(3.4vw, 5.4vh), 3.25rem);
+  line-height: 1.1;
+  max-width: 23em;
+}
+html[data-proto='d'] .d-title {
+  font-size: clamp(2rem, min(3.6vw, 6vh), 2.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  font-weight: 500;
+  text-wrap: balance;
+}
+html[data-proto='d'] .d-lead {
+  font-size: clamp(1.125rem, 1.55vw, 1.3125rem);
+  line-height: 1.45;
+  color: var(--text-2);
+  max-width: 34em;
+  text-wrap: pretty;
+}
+
+/* Controls: pills to press, soft boxes to fill in. */
+html[data-proto='d'] [data-slot='button'] {
+  border-radius: 999px;
+  box-shadow: none;
+}
+html[data-proto='d'] [data-slot='button'][data-variant='outline'] {
+  background: transparent;
+  border-color: var(--input);
+}
+html[data-proto='d'] [data-slot='button'][data-variant='outline']:hover {
+  background: var(--secondary);
+}
+html[data-proto='d'] .d-big [data-slot='button'],
+html[data-proto='d'] [data-slot='button'].d-big {
+  --h: 4rem;
+  height: 4rem;
+  padding-inline: 2.1rem;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+/* The large action is always filled, whatever variant a reused button asks for. */
+html[data-proto='d'] .d-big [data-slot='button'][data-variant='outline'] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: transparent;
+}
+html[data-proto='d'] .d-big [data-slot='button'][data-variant='outline']:hover {
+  background: color-mix(in srgb, var(--primary) 86%, black);
+}
+html[data-proto='d'] .d-big [data-slot='button'] svg:not(.animate-spin) {
+  display: none;
+}
+html[data-proto='d'] .d-quiet [data-slot='button'],
+html[data-proto='d'] [data-slot='button'].d-quiet {
+  --h: 3rem;
+  height: 3rem;
+  padding-inline: 1.15rem;
+  font-size: 1rem;
+  border-color: transparent;
+}
+html[data-proto='d'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']:not(.d-blank)) {
+  min-height: 2.75rem;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+html[data-proto='d'] textarea[data-slot='textarea']:not(.d-blank) {
+  min-height: 4.75rem;
+  padding-block: 0.7rem;
+}
+html[data-proto='d'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  border-radius: 1.75rem;
+}
+html[data-proto='d'] [data-slot='checkbox'] {
+  border-radius: 0.4rem;
+}
+/* A blank in a sentence: a select set at the sentence's own size. */
+html[data-proto='d'] [data-slot='select-trigger'].d-blank {
+  display: inline-flex;
+  height: auto;
+  max-width: 100%;
+  padding: 0;
+  gap: 0.18em;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--primary);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid currentColor;
+  border-radius: 0;
+  box-shadow: none;
+  vertical-align: baseline;
+}
+html[data-proto='d'] .d-blank svg {
+  width: 0.75em;
+  height: 0.75em;
+  color: currentColor;
+  opacity: 1;
+}
+/* The hours figure: a number field that looks like the answer. */
+html[data-proto='d'] .d-figure {
+  width: 4.9ch;
+  background: none;
+  border-bottom: 3px solid var(--input);
+  font-size: clamp(3rem, min(6vw, 10vh), 5rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+html[data-proto='d'] .d-figure::-webkit-inner-spin-button {
+  display: none;
+}
+
+/* Motion: the next thing arrives from the side it was peeking from; a new stroke is drawn, not faded. */
+@keyframes d-in {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+@keyframes d-draw {
+  from {
+    scale: var(--d-from, 1 0);
+  }
+}
+html[data-proto='d'] .d-in {
+  animation: d-in var(--transition-duration-travel) var(--ease-snappy) backwards;
+}
+html[data-proto='d'] .d-stroke {
+  transform-box: fill-box;
+  transform-origin: top left;
+  animation: d-draw var(--transition-duration-travel) var(--ease-snappy) backwards;
+}
+/* Month bars: the app's chart, with this design's rounder tops. */
+html[data-proto='d'] .border-b.border-input > .absolute.bottom-0 { border-top-left-radius: 0.75rem; border-top-right-radius: 0.75rem; }

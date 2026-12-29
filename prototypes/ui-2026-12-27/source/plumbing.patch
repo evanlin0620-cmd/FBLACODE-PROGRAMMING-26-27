@@ -1,0 +1,225 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 42670fe..71a1143 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -18,6 +18,8 @@ Read only what the task needs:
+ Working here:
+ 
+ - Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.
++- "When you think you’re done, treat that as your first draft. Have a fresh subagent critique it like a picky expert would, and then take another full pass." Limits: one round; skip it for questions and trivial edits, and if you are a subagent; give the critic the request and the result, not your reasoning; check each finding before acting on it, and tell the user about ideas that would add scope instead of building them; re-run the checks after any change.
++- Large, long tasks: use a swarm (the user asked for this as standing practice, 2026-12-28). The newest Opus (now 5.6) and the newest Astra (now 6.3) take the medium-to-large, focused and hard parts, and lead the smaller models. Sonnet 5.6 and Sol take low-to-moderate parts. Haiku 5.5 takes menial work such as sweeps, renames and screenshots. Ordinary tasks need no swarm. Subagents delegate further only when their brief says so.
+ - Windows, Git Bash and PowerShell. For multi-file text edits use your edit tool or a Node script file: PowerShell 5.1 text cmdlets corrupt UTF-8 punctuation, and inline `node -e` loses backticks in Git Bash.
+ - Commit and push only when asked. Work on `main`. Other sessions push to it too: fetch first, never force-push.
+ - Never touch the real data in `%APPDATA%/ServeHub`. Tests use temp folders through `SERVEHUB_DATA_DIR`.
+diff --git a/app/electron.vite.config.ts b/app/electron.vite.config.ts
+index b0e3033..4528809 100644
+--- a/app/electron.vite.config.ts
++++ b/app/electron.vite.config.ts
+@@ -3,7 +3,19 @@ import { defineConfig } from 'electron-vite'
+ import react from '@vitejs/plugin-react'
+ import tailwindcss from '@tailwindcss/vite'
+ 
+-export default defineConfig({
++// PROTOTYPE: only `--mode prototype` builds the redesigns; PROTO_ONLY=c leaves the other variants out.
++const proto = (p: string): string => resolve('src/renderer/src/prototype', p)
++function protoAlias(mode: string): Record<string, string> {
++  const only = process.env.PROTO_ONLY
++  const off = only ? ['c', 'e', 'f', 'g'].filter((k) => k !== only) : []
++  return {
++    '@proto/active': proto(mode === 'prototype' ? 'index.tsx' : 'off.ts'),
++    ...Object.fromEntries(off.map((k) => [`@proto/${k}`, proto('none.ts')])),
++    '@proto': proto('.')
++  }
++}
++
++export default defineConfig(({ mode }) => ({
+   main: {
+     resolve: { alias: { '@shared': resolve('src/shared') } }
+   },
+@@ -13,6 +25,7 @@ export default defineConfig({
+   renderer: {
+     resolve: {
+       alias: {
++        ...protoAlias(mode),
+         '@': resolve('src/renderer/src'),
+         '@renderer': resolve('src/renderer/src'),
+         '@shared': resolve('src/shared')
+@@ -20,4 +33,4 @@ export default defineConfig({
+     },
+     plugins: [react(), tailwindcss()]
+   }
+-})
++}))
+diff --git a/app/eslint.config.mjs b/app/eslint.config.mjs
+index b12d007..61781a1 100644
+--- a/app/eslint.config.mjs
++++ b/app/eslint.config.mjs
+@@ -6,7 +6,7 @@ import eslintPluginReactHooks from 'eslint-plugin-react-hooks'
+ import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
+ 
+ export default defineConfig(
+-  { ignores: ['**/node_modules', '**/dist', '**/out'] },
++  { ignores: ['**/node_modules', '**/dist', '**/out', 'src/renderer/src/prototype/**'] }, // PROTOTYPE: throwaway
+   tseslint.configs.recommended,
+   eslintPluginReact.configs.flat.recommended,
+   eslintPluginReact.configs.flat['jsx-runtime'],
+diff --git a/app/package.json b/app/package.json
+index 852c093..dfe0d16 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -15,6 +15,7 @@
+     "test:e2e": "electron-vite build && playwright test",
+     "start": "electron-vite preview",
+     "dev": "electron-vite dev",
++    "prototype": "node prototype.mjs",
+     "build": "npm run typecheck && electron-vite build",
+     "postinstall": "install-electron && electron-builder install-app-deps",
+     "build:unpack": "npm run build && electron-builder --dir",
+diff --git a/app/src/renderer/src/App.tsx b/app/src/renderer/src/App.tsx
+index 2d9404c..4ff7a1b 100644
+--- a/app/src/renderer/src/App.tsx
++++ b/app/src/renderer/src/App.tsx
+@@ -3,8 +3,8 @@
+  * tree checks the role before rendering (the backend checks again on every call).
+  * An error boundary turns any unexpected UI error into a friendly page.
+  */
+-import { Component, type ReactNode } from 'react'
+-import { createHashRouter, Navigate, Outlet, RouterProvider, useRouteError } from 'react-router'
++import { Component, createElement, type ReactNode } from 'react'
++import { createHashRouter, Navigate, Outlet, RouterProvider, useRouteError, type RouteObject } from 'react-router'
+ import { AlertTriangle } from 'lucide-react'
+ import { Toaster } from '@/components/ui/sonner'
+ import { toast } from 'sonner'
+@@ -32,6 +32,7 @@ import { Reports, VerifiedCertificate } from '@/pages/admin/reports'
+ import { AuditLog, Outbox, Settings } from '@/pages/admin/system'
+ import type { Role } from '@shared/types'
+ import { DataToggle } from '@/dev/data-toggle'
++import { proto, Switcher } from '@proto/active'
+ 
+ function home(role: Role | undefined): string {
+   return role === 'admin' ? '/admin' : role === 'volunteer' ? '/dashboard' : '/login'
+@@ -127,7 +128,15 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error |
+   }
+ }
+ 
+-const router = createHashRouter([
++// PROTOTYPE: swaps in a redesign's pages; a no-op in normal builds.
++function skin(routes: RouteObject[]): RouteObject[] {
++  return routes.map((r) => {
++    const page = r.path ? proto?.pages[r.path] : undefined
++    return { ...r, ...(page && { element: createElement(page) }), ...(r.children && { children: skin(r.children) }) } as RouteObject
++  })
++}
++
++const router = createHashRouter(skin([
+   {
+     errorElement: <RouteError />,
+     children: [
+@@ -144,7 +153,7 @@ const router = createHashRouter([
+         element: <RequireRole roles={['volunteer', 'admin']} />,
+         children: [
+           {
+-            element: <AppShell />,
++            element: proto?.Shell ? <proto.Shell /> : <AppShell />,
+             errorElement: <RouteError />,
+             children: [
+               { path: '/help', element: <HelpPage /> },
+@@ -186,7 +195,7 @@ const router = createHashRouter([
+       { path: '*', element: <Home /> }
+     ]
+   }
+-])
++]))
+ 
+ // A failed action's error is about the page it happened on. Left up, it followed people to the next page
+ // ("email and password don't match" over the sign-up form) and covered fields in a small window.
+@@ -210,6 +219,7 @@ export default function App(): React.JSX.Element {
+           <RouterProvider router={router} />
+           <ThemedToaster />
+           {import.meta.env.VITE_STRESS_TEST === '1' && <DataToggle />}
++          <Switcher />
+         </TooltipProvider>
+       </SessionProvider>
+     </ErrorBoundary>
+diff --git a/app/tests/unit/motion-timing.test.ts b/app/tests/unit/motion-timing.test.ts
+index a6ae6f5..67144d7 100644
+--- a/app/tests/unit/motion-timing.test.ts
++++ b/app/tests/unit/motion-timing.test.ts
+@@ -15,7 +15,7 @@ const CSS = readFileSync(join(SRC, 'assets/main.css'), 'utf8')
+ const files = (dir: string): string[] =>
+   readdirSync(dir).flatMap((f) => {
+     const p = join(dir, f)
+-    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : []
++    return statSync(p).isDirectory() ? (f === 'prototype' ? [] : files(p)) : /\.tsx?$/.test(f) ? [p] : [] // PROTOTYPE: throwaway, not scanned
+   })
+ const code = files(SRC).map((p) => ({
+   file: relative(SRC, p).replace(/\\/g, '/'),
+diff --git a/app/tsconfig.web.json b/app/tsconfig.web.json
+index a88e20a..41cd2b5 100644
+--- a/app/tsconfig.web.json
++++ b/app/tsconfig.web.json
+@@ -13,6 +13,8 @@
+     "baseUrl": ".",
+     "paths": {
+       "@/*": ["src/renderer/src/*"],
++      "@proto/active": ["src/renderer/src/prototype/index.tsx"],
++      "@proto/*": ["src/renderer/src/prototype/*"],
+       "@renderer/*": ["src/renderer/src/*"],
+       "@shared/*": ["src/shared/*"]
+     }
+diff --git a/docs/history.md b/docs/history.md
+index 8d644f3..603aaaa 100644
+--- a/docs/history.md
++++ b/docs/history.md
+@@ -2,6 +2,12 @@
+ 
+ What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
+ 
++## UI prototype, round one, 2026-12-27
++
++Three throwaway redesigns beside today's UI: B Workbench, C Noticeboard, D One thing at a time. `cd app && npm run prototype` (temp data), switch with the pink bar or Alt+Left/Right. Code in `app/src/renderer/src/prototype/`, brief and screenshot script in `prototypes/ui-2026-12-27/`. Normal builds contain none of it; lint and `motion-timing.test.ts` skip that folder. Once one is picked, rebuild it properly in the real app, then move the prototype to a throwaway branch.
++
++All three were then reworked against two reels the user picked: rounded shapes that suit a friendly nonprofit, and no pile-up of "AI slop" signs (arrows, dots between words, labels above headings, coloured left borders). The rules are in the brief under "Shape and AI slop". Today's app was not changed.
++
+ ## Dashboards and graphs after a newcomer critique, 2026-12-27
+ 
+ Six AI reviewers who knew nothing about the app were shown the screens, dashboards and graphs most of all. Two more (Codex) failed partway. They are not real users. The user approved three packages.
+diff --git a/handoff.md b/handoff.md
+index d6d0c72..17515d4 100644
+--- a/handoff.md
++++ b/handoff.md
+@@ -1,10 +1,10 @@
+-# Turnout handoff (updated 2026-12-27)
++# Turnout handoff (updated 2026-12-28)
+ 
+ What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
+ 
+ ## State
+ 
+-Everything below is pushed to `main`.
++Everything below is pushed to `main`, except the UI prototype and the new rules in `AGENTS.md`.
+ 
+ Checks, from `app/`, run on 2026-12-27 with everything in place:
+ 
+@@ -20,6 +20,21 @@ Checks, from `app/`, run on 2026-12-27 with everything in place:
+ 
+ The light theme is a deep green sidebar and sign-in panel (#143121) around a lighter warm page (#f6f2ea). Before, it was tan on cream. In a blind comparison 11 of 12 AI judges put it first, all calling the preference mild. Surfaces in that green take the `on-green` class, and the text inside them follows. Dark is unchanged apart from slightly more vivid activity dots and bars. Rules are in `app/DESIGN.md`; the test, its limits and the old values are in `docs/history.md`. `app/.impeccable/design.json` still describes the 2026-11 look, so don't trust its colours. With large text the "Try as…" tiles move onto the light card, where they were nearly invisible and wider than the form; both fixed. Sidebar rows hover in 60% of the current row's fill, since the old 4% tint barely showed on the green.
+ 
++## Whole-app UI prototype, 2026-12-28 (not committed, waiting for the user's pick)
++
++`cd app && npm run prototype` (temp data) shows today's app (A) beside four whole-app redesigns; switch with the pink bar or Alt+Left/Right. The user liked C's look and A's calm and smooth motion, and found B sloppy and crowded. So round two mixes A and C:
++
++- **E Settled:** A's green sidebar and calm pages, C's bold flyers. The critic ranked it first for volunteers, coordinators and judges.
++- **F Cut-outs:** a cut-paper picture for each activity type, ink and yellow controls. No swipe stack for hours.
++- **G In the hand:** pull a tab off a flyer to sign up, throw hour logs left or right.
++- **C Noticeboard** stays for reference. B and D are out of the switcher, code still in `b/` and `d/`.
++
++Suggested final: E, plus G's pull-tab on its flyers. Side by side: `prototypes/ui-2026-12-27/shots/compare.jpg`. Code in `app/src/renderer/src/prototype/` (each variant's rules in its `LANGUAGE.md`); briefs, the catalogue of A's animations and the screenshot script in `prototypes/ui-2026-12-27/`. Normal builds contain none of it; lint and `motion-timing.test.ts` skip that folder. Once one is picked, rebuild it properly in the real app, then move the prototype to a throwaway branch.
++
++**Bug in today's app, not fixed (ask the user):** opening a shift flashes the whole window bright, worst in dark. `main.css` blends the old and new page with `plus-lighter` during view transitions; E, F and G turn that off for the page (`::view-transition-old(root)`).
++
++**Keyboard focus, also in today's app, not fixed:** focus drops to the page body once a cancelled sign-up is sent, after signing up from the list (E, F) and after approving with Enter on E's home stack and F's rows. Fix it in the rebuild. Behaviour of E, F and G was tested in the running app on 2026-12-28; not tested: a real touchscreen, a screen reader, a slow computer. G loses a decision if the app crashes in the 6 s before it saves.
++
+ ## Dashboards and graphs, 2026-12-27
+ 
+ Impact opens with one "Shifts that need people" list beside the review stack. Hours by month is the same labelled bar chart on Impact, Reports and the PDF. Suggestions show one plain reason instead of scores. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`. Left for later: a two-column volunteer home.

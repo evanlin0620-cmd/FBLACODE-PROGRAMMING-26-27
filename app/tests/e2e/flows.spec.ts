@@ -12,7 +12,8 @@ import { launch, shot } from './app'
 async function loginAs(page: Page, role: 'Volunteer' | 'Admin'): Promise<void> {
   await page
     .getByRole('button', {
-      name: role === 'Volunteer' ? /^Try as a volunteer/ : /^Try as a coordinator/
+      name: role === 'Volunteer' ? 'A volunteer' : 'A coordinator',
+      exact: true
     })
     .click()
 }
@@ -47,20 +48,21 @@ test('volunteer and admin flows', async () => {
 
   // Volunteer dashboard
   await loginAs(page, 'Volunteer')
-  await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^You’re on for / })).toBeVisible()
   await expect(page.getByRole('img', { name: /^Tally: / })).toBeVisible()
-  const agenda = page.getByRole('region', { name: 'Your agenda' })
-  await expect(agenda.getByText(/^Suggested · \D/).first()).toBeVisible()
-  // Yours and the suggested shifts share one list, so each title appears once
-  const nextShift = agenda.getByRole('button', { name: /, shift details$/ }).first()
-  const title = await nextShift.innerText()
-  await expect(page.getByText(title, { exact: true })).toHaveCount(1)
+  const agenda = page.locator('main section').filter({ has: page.getByRole('heading', { name: 'The next two weeks' }) })
+  await expect(agenda.locator('[data-mini]').filter({ hasText: 'Suggested' }).first()).toBeVisible()
+  // Yours and the suggested shifts share one calendar, so each shift is on it once
+  const nextShift = agenda.locator('[data-mini]').filter({ hasText: 'You’re in' }).first()
+  const title = (await nextShift.getAttribute('title'))!
+  await expect(agenda.getByTitle(title, { exact: true })).toHaveCount(1)
+  const lead = page.locator('main').getByRole('heading', { level: 2, name: title })
   await shot(page, '02-volunteer-dashboard')
-  // The smallest supported window: the agenda's first shift must be visible without scrolling.
+  // The smallest supported window: the next shift must be visible without scrolling.
   const size = page.viewportSize()
   await page.setViewportSize({ width: 960, height: 640 })
   await page.waitForTimeout(300)
-  await expect(nextShift).toBeInViewport()
+  await expect(lead).toBeInViewport({ ratio: 1 })
   await shot(page, '02c-volunteer-dashboard-960')
   if (size) await page.setViewportSize(size)
   await page.waitForTimeout(300)
@@ -75,36 +77,39 @@ test('volunteer and admin flows', async () => {
   }, icsPath)
   await nextShift.click()
   const sheet = page.getByRole('dialog')
-  await expect(sheet.getByText('Who’s going')).toBeVisible()
+  await expect(sheet.getByRole('heading', { name: title })).toBeVisible()
+  await expect(sheet.getByText('You’re in')).toBeVisible()
+  await expect(sheet.getByText(/spots left|Last spot|filled/)).toBeVisible() // how full it is, in words
   await shot(page, '02b-shift-sheet')
   await sheet.getByRole('button', { name: 'Add to calendar' }).click()
   await expect(page.getByText('Calendar event saved')).toBeVisible()
   expect(readFileSync(icsPath, 'utf8')).toContain('BEGIN:VEVENT')
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
+  await expect(nextShift).toBeFocused()
 
   // Browse + filter + waitlist
-  await page.getByRole('link', { name: 'Find activities' }).first().click()
-  await expect(page.getByText(/Showing \d+/)).toBeVisible()
+  await page.getByRole('link', { name: 'Find a shift' }).first().click()
+  await expect(page.getByText(/^\d+ shifts$/)).toBeVisible()
   await shot(page, '03-browse')
-  await page.getByLabel('Search activities').fill('website')
-  await expect(page.getByText('Showing 1 activity')).toBeVisible()
+  await page.getByLabel('Search shifts').fill('website')
+  await expect(page.getByText('1 shift', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Join waitlist' }).click()
-  await expect(page.getByText('#1 on the waitlist')).toBeVisible()
-  await page.getByLabel('Search activities').fill('zzzz')
-  await expect(page.getByText('No activities match')).toBeVisible()
+  await expect(page.getByRole('main').getByText('#1 on the waitlist')).toBeVisible()
+  await page.getByLabel('Search shifts').fill('zzzz')
+  await expect(page.getByText('No shifts match')).toBeVisible()
   await shot(page, '04-browse-empty')
 
   // Activity detail shows waitlist position
-  await page.getByLabel('Search activities').fill('website')
+  await page.getByLabel('Search shifts').fill('website')
   await page.getByRole('main').getByRole('link', { name: 'Website Refresh Sprint' }).click()
-  await expect(page.getByText('You’re #1 in line')).toBeVisible()
+  await expect(page.getByRole('main').getByText('#1 on the waitlist')).toBeVisible()
   await shot(page, '05-activity-detail-waitlist')
   // Undo instead of a confirm dialog: leaving waits for Undo, and Undo keeps the place in line
   await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
   await page.getByRole('button', { name: 'Undo: keep Website Refresh Sprint' }).click()
   await expect(page.getByText('You’re still on the waitlist')).toBeVisible()
-  await expect(page.getByText('You’re #1 in line')).toBeVisible()
+  await expect(page.getByRole('main').getByText('#1 on the waitlist')).toBeVisible()
   // Closing the message sends the cancel for real
   await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
   // Close this message, not the "still on the waitlist" one, nor the first leave message still animating out
@@ -154,7 +159,7 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByText('You’re on the waitlist: Website Refresh Sprint')).toBeVisible()
   await expect(page.getByText(/^Coming up: /).first()).toBeVisible() // reminder created at sign-in
   await shot(page, '10-notifications')
-  await page.getByRole('link', { name: 'Help & questions' }).click()
+  await page.getByRole('link', { name: /^Help/ }).click()
   await page.getByLabel('Ask a question').fill('how do i register for an event')
   await page.getByRole('button', { name: 'Ask' }).click()
   await expect(page.getByText('Best answer')).toBeVisible()
@@ -162,39 +167,40 @@ test('volunteer and admin flows', async () => {
 
   // Volunteers can't open admin pages: they're sent home
   await page.evaluate(() => (window.location.hash = '#/admin/approvals'))
-  await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^You’re on for / })).toBeVisible()
 
   // Admin
   await logout(page)
   await loginAs(page, 'Admin')
-  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /needs? people$/ })).toBeVisible()
   await shot(page, '12-admin-impact')
 
   // Approve the top card of the review stack with the keyboard. Oldest first, so it isn't Maria's new entry,
   // which the approvals steps below still need.
   const approvalsNav = page.locator('li', {
-    has: page.getByRole('link', { name: 'Hour approvals' })
+    has: page.getByRole('link', { name: 'Hours to check' })
   })
-  await expect(approvalsNav).toContainText('3')
+  await expect(approvalsNav).toContainText('3 waiting')
   await expect(page.getByRole('button', { name: /^Approve .+ for (?!Maria Lopez)/ })).toBeVisible()
-  await page.getByRole('group', { name: 'Hour logs to review' }).press('ArrowRight')
+  await page.getByRole('group', { name: 'Hour logs to check' }).press('ArrowRight')
   await expect(page.getByText(/^Approved .+ hours for /)).toBeVisible()
-  await expect(approvalsNav).toContainText('2')
+  await expect(approvalsNav).toContainText('2 waiting')
   // Reduced motion has no animations to end, so the badge must swap its digit, not leave the old one on top ("32").
   await expect(approvalsNav.locator('.animate-roll-out')).toHaveCount(0)
-  await expect(page.getByText('2 hour logs')).toBeVisible()
+  await expect(page.getByText('1 of 3 done')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Hour approvals' }).click()
-  await expect(page.getByRole('cell', { name: 'Maria Lopez', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Hours to check' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '2 hour logs to check' })).toBeVisible()
+  await expect(page.locator('[data-log]').getByRole('link', { name: 'Maria Lopez', exact: true })).toBeVisible()
   await shot(page, '13-approvals')
-  await page.getByRole('button', { name: 'Send back' }).first().click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click()
+  await page.getByRole('button', { name: /^Send back / }).first().click()
+  await page.locator('[data-log] form').getByRole('button', { name: 'Send back' }).click()
   await expect(page.getByText(/Give a short reason/)).toBeVisible()
   await shot(page, '14-reject-needs-reason')
-  await page.getByRole('button', { name: 'Keep reviewing' }).click()
+  await page.getByRole('button', { name: 'Keep as it is' }).click()
   await page.getByRole('checkbox', { name: 'Select all' }).click()
   await page.getByRole('button', { name: /Approve \d+ selected/ }).click()
-  await expect(page.getByText('All caught up')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'All hours are checked' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Activities' }).click()
   await shot(page, '15-admin-activities')
@@ -205,7 +211,7 @@ test('volunteer and admin flows', async () => {
 
   // Fill-a-shift: an upcoming shift with open spots suggests matched volunteers to invite
   await page.getByRole('link', { name: 'Activities' }).click()
-  await page.getByRole('row', { name: /Creek Cleanup/ }).click()
+  await page.getByRole('main').getByRole('link', { name: /Creek Cleanup/ }).last().click()
   await expect(page.getByRole('heading', { name: 'Suggested volunteers' })).toBeVisible()
   await page
     .getByRole('button', { name: /^Invite / })
@@ -244,8 +250,9 @@ test('volunteer and admin flows', async () => {
   await page.getByRole('button', { name: /^Account menu/ }).click()
   await page.getByRole('menuitem', { name: 'Theme' }).press('ArrowRight')
   await page.getByRole('menuitemradio', { name: 'Dark' }).press('Enter')
-  await page.getByRole('link', { name: 'Impact' }).click()
-  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: /needs? people$/ })).toBeVisible()
+  await expect(page.locator('html')).toHaveClass(/dark/)
   await shot(page, '22-admin-impact-dark')
 
   await app.close()

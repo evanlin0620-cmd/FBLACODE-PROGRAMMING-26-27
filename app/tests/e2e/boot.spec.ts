@@ -7,7 +7,9 @@ test('a fresh install opens on setup, and setting up names the organization and 
   const { app, page } = await launch({ example: false })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.getByRole('heading', { name: 'Set up your organization' })).toBeVisible()
-  await expect(page.getByText('Example data').first()).toBeVisible()
+  // The example sits apart from the real thing, under its own name.
+  await expect(page.getByRole('heading', { name: 'Try Turnout' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Example accounts' }).getByRole('button')).toHaveCount(2)
   await page.screenshot({ path: 'tests/e2e/screenshots/00-welcome.png' })
   // Meaning, not just format: the passwords must match.
   await page.getByLabel('Organization name').fill('Eastside Food Shelf')
@@ -19,7 +21,7 @@ test('a fresh install opens on setup, and setting up names the organization and 
   await expect(page.getByText('Passwords do not match')).toBeVisible()
   await page.getByLabel('Confirm password').fill('Password1')
   await page.getByRole('button', { name: 'Create organization' }).click()
-  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Nothing planned yet' })).toBeVisible()
   await expect(page.locator('aside').getByText('Eastside Food Shelf')).toBeVisible()
   // Setup runs once: a second call is refused, so nobody can make themselves a coordinator later.
   const again = await page.evaluate(() => (window as unknown as Bridge).api.call('setup.example'))
@@ -39,14 +41,15 @@ test('after trying the example, setting up your own organization replaces it', a
   const back = page.getByRole('link', { name: 'Back to sign in' })
   const create = page.getByRole('button', { name: 'Create organization' })
   await page.getByRole('button', { name: /Try as a coordinator/ }).click()
-  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /needs? people$/ })).toBeVisible()
+  await expect(page.locator('aside').getByText('Example data')).toBeVisible()
   await logout()
 
   // Looking is free: going back leaves the example as it was.
   await setUp.click()
   await expect(page.getByText(/This removes the example data/)).toBeVisible()
   await back.click()
-  await expect(page.getByRole('button', { name: /Try as a volunteer/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'A volunteer', exact: true })).toBeVisible()
 
   // Both screens fit the smallest window and the usual one, light and dark.
   for (const theme of ['light', 'dark']) {
@@ -79,15 +82,16 @@ test('after trying the example, setting up your own organization replaces it', a
   await expect(create).toBeFocused()
   await create.click()
   await page.getByRole('button', { name: 'Delete and create' }).click()
-  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Nothing planned yet' })).toBeVisible()
   await expect(page.locator('aside').getByText('Eastside Food Shelf')).toBeVisible()
 
   await page.evaluate(() => (window.location.hash = '#/admin/activities/new'))
   await page.getByRole('button', { name: /More options/ }).click()
   await expect(page.getByRole('checkbox', { name: 'First aid / CPR' })).toBeVisible()
   await logout()
-  await expect(page.getByText('to Eastside Food Shelf')).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Try as/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Eastside Food Shelf' })).toBeVisible()
+  await expect(page.getByText('Example data')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^A (volunteer|coordinator)$/ })).toHaveCount(0)
   await expect(setUp).toHaveCount(0)
   await app.close()
 })
@@ -118,29 +122,33 @@ test('the example organization signs in and the API enforces validation and role
 test('sign-up starts with a shift: pick, plan, goal, then the account signs you up', async () => {
   const { app, page } = await launch()
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  type Open = { title: string; startAt: string; confirmed: number }[]
+  const openShifts = async (): Promise<Open> =>
+    ((await page.evaluate(() => (window as unknown as Bridge).api.call('activities.preview'))) as { data: Open }).data
+  const before = await openShifts()
   await page.getByRole('link', { name: 'Create an account' }).click()
   // Shifts come first: no form until the end.
   await expect(
     page.getByRole('button', { name: /^(Pick|Join waitlist for) / }).first()
   ).toBeVisible()
   await expect(page.getByLabel('Full name')).toHaveCount(0)
-  await expect(page.getByText(/Nothing is saved until you create your account/)).toBeVisible()
+  await expect(page.getByText(/We’ll save your pick when you create your account/)).toBeVisible()
   await shot(page, '00a-signup-pick')
   // Health's shift isn't first until its type is picked.
-  const top = page.locator('main li').first()
-  const health = page.getByRole('group', { name: /Narrow the list/ }).getByRole('button', { name: 'Health' })
+  const top = page.locator('main .flyer').first()
+  const health = page.getByRole('group', { name: /Show first/ }).getByRole('button', { name: 'Health' })
   await expect(top).not.toContainText('Blood Drive Welcome Desk')
   await health.click()
   await expect(top).toContainText('Blood Drive Welcome Desk')
   await health.click()
   // The picks go into the profile, and the screen says so.
-  await expect(page.getByText('Types and days become your profile interests and availability.')).toBeVisible()
+  await expect(page.getByText(/These become your profile interests and availability\./)).toBeVisible()
   // The chips re-rank the list; the first row is then the best fit, and one tap picks it.
   await page
-    .getByRole('group', { name: /Narrow the list/ })
+    .getByRole('group', { name: /Show first/ })
     .getByRole('button', { name: 'Tutoring' })
     .click()
-  await expect(page.locator('main li').first()).toContainText('Matches your picks')
+  await expect(top).toContainText('Matches your picks')
   const shifts = page.getByRole('button', { name: /^(Pick|Join waitlist for) .+ on / })
   const first = shifts.first()
   const pick = (await first.getAttribute('aria-label'))!.match(
@@ -150,7 +158,7 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await shifts.nth(1).click()
   await page.getByRole('button', { name: 'Walk', exact: true }).click() // "Shelter Dog Walking" has buttons too
   await page.getByRole('button', { name: 'Family' }).click()
-  await page.getByRole('button', { name: /^Change / }).click()
+  await page.getByRole('button', { name: 'Change', exact: true }).click()
   await first.click()
   await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
   // The plan says itself back once both questions are answered, and can't be skipped half-done.
@@ -169,7 +177,7 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await expect(page.getByRole('button', { name: 'Back' })).toBeInViewport({ ratio: 1 })
   await page.getByRole('radio', { name: /^40 h/ }).click()
   await page.getByRole('button', { name: 'Set my goal' }).click()
-  await expect(page.getByRole('region', { name: 'Your pick' })).toContainText(pick)
+  await expect(page.locator('main .flyer')).toContainText(pick)
   // The submit button stays on screen at the smallest window, with every error showing too.
   await page.getByRole('button', { name: /^Create account/ }).click()
   await expect(page.getByText('Enter a full name')).toBeVisible()
@@ -182,21 +190,24 @@ test('sign-up starts with a shift: pick, plan, goal, then the account signs you 
   await expect(page.getByRole('button', { name: /^Create account/ })).toBeInViewport({ ratio: 1 })
   await shot(page, '00c-signup-account-960')
   await page.getByRole('button', { name: /^Create account/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Your week' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^You’re on (for|the waitlist for) / })).toBeVisible()
   await expect(
     page.getByText(
       new RegExp(`Account created. You’re (signed up for|#\\d+ on the waitlist for) ${pick}`)
     )
   ).toBeVisible()
-  await expect(page.getByText(/of 40 h approved/)).toBeVisible()
+  await expect(page.getByText(/^of 40 hours\s*approved$/)).toBeVisible()
   await page.screenshot({ path: 'tests/e2e/screenshots/00-signup-landed.png' })
-  // Back on sign-in, the sheet has the newcomer on its next open line (it hides at 960x640, beside the example tiles).
+  // Back on sign-in, the shifts on the wall count the newcomer's spot, and never say whose it is: the computer may be shared.
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.getByRole('button', { name: /^Account menu/ }).click()
   await page.getByRole('menuitem', { name: 'Log out' }).click()
-  await expect(page.getByRole('img', { name: /with 5 of 6 spots filled/ })).toBeVisible()
-  // First name only: the computer may be shared.
-  await expect(page.getByText('Test', { exact: true })).toBeVisible()
-  await expect(page.getByText('Test Person')).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+  const after = await openShifts()
+  const filled = after.filter((a) => a.confirmed === before.find((b) => b.title === a.title && b.startAt === a.startAt)!.confirmed + 1)
+  expect(filled.map((a) => a.title)).toEqual([pick])
+  const wall = page.getByRole('region', { name: 'What’s on' })
+  await expect(wall.locator('.flyer').first()).toContainText(after[0]!.title)
+  await expect(page.getByText(/\bTest\b/)).toHaveCount(0)
   await app.close()
 })

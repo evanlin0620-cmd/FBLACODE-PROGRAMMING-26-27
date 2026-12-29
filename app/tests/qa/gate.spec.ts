@@ -233,6 +233,8 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
     const s = await start(mkdtempSync(join(tmpdir(), 'servehub-qa-gate-')))
     const { page } = s
     const cdp = await page.context().newCDPSession(page)
+    // The real window too: motion below its edge is never drawn, and every one of its frames then counts as dropped.
+    await s.app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]!.setContentSize(w!, h!), [c.width, c.height])
     await page.setViewportSize({ width: c.width, height: c.height })
     await call(page, 'setup.example')
     await page.evaluate((d) => localStorage.setItem('servehub-theme-v3', d ? 'dark' : 'light'), c.dark)
@@ -264,7 +266,7 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
       findings.push(
         ...(await frames(cdp, async () => {
           if (route) await page.evaluate((r) => (location.hash = r), route)
-          if (open) await open(page).catch((e) => findings.push({ kind: 'state', detail: `could not open: ${String(e).slice(0, 140)}` }))
+          if (open) await open(page).catch((e) => findings.push({ kind: 'state', detail: `could not open: ${String(e).slice(0, 800)}` }))
         }, 1400, `${c.name} ${state}`))
       )
       findings.push(...judgeMotion(await rec))
@@ -297,7 +299,7 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
       const menu = (p: Page): Promise<unknown> => p.getByRole('button', { name: /^Account menu/ }).click()
       if (role === 'volunteer') {
         await check('volunteer /dashboard', '/dashboard')
-        await check('volunteer shift sheet', null, (p) => p.getByRole('button', { name: /, shift details$/ }).first().click({ timeout: 3000 }))
+        await check('volunteer shift sheet', null, (p) => p.locator('main button[data-mini]').first().click({ timeout: 3000 }))
         await check('volunteer /hours', '/hours')
         await check('volunteer hours errors', null, async (p) => {
           await p.getByRole('combobox', { name: 'Shift' }).click({ timeout: 3000 })
@@ -306,16 +308,17 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
           await p.getByRole('button', { name: 'Send for approval' }).click()
         })
         await check('volunteer account menu', null, menu)
-        // Card to page: the type band flies into the activity page (a shared-element view transition).
+        // Flyer to page: the flyer flies into the activity page (a shared-element view transition).
         await check('volunteer /activities', '/activities')
-        await check('volunteer card to page', null, (p) => p.locator('main a[href*="/activities/"]').first().click({ timeout: 3000 }))
+        await check('volunteer flyer to page', null, (p) => p.locator('main [data-flyer-link]').first().click({ timeout: 3000 }))
         await check('volunteer /activities', '/activities')
-        await check('volunteer sign-up toast', null, (p) => p.getByRole('button', { name: /^(Sign up|Join waitlist) for / }).first().click({ timeout: 3000 }))
+        // The button pulls the flyer's tab, which then flies to My shifts.
+        await check('volunteer sign-up pull', null, (p) => p.getByRole('button', { name: /^Sign up for / }).first().click({ timeout: 3000 }))
       } else {
         await check('admin /admin/approvals', '/admin/approvals')
-        await check('admin send-back dialog', null, async (p) => {
+        await check('admin send-back form', null, async (p) => {
           await p.getByRole('button', { name: /^Send back / }).first().click({ timeout: 3000 })
-          await p.getByRole('dialog').getByRole('button', { name: 'Send back' }).click()
+          await p.locator('[data-log] form').getByRole('button', { name: 'Send back' }).click()
         })
         await check('admin /admin/activities/new', '/admin/activities/new')
         await check('admin new activity errors', null, (p) => p.getByRole('button', { name: 'Create activity' }).click())

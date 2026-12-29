@@ -27,9 +27,9 @@ export function returnFocusOnClose(onCloseAutoFocus?: (e: Event) => void): (e: E
 }
 
 /**
- * Runs a list refresh inside a browser view transition: rows that leave fade out, the rest
- * slide into the gap, new rows drop in. Only elements given a `viewTransitionName` move;
- * everything else crossfades. Skipped entirely under reduced motion.
+ * Runs an update inside a browser view transition: rows that leave fade out, the rest slide into the gap, new rows
+ * drop in, and a flyer flies to its page. Only elements given a `viewTransitionName` move; the page itself swaps at
+ * once. Skipped entirely under reduced motion.
  */
 export function withViewTransition(update: () => Promise<unknown>): void {
   if (!('startViewTransition' in document) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -37,10 +37,9 @@ export function withViewTransition(update: () => Promise<unknown>): void {
     return
   }
   // The timeout stops a slow or abandoned refresh from freezing the screen on the old snapshot.
-  const t = document.startViewTransition({
-    update: () => Promise.race([update(), new Promise((r) => setTimeout(r, motionMs('view-transition-cap')))]),
-    types: ['refresh'] // main.css lets only refresh groups travel; card-to-page bands crossfade in place
-  })
+  const t = document.startViewTransition(() =>
+    Promise.race([update(), new Promise((r) => setTimeout(r, motionMs('view-transition-cap')))])
+  )
   void t.ready.then(flipGroups, () => {})
 }
 

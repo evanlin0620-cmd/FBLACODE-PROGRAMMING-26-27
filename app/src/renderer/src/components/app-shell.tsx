@@ -1,15 +1,10 @@
-/**
- * The app frame after login: a green sidebar (charcoal in the dark theme) with the everyday pages, the next few shifts
- * (each marked with its activity-type dot), and the account menu at the bottom. Keyboard shortcuts:
- * "/" jumps to the page's search box, "?" opens Help.
- */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+/** The frame around every signed-in page: the green sidebar, with the next few shifts under its links. */
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   Award,
   Bell,
   CalendarDays,
-  ChartColumn,
   ChevronsUpDown,
   CircleHelp,
   ClipboardCheck,
@@ -27,9 +22,9 @@ import {
   Settings,
   Sun,
   User,
-  Users,
-  type LucideIcon
+  Users
 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,47 +38,35 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { BrandMark } from '@/components/brand-mark'
 import { Odometer } from '@/components/count-up'
-import { toast } from 'sonner'
 import { useSession, useUser, type ThemePref } from '@/lib/session'
 import { api } from '@/lib/api'
-import { fmtDay, initials, today } from '@/lib/format'
-import { typeInk } from '@/lib/activity-style'
+import { initials, today } from '@/lib/format'
 import { LEAVE, unsaved } from '@/lib/unsaved'
 import { cn } from '@/lib/utils'
-import { BrandMark } from '@/components/brand-mark'
 import type { Activity } from '@shared/types'
+import { DayTile, longDay } from '@/components/kit'
 
-interface NavItem {
-  to: string
-  label: string
-  icon: LucideIcon
-  end?: boolean
-}
-
-/** Everyday pages, in the sidebar. */
-const NAV: Record<'volunteer' | 'admin', NavItem[]> = {
+const NAV = {
   volunteer: [
-    { to: '/dashboard', label: 'Dashboard', icon: Home },
-    { to: '/activities', label: 'Find activities', icon: Search },
+    { to: '/dashboard', label: 'Home', icon: Home },
+    { to: '/activities', label: 'Find a shift', icon: Search },
     { to: '/shifts', label: 'My shifts', icon: CalendarDays },
     { to: '/hours', label: 'My hours', icon: Clock },
     { to: '/certificate', label: 'Certificates', icon: Award },
-    { to: '/notifications', label: 'Notifications', icon: Bell }
+    { to: '/notifications', label: 'Notifications', icon: Bell, says: 'unread' }
   ],
   admin: [
-    { to: '/admin', label: 'Impact', icon: ChartColumn, end: true },
+    { to: '/admin', label: 'Home', icon: Home, end: true },
     { to: '/admin/activities', label: 'Activities', icon: CalendarDays },
-    { to: '/admin/approvals', label: 'Hour approvals', icon: ClipboardCheck },
+    { to: '/admin/approvals', label: 'Hours to check', icon: ClipboardCheck, says: 'waiting' },
     { to: '/admin/volunteers', label: 'Volunteers', icon: Users },
     { to: '/admin/reports', label: 'Reports', icon: FileText }
   ]
 }
-
-const ACCOUNT: NavItem = { to: '/account', label: 'My account', icon: KeyRound }
-
-/** Occasional pages: in the account menu. */
-const MENU: Record<'volunteer' | 'admin', NavItem[]> = {
+const ACCOUNT = { to: '/account', label: 'My account', icon: KeyRound }
+const MENU = {
   volunteer: [{ to: '/profile', label: 'My profile', icon: User }, ACCOUNT],
   admin: [
     { to: '/admin/outbox', label: 'Email outbox', icon: Mail },
@@ -93,24 +76,19 @@ const MENU: Record<'volunteer' | 'admin', NavItem[]> = {
   ]
 }
 
-interface SidebarData {
-  unread: number
-  pending: number
-  /** The volunteer's own next shifts, or for a coordinator the next open shifts. */
+interface Side {
+  /** Unread messages for a volunteer, hour logs waiting for a coordinator. */
+  count: number
+  /** The volunteer's own next shifts, or for a coordinator the next open ones. */
   soon: Activity[]
-  /** Ids in `soon` that weren't there on the previous load (none on the first load). */
+  /** Ids in `soon` that weren't there on the previous load. */
   fresh: ReadonlySet<number>
 }
 
-/** Counts and the "coming up" list, refreshed whenever the page changes or a screen asks (refreshNavCounts). */
-function useSidebarData(role: 'volunteer' | 'admin'): SidebarData {
-  const location = useLocation()
-  const [data, setData] = useState<SidebarData>({
-    unread: 0,
-    pending: 0,
-    soon: [],
-    fresh: new Set()
-  })
+/** Refreshed whenever the page changes or a screen asks (refreshNavCounts). */
+function useSide(role: 'volunteer' | 'admin'): Side {
+  const { pathname } = useLocation()
+  const [side, setSide] = useState<Side>({ count: 0, soon: [], fresh: new Set() })
   const [tick, setTick] = useState(0)
   const seen = useRef<Set<number> | null>(null)
   useEffect(() => {
@@ -120,99 +98,93 @@ function useSidebarData(role: 'volunteer' | 'admin'): SidebarData {
   }, [])
   useEffect(() => {
     let alive = true
-    const load: Promise<Omit<SidebarData, 'fresh'>> =
+    const load =
       role === 'admin'
-        ? Promise.all([
-            api('hours.forReview', 'pending'),
-            api('activities.list', { from: today() })
-          ]).then(([h, a]) => ({
-            unread: 0,
-            pending: h.length,
-            soon: a.filter((x) => x.status === 'open').slice(0, 4)
-          }))
+        ? Promise.all([api('hours.forReview', 'pending'), api('activities.list', { from: today() })]).then(
+            ([h, a]) => ({ count: h.length, soon: a.filter((x) => x.status === 'open').slice(0, 3) })
+          )
         : Promise.all([api('notifications.mine'), api('signups.mine')]).then(([n, mine]) => ({
-            unread: n.filter((x) => !x.readAt).length,
-            pending: 0,
-            soon: mine.slice(0, 4)
+            count: n.filter((m) => !m.readAt).length,
+            soon: mine.slice(0, 3)
           }))
     load
       .then((d) => {
         if (!alive) return
-        // Change blindness: a shift that joins this list after a sign-up would appear unnoticed in the corner,
-        // so it arrives with the green wash new rows use.
         const before = seen.current
         seen.current = new Set(d.soon.map((a) => a.id))
-        setData({
-          ...d,
-          fresh: new Set(before ? d.soon.filter((a) => !before.has(a.id)).map((a) => a.id) : [])
-        })
+        setSide({ ...d, fresh: new Set(before ? d.soon.filter((a) => !before.has(a.id)).map((a) => a.id) : []) })
       })
       .catch(() => undefined)
     return () => {
       alive = false
     }
-  }, [role, location.pathname, tick])
-  return data
+  }, [role, pathname, tick])
+  return side
 }
 
-const count = (n: number): string => (n > 99 ? '99+' : String(n))
-
-/** One sidebar row. Hover is a colour change only; the current page gets one surface step and a hairline. */
+/** One sidebar row. The current page is a white pill, the same white as the page beside it. Never animated. */
 const row =
-  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-2 underline-offset-4 duration-feedback aria-[current=page]:transition-none hover:bg-sidebar-accent/60 hover:text-foreground not-focus-visible:active:bg-foreground/10 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_0_0_1px_var(--border)] aria-[current=page]:hover:underline'
+  'flex min-h-9 items-center gap-2.5 rounded-full px-3 text-sm font-semibold text-text-2 hover:bg-accent hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-[var(--frame)] aria-[current=true]:text-foreground'
 
-function Section({
-  label,
-  children
-}: {
-  label: string
-  children: React.ReactNode
-}): React.JSX.Element {
+export function Brand({ children }: { children?: ReactNode }): React.JSX.Element {
   return (
-    <div className="mt-6 first:mt-0">
-      <p className="mb-2 px-2.5 text-xs text-muted-foreground">{label}</p>
-      {children}
+    <div className="flex items-center gap-2.5">
+      <BrandMark size={28} stroke="var(--mark)" />
+      <div className="min-w-0">
+        <p className="text-lg leading-tight font-bold tracking-tight">Turnout</p>
+        {children}
+      </div>
     </div>
   )
 }
 
+export function ExampleTag(): React.JSX.Element {
+  return <span className="inline-block shrink-0 rounded-full bg-warning-bg px-2 text-2xs leading-5 font-semibold text-warning">Example data</span>
+}
+
 export function AppShell(): React.JSX.Element {
   const user = useUser()
-  const { logout, theme, themePref, setThemePref, org } = useSession()
+  const { logout, theme, themePref, setThemePref, org, example } = useSession()
   const navigate = useNavigate()
-  const side = useSidebarData(user.role)
+  const side = useSide(user.role)
   const [leaving, setLeaving] = useState(false)
   const { pathname, state } = useLocation()
-  // A card flying into its page, or the once-per-login entrance, is already the motion: no second page fade.
+  // A flyer flying into its page, or the once-per-login entrance, is already the motion: no second page fade.
   const nav = state as { preview?: unknown; welcome?: unknown } | null
   const calm = Boolean(nav?.preview || nav?.welcome)
+  const main = useRef<HTMLElement>(null)
 
-  // Messages belong to the page they came from; clear them when the page changes.
-  // Not on arrival, so the "Welcome" toast from sign-up survives the landing.
+  // Messages belong to the page they came from. Not on arrival, so the welcome toast survives the landing.
   const arrived = useRef(false)
   useEffect(() => {
     if (arrived.current) toast.dismiss()
     arrived.current = true
   }, [pathname])
-
-  // Every page opens at its top, and its heading takes the focus unless the page focused a field of its own.
-  const main = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     main.current!.scrollTop = 0
-    if (!main.current!.contains(document.activeElement))
-      main.current!.querySelector('h1')?.focus({ preventScroll: true })
+    const area = main.current!
+    const focusHeading = (): void => {
+      if (!area.contains(document.activeElement)) area.querySelector('h1')?.focus({ preventScroll: true })
+    }
+    if (area.querySelector('h1')) {
+      focusHeading()
+      return
+    }
+    // Data-backed home headings mount just after the route change.
+    const observer = new MutationObserver(() => {
+      if (!area.querySelector('h1')) return
+      observer.disconnect()
+      focusHeading()
+    })
+    observer.observe(area, { childList: true, subtree: true })
+    return () => observer.disconnect()
   }, [pathname])
-
-  // Keyboard shortcuts. Ignored while typing in a field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement
       if (
         t.closest('input, textarea, select, [contenteditable="true"]') ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        // A dialog or the shift sheet is up: a shortcut would change the page behind it.
+        e.ctrlKey || e.metaKey || e.altKey ||
         document.querySelector('[role="dialog"], [role="alertdialog"]')
       )
         return
@@ -231,118 +203,98 @@ export function AppShell(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [navigate])
 
-  const badgeFor = (to: string): number =>
-    to === '/admin/approvals' ? side.pending : to === '/notifications' ? side.unread : 0
-  const detailPath = (a: Activity): string =>
-    user.role === 'admin' ? `/admin/activities/${a.id}` : `/activities/${a.id}`
+  const signOut = async (e: Event): Promise<void> => {
+    e.preventDefault()
+    if (leaving || (unsaved.ask && !(await unsaved.ask()))) return
+    setLeaving(true)
+    try {
+      await logout()
+      navigate('/login', { state: LEAVE })
+    } catch {
+      setLeaving(false)
+      toast.error('Could not log out. Try again.')
+    }
+  }
 
+  const base = user.role === 'admin' ? '/admin/activities' : '/activities'
+  const showSoon = side.soon.length > 0 && pathname !== (user.role === 'admin' ? '/admin' : '/dashboard')
+  // With that shift's own row marked below, its section is only where it belongs.
+  const inSoon = showSoon && side.soon.some((a) => pathname === `${base}/${a.id}`)
   return (
     <div className="flex h-svh" data-app-frame>
-      <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar on-green" data-print-hide>
-        <div className="flex min-h-16 shrink-0 items-center gap-1.5 px-5 py-2">
-          <BrandMark size={24} />
-          <span className="min-w-0">
-            <span className="block text-base leading-tight font-medium">Turnout</span>
-            <span
-              className="line-clamp-2 text-xs leading-tight break-words text-muted-foreground"
-              title={org}
-            >
-              {org}
-            </span>
-          </span>
+      <aside className="green-frame flex w-60 shrink-0 flex-col max-lg:w-52" data-print-hide>
+        <div className="px-5 pt-6 pb-5">
+          <Brand>
+            <p className="line-clamp-2 text-xs leading-tight [overflow-wrap:anywhere] text-muted-foreground" title={org}>{org}</p>
+          </Brand>
+          {example && <div className="mt-3"><ExampleTag /></div>}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-1">
           <nav aria-label="Main menu">
-            <Section label="Menu">
-              <ul className="space-y-0.5">
-                {NAV[user.role].map((item) => {
-                  const badge = badgeFor(item.to)
-                  return (
-                    <li key={item.to}>
-                      <NavLink to={item.to} end={item.end} className={row}>
-                        <item.icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
-                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                        {badge > 0 && (
-                          <span className="text-xs text-muted-foreground tabular-nums">
-                            {/* Rolls to the new count, so an approval or a read message is seen happening. */}
-                            <Odometer value={badge} text={count(badge)} />
-                            <span className="sr-only">{count(badge)}</span>
-                            {item.to === '/admin/approvals' && (
-                              <span className="sr-only"> entries waiting</span>
-                            )}
-                            {item.to === '/notifications' && (
-                              <span className="sr-only"> unread</span>
-                            )}
-                          </span>
-                        )}
-                      </NavLink>
-                    </li>
-                  )
-                })}
-              </ul>
-            </Section>
+            <ul className="space-y-1">
+              {NAV[user.role].map((n) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} data-nav={n.to} end={'end' in n} aria-current={inSoon ? 'true' : 'page'} className={row}>
+                    <n.icon className="size-[1.1rem] shrink-0" strokeWidth={1.9} aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">{n.label}</span>
+                    {'says' in n && side.count > 0 && (
+                      <span className="tabular-nums">
+                        {/* Rolls to the new count, so an approval or a read message is seen happening. */}
+                        <Odometer value={side.count} text={side.count > 99 ? '99+' : String(side.count)} />
+                        <span className="sr-only">{side.count} {n.says}</span>
+                      </span>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
           </nav>
 
-          {side.soon.length > 0 && (user.role === 'admin' || pathname !== '/dashboard') && (
-            <Section label={user.role === 'admin' ? 'Open shifts' : 'Coming up'}>
-              <ul className="space-y-0.5">
+          {/* The volunteer home already shows these, so the sidebar leaves them out there. */}
+          {showSoon && (
+            <section aria-labelledby="soon" className="mt-7 [@media(max-height:680px)]:hidden">
+              <h2 id="soon" className="mb-2 px-3 text-xs text-muted-foreground">
+                {user.role === 'admin' ? 'Next open shifts' : 'Your next shifts'}
+              </h2>
+              <ul className="space-y-1">
                 {side.soon.map((a) => (
                   <li key={a.id}>
                     <NavLink
-                      to={detailPath(a)}
-                      className={cn(
-                        row,
-                        side.fresh.has(a.id) && 'flash-wash'
-                      )}
-                      title={`${a.title}, ${a.type}`}
+                      to={`${base}/${a.id}`}
+                      title={`${a.title}, ${longDay(a.startAt)}`}
+                      className={cn(row, 'rounded-2xl px-2 py-1.5 font-medium', side.fresh.has(a.id) && 'flash-wash')}
                     >
-                      {/* The signature: every shift carries its activity-type dot. */}
-                      {/* As wide as a menu icon, so both lists' text starts on one edge. */}
-                      <span className="grid w-4 shrink-0 place-items-center" aria-hidden>
-                        <span className="size-2 rounded-full" style={{ background: typeInk(a.type) }} />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{a.title}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {fmtDay(a.startAt).replace(/^\w+, /, '')}
-                      </span>
+                      <DayTile stamp={a.startAt} type={a.type} size="sm" />
+                      <span className="line-clamp-2 min-w-0 flex-1 leading-tight">{a.title}</span>
                     </NavLink>
                   </li>
                 ))}
               </ul>
-            </Section>
+            </section>
           )}
         </div>
 
-        <div className="shrink-0 space-y-0.5 border-t p-3">
+        <div className="shrink-0 space-y-1 px-3 pt-2 pb-4">
           <NavLink to="/help" className={row}>
-            <CircleHelp className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
-            <span className="flex-1">Help &amp; questions</span>
-            <kbd className="rounded border bg-background px-1 font-mono text-xs leading-4 text-muted-foreground">
-              ?
-            </kbd>
+            <CircleHelp className="size-[1.1rem] shrink-0" strokeWidth={1.9} aria-hidden />
+            <span className="flex-1">Help</span>
+            <kbd className="font-sans text-xs opacity-75">?</kbd>
           </NavLink>
-          {/* Not modal: a modal menu hides the app with aria-hidden while its controls stay focusable (axe aria-hidden-focus). */}
+          {/* Not modal: a modal menu hides the app with aria-hidden while its controls stay focusable. */}
           <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex w-full items-center gap-1.5 rounded-lg p-1.5 text-left duration-feedback hover:bg-sidebar-accent/60 not-focus-visible:active:bg-foreground/10 data-[state=open]:bg-sidebar-accent/60">
+            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-full py-1.5 pr-3 pl-1.5 text-left hover:bg-accent data-[state=open]:bg-accent">
               <span className="sr-only">Account menu for </span>
-              <span
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-2xs font-medium"
-                aria-hidden
-              >
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold" aria-hidden>
                 {initials(user.fullName)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm leading-tight">{user.fullName}</span>
+                <span className="block truncate text-sm leading-tight font-semibold">{user.fullName}</span>
                 <span className="block text-xs leading-tight text-muted-foreground">
                   {user.role === 'admin' ? 'Coordinator' : 'Volunteer'}
                 </span>
               </span>
-              <ChevronsUpDown
-                className="size-4 shrink-0 text-muted-foreground"
-                strokeWidth={1.5}
-                aria-hidden
-              />
+              <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               side="top"
@@ -357,65 +309,37 @@ export function AppShell(): React.JSX.Element {
                 <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {MENU[user.role].map((item) => (
+              {MENU[user.role].map((m) => (
                 <DropdownMenuItem
-                  key={item.to}
-                  onSelect={() => navigate(item.to)}
-                  aria-current={pathname.startsWith(item.to) ? 'page' : undefined}
-                  className="aria-[current=page]:font-medium"
+                  key={m.to}
+                  onSelect={() => navigate(m.to)}
+                  aria-current={pathname.startsWith(m.to) ? 'page' : undefined}
+                  className="aria-[current=page]:font-semibold"
                 >
-                  <item.icon aria-hidden /> {item.label}
+                  <m.icon aria-hidden /> {m.label}
                 </DropdownMenuItem>
               ))}
-              {/* A submenu: Radix keeps it open while the pointer travels diagonally toward it (menu aim). */}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   {theme === 'dark' ? <Moon aria-hidden /> : <Sun aria-hidden />} Theme
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup
-                    value={themePref}
-                    onValueChange={(v) => setThemePref(v as ThemePref)}
-                  >
-                    <DropdownMenuRadioItem value="dark">
-                      <Moon aria-hidden /> Dark
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="light">
-                      <Sun aria-hidden /> Light
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="system">
-                      <Monitor aria-hidden /> Match Windows
-                    </DropdownMenuRadioItem>
+                  <DropdownMenuRadioGroup value={themePref} onValueChange={(v) => setThemePref(v as ThemePref)}>
+                    <DropdownMenuRadioItem value="light"><Sun aria-hidden /> Light</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="dark"><Moon aria-hidden /> Dark</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="system"><Monitor aria-hidden /> Match Windows</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                aria-busy={leaving || undefined}
-                onSelect={async (e) => {
-                  // The menu stays open with a spinner until the session has really ended.
-                  e.preventDefault()
-                  if (leaving || (unsaved.ask && !(await unsaved.ask()))) return
-                  setLeaving(true)
-                  try {
-                    await logout()
-                    navigate('/login', { state: LEAVE })
-                  } catch {
-                    setLeaving(false)
-                    toast.error('Could not log out. Try again.')
-                  }
-                }}
-              >
-                {leaving ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <LogOut aria-hidden />} Log out
+              <DropdownMenuItem aria-busy={leaving || undefined} onSelect={(e) => void signOut(e)}>
+                {leaving ? <Loader2 aria-hidden className="animate-spin" /> : <LogOut aria-hidden />} Log out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </aside>
-
-      {/* relative: absolute children (sr-only text, chart layers) scroll inside main instead of stretching the page */}
-      <main ref={main} id="main" className="relative min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-        {/* Keyed by page so each page change gets the short fade-and-rise; reduced motion turns it off. */}
+      <main ref={main} id="main" className="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
         <div key={pathname} className={calm ? undefined : 'animate-page'}>
           <Outlet />
         </div>

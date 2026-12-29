@@ -278,7 +278,7 @@ test('auth flow passes the exit checklist at every size and mode, from a fresh i
       await page.getByLabel('Password', { exact: true }).fill('Password1')
       await page.getByLabel('Confirm password').fill('Password1')
       await page.getByRole('button', { name: 'Create organization' }).click()
-      await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Nothing planned yet' })).toBeVisible()
     })
     const logOut = async (): Promise<void> => {
       await page
@@ -315,7 +315,7 @@ test('auth flow passes the exit checklist at every size and mode, from a fresh i
     await step('login succeeds', async () => {
       await page.getByLabel('Password', { exact: true }).fill('Password1')
       await page.getByRole('button', { name: 'Sign in' }).click()
-      await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Nothing planned yet' })).toBeVisible()
     })
     await step('log out again', logOut)
 

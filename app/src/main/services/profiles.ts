@@ -258,7 +258,7 @@ export function inviteVolunteer(ctx: Ctx, input: unknown): void {
       `You’re invited: ${activity.title}`,
       `Hi ${v.full_name},
 
-${admin.fullName} thinks you’d be a great fit for "${activity.title}" on ${prettyStamp(activity.startAt)} at ${activity.location}, and there are still spots open. If you can make it, sign up from Find activities.`
+${admin.fullName} thinks you’d be a great fit for "${activity.title}" on ${prettyStamp(activity.startAt)} at ${activity.location}, and there are still spots open. If you can make it, sign up from Find a shift.`
     )
     audit(
       ctx.db,

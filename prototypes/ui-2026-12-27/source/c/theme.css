@@ -1,0 +1,222 @@
+/*
+ * PROTOTYPE variant C, "Noticeboard". Everything is scoped to html[data-proto='c'].
+ * A cool plaster wall, near-black ink, and eight poster colours. Ink does the work (buttons, focus, today);
+ * colour only ever means "this kind of activity".
+ */
+html[data-proto='c'] {
+  --radius: 0.75rem;
+  --background: #e4e8e1;
+  --foreground: #121a16;
+  --card: #ffffff;
+  --card-foreground: #121a16;
+  --popover: #ffffff;
+  --popover-foreground: #121a16;
+  --primary: #121a16;
+  --primary-foreground: #ffffff;
+  --secondary: #d4dad1;
+  --secondary-foreground: #121a16;
+  --muted: #d4dad1;
+  --muted-foreground: #4d5852;
+  --accent: #d4dad1;
+  --accent-foreground: #121a16;
+  --destructive: #a32116;
+  --warning: #7a4300;
+  --warning-bg: #fbe3b3;
+  --success-bg: #cdebd6;
+  --success-fg: #17502f;
+  --border: rgb(18 26 22 / 0.18);
+  --input: rgb(18 26 22 / 0.58);
+  --ring: #121a16;
+  --chart-1: #121a16;
+  --track: #cdd4ca;
+  --text-2: #3d4842;
+  --slot-filled: #121a16;
+  --slot-open: #7d8882;
+  --tally-open: #a9b3ab;
+  --pending-a: #5a655f;
+  --pending-b: #ffffff;
+  --c-mark: #1d7a47; /* the fifth stroke of the Turnout mark, the only green in the frame */
+}
+html[data-proto='c'].dark {
+  --background: #111613;
+  --foreground: #eef2ec;
+  --card: #1b221e;
+  --card-foreground: #eef2ec;
+  --popover: #232b26;
+  --popover-foreground: #eef2ec;
+  --primary: #eef2ec;
+  --primary-foreground: #111613;
+  --secondary: #29322d;
+  --secondary-foreground: #eef2ec;
+  --muted: #29322d;
+  --muted-foreground: #a5b0a9;
+  --accent: #2c3630;
+  --accent-foreground: #eef2ec;
+  --destructive: #ff8f7d;
+  --warning: #f0bd5e;
+  --warning-bg: #3a2c0d;
+  --success-bg: #17301f;
+  --success-fg: #a5e0b9;
+  --border: rgb(238 242 236 / 0.16);
+  --input: rgb(238 242 236 / 0.46);
+  --ring: #eef2ec;
+  --chart-1: #eef2ec;
+  --track: #38423c;
+  --text-2: #c2cbc4;
+  --slot-filled: #eef2ec;
+  --slot-open: #7f8b84;
+  --tally-open: #57635c;
+  --pending-a: #98a39c;
+  --pending-b: #1b221e;
+  --c-mark: #74cf98;
+}
+
+/* ---- Poster colours. --p is the paper, --i its ink (4.5:1 or better on every pair). Same in both themes. ---- */
+html[data-proto='c'] [data-poster] { --p: #d4dad1; --i: #121a16; }
+html[data-proto='c'] [data-poster='Food Bank'] { --p: #f4693b; }
+html[data-proto='c'] [data-poster='Tutoring'] { --p: #2f49d1; --i: #ffffff; }
+html[data-proto='c'] [data-poster='Environmental'] { --p: #1f7a48; --i: #ffffff; }
+html[data-proto='c'] [data-poster='Animal Care'] { --p: #f5b82e; }
+html[data-proto='c'] [data-poster='Senior Care'] { --p: #c9a4f2; }
+html[data-proto='c'] [data-poster='Fundraising'] { --p: #f48fb1; }
+html[data-proto='c'] [data-poster='Event Support'] { --p: #86c5ea; }
+html[data-proto='c'] [data-poster='Health'] { --p: #0d6e74; --i: #ffffff; }
+
+/* .c-paper paints a surface in its poster's colour and re-aims every token at it, so buttons and focus follow. */
+html[data-proto='c'] .c-paper {
+  --background: var(--p);
+  --foreground: var(--i);
+  --card: var(--p);
+  --text-2: var(--i);
+  --muted-foreground: var(--i);
+  --primary: var(--i);
+  --primary-foreground: var(--p);
+  --accent: color-mix(in srgb, var(--i) 12%, var(--p));
+  --accent-foreground: var(--i);
+  --border: color-mix(in srgb, var(--i) 40%, transparent);
+  --input: var(--i);
+  --ring: var(--i);
+  --warning: var(--i);
+  background: var(--p);
+  color: var(--i);
+}
+/* The one loud slab on a page: ink with light text (dark theme: the reverse). */
+html[data-proto='c'] .c-ink {
+  background: var(--c-slab);
+  color: var(--foreground);
+  --c-slab: #121a16;
+  --background: #121a16;
+  --foreground: #ffffff;
+  --text-2: #d4dad1;
+  --muted-foreground: #b9c2bb;
+  --primary: #ffffff;
+  --primary-foreground: #121a16;
+  --accent: #2c3630;
+  --accent-foreground: #ffffff;
+  --border: rgb(255 255 255 / 0.25);
+  --input: rgb(255 255 255 / 0.6);
+  --ring: #ffffff;
+}
+html[data-proto='c'].dark .c-ink {
+  --c-slab: #eef2ec;
+  --background: #eef2ec;
+  --foreground: #111613;
+  --text-2: #3d4842;
+  --muted-foreground: #4d5852;
+  --primary: #111613;
+  --primary-foreground: #eef2ec;
+  --accent: #d4dad1;
+  --accent-foreground: #111613;
+  --border: rgb(18 26 22 / 0.25);
+  --input: rgb(18 26 22 / 0.6);
+  --ring: #111613;
+}
+
+/* ---- Shape. Soft cut paper: a flyer is rounded at the top and ends in round tabs, a sheet is rounded all round. ---- */
+html[data-proto='c'] .c-sheet { border-radius: 1rem; overflow: clip; }
+html[data-proto='c'] .c-ink:is(section) { border-radius: 1.25rem; }
+html[data-proto='c'] .c-poster { --c-corner: 1.125rem; }
+html[data-proto='c'] a.c-poster { --c-corner: 0.625rem; }
+html[data-proto='c'] .c-poster > :first-child { border-radius: var(--c-corner) var(--c-corner) 0 0; }
+html[data-proto='c'] .c-poster > :only-child { border-radius: var(--c-corner); }
+html[data-proto='c'] .c-poster h3 > a::after,
+html[data-proto='c'] .c-poster h2 > a::after { border-radius: var(--c-corner) var(--c-corner) 0.5rem 0.5rem; }
+
+/* ---- Buttons ---- */
+html[data-proto='c'] [data-slot='button'] { box-shadow: none; border-radius: 999px; }
+html[data-proto='c'] [data-slot='button'].h-auto { border-radius: 1rem; }
+html[data-proto='c'] [data-slot='button'][data-variant='outline'] {
+  background: transparent;
+  border-color: var(--input);
+}
+html[data-proto='c'] [data-slot='button'][data-variant='outline']:hover { background: var(--accent); }
+html[data-proto='c'] :is(.c-paper, .c-ink) [data-slot='button'][data-variant='default']:hover {
+  background: color-mix(in srgb, var(--primary) 84%, var(--background));
+}
+html[data-proto='c'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  background: var(--card);
+  box-shadow: none;
+}
+
+/* ---- Type. Allo only; the drama is size and weight. ---- */
+html[data-proto='c'] .c-h1 {
+  font-size: clamp(2.6rem, 5.4vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+html[data-proto='c'] .c-wall-heading {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  padding: clamp(20px, 4vh, 36px) 0 24px;
+}
+html[data-proto='c'] .c-h2 {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+html[data-proto='c'] .c-title {
+  font-size: 1.375rem;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+html[data-proto='c'] .c-num {
+  font-weight: 800;
+  margin-left: -0.04em; /* optical: the digit's edge, not its box, lines up with the text under it */
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+  font-variant-numeric: lining-nums;
+}
+
+/* ---- Tear-off tabs ---- */
+html[data-proto='c'] .c-tab { position: relative; min-width: 0; flex: 1 1 0; height: 100%; }
+html[data-proto='c'] .c-stub,
+html[data-proto='c'] .c-strip { position: absolute; inset: 0; background: var(--p); }
+html[data-proto='c'] .c-stub {
+  bottom: auto;
+  height: max(4px, 28%);
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+/* Torn at different lengths, always with round ends. */
+html[data-proto='c'] .c-tab:nth-child(even) .c-stub { height: max(3px, 18%); }
+html[data-proto='c'] .c-strip {
+  border-radius: 0 0 0.75rem 0.75rem;
+  transform-origin: top center;
+  transition:
+    transform var(--transition-duration-leave) var(--ease-snappy),
+    opacity var(--transition-duration-leave) var(--ease-glide);
+}
+html[data-proto='c'] .c-strip[data-torn] { transform: translateY(110%) rotate(9deg); opacity: 0; }
+/* Yours is always the wall's own ink, so it stands out from every poster colour in both themes. */
+html[data-proto='c'] .c-strip[data-mine] { background: #121a16; color: #ffffff; }
+html[data-proto='c'].dark .c-strip[data-mine] { background: #eef2ec; color: #111613; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-proto='c'] .c-poster:has(a:hover, button:hover) .c-strip[data-next] { transform: rotate(5deg); }
+}
+html[data-proto='c'] [data-proto-switcher] { opacity: 0.9; }
+/* Month bars: the app's chart, with this design's rounder tops. */
+html[data-proto='c'] .border-b.border-input > .absolute.bottom-0 { border-top-left-radius: 0.75rem; border-top-right-radius: 0.75rem; }

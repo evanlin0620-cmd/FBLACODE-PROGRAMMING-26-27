@@ -1,28 +1,39 @@
-# Turnout handoff (updated 2026-12-27)
+# Turnout handoff (updated 2026-12-28)
 
 What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
 
 ## State
 
-Everything below is pushed to `main`.
+The redesign below and the tests for it are **not committed**: nothing since `2eeaa6f` is. Ask the user before committing. `prototypes/ui-2026-12-27/shots` is 54 MB of screenshots; leave it out of the commit or shrink it first.
 
-Checks, from `app/`, run on 2026-12-27 with everything in place:
+Checks, from `app/`, run on 2026-12-28 on the redesign:
 
 | Check | Result | Took |
 |---|---|---|
 | `npm run check` (types, 200 unit tests, lint) | passes | 12 s |
-| `npm run test:e2e` | 16 passed | 33 s |
-| `npm run test:qa` | 16 passed, none skipped | 66 s |
-| `npm run test:breaks` | 0 breaks | 65 s |
-| `npm run test:gate` | passes: 0 findings in 180 states | 7 min |
+| `npm run test:e2e` | 20 passed | 40 s |
+| `npm run test:qa` | 16 passed | 63 s |
+| `npm run test:breaks` | 0 breaks | 72 s |
+| `npm run test:gate` | passes: 0 findings in 180 states | 6 min |
 
-## Colours, 2026-12-24
+## The design: "Settled" on warm paper, 2026-12-28
 
-The light theme is a deep green sidebar and sign-in panel (#143121) around a lighter warm page (#f6f2ea). Before, it was tan on cream. In a blind comparison 11 of 12 AI judges put it first, all calling the preference mild. Surfaces in that green take the `on-green` class, and the text inside them follows. Dark is unchanged apart from slightly more vivid activity dots and bars. Rules are in `app/DESIGN.md`; the test, its limits and the old values are in `docs/history.md`. `app/.impeccable/design.json` still describes the 2026-11 look, so don't trust its colours. With large text the "Try as…" tiles move onto the light card, where they were nearly invisible and wider than the form; both fixed. Sidebar rows hover in 60% of the current row's fill, since the old 4% tint barely showed on the green.
+Prototype E (Settled) with G's pull-a-tab sign-up is the whole app: green sidebar, one bold coloured flyer per shift. The user then asked for the old look and animations back, blended in. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`.
 
-## Dashboards and graphs, 2026-12-27
+- **Back from the old app:** the warm paper page and hairline cards (warm charcoal in dark), the sign-in clipboard that fills in by hand, the serif for a person's name and the welcome, the Who's going grid, the profile card with laurels, the certificate preview that fills in, tally marks that draw, numbers that count up, bars that grow.
+- **New from blending:** each flyer has its activity icon as a large cropped picture.
+- **First-time motion plays once** per login or launch and never blocks typing. The coordinator's Hours given waits until it is scrolled into view.
+- **Pull a tab:** drag a tab off a flyer and let go to sign up, on Find a shift, the shift page and Home. A short pull, Escape, scrolling or pushing it back does nothing. The Sign up button does the same by click or keyboard.
+- **Keyboard focus** stays put after signing up, cancelling, Undo, approving and saving the profile.
+- **Names:** Browse is "Find a shift", Hour approvals is "Hours to check", Impact is the coordinator's Home, and a rejected entry is "Sent back".
+- **Prototypes:** `npm run prototype` is gone. The code is archived in `prototypes/ui-2026-12-27/source/`; `app/out-proto-all` is a ready build of it (ignored by git).
+- **Still describing an older look:** `docs/inside-turnout.html`, `app/.21st/design.json`, `app/.impeccable/`. Don't trust their colours or screens.
 
-Impact opens with one "Shifts that need people" list beside the review stack. Hours by month is the same labelled bar chart on Impact, Reports and the PDF. Suggestions show one plain reason instead of scores. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`. Left for later: a two-column volunteer home.
+**Critique, 2026-12-29:** eight fresh critics reviewed this design. Ranked findings, none fixed yet, are in `docs/qa/redesign-critique-2026-12-29.md`; the user is choosing.
+
+Known: Back from a shift page returns to the top of Find a shift, not to where you were. A message at the bottom right can cover part of a flyer for a few seconds. A single 40-letter surname still splits on a certificate.
+
+Ideas not built: Back keeps your place and filters, and the flyer flies back to it; the flyer picked at sign-up flies into Home; Undo on the waitlist message; a "needs people" filter in Activities; Sign up visible without scrolling at 960×640.
 
 ## Sign-up and design pass, 2026-12-25
 
@@ -33,7 +44,7 @@ Sign-up ranks all upcoming shifts by what the person picked, shows the best eigh
 Ten AI testers went through the whole app as new users. The ranked findings are in `docs/qa/first-time-users-2026-12-23.md`. **All 16 and the smaller ones are fixed** (the second half on 2026-12-24). Not built, because they are new features: adding hours for someone, roster edits and no-shows, repeating shifts, real email.
 
 - **Accounts:** My account (in the account menu) changes your email and password, and a coordinator's name. A coordinator resets a volunteer's password from the volunteer's record (under Profile). The example's two "Try as…" accounts refuse both. Nobody can reset a coordinator's password, so an organization with one coordinator who forgets it is locked out.
-- **Taking back an approval:** Hour approvals → Approved → Reopen, with a reason. A certificate already issued still lists those hours and still verifies.
+- **Taking back an approval:** Hours to check → Approved → Reopen, with a reason. A certificate already issued still lists those hours and still verifies.
 - **Unsaved forms** (activity, My profile) ask before a link, Back or Log out drops them. Closing the window does not ask.
 - **Certificates** have hand-written lines for a signature and a contact. Asking again with nothing changed shows the same certificate and code. A coordinator's opens on its own page with Save as PDF.
 - **Suggestions** leave out shifts that overlap one already held, and need some availability or interest, not only skill points. The example has one shift nobody joined ("Blood Drive Welcome Desk"), so Maria always gets one.
@@ -64,17 +75,17 @@ The agent rules and guides were checked against the app and corrected; the list 
 
 ## Watch for
 
-- **`test:gate` dropped frames, recalibrated 2026-12-25.** It fails when motion freezes over 120 ms (sign-in: 150) or over 40% of 24 or more animated frames drop. The limits sit just above today's worst, so they catch a screen getting worse; they do not say today's stalls are fine. Every state's numbers are in `app/tests/qa/out/gate-frames.json`. Run it with no game open and don't minimise the app window: a minimised window draws nothing, and the run then fails for judging too few states.
-- **Real stalls, open.** Longest freeze over six full runs at 240 Hz: sign-in at 1440 wide 92 to 117 ms, the shift sheet up to 88, the first visit to My hours about 60 (under 10 on the second). Nobody has complained; a lighter clipboard animation is the first thing to try.
+- **One gate failure not explained, 2026-12-28.** In one full run, `1440-light admin review approve` could not press Approve on the coordinator's Home. The screens repeated alone passed, 59 tries at that step passed, and see the State table for the next full run. The gate now prints the full reason, so read it if this comes back.
+- **`npm run dev` opens the real data** in `%APPDATA%/ServeHub` unless `SERVEHUB_DATA_DIR` points somewhere else. An agent did this on 2026-12-28: the app upgraded the database (a `plan` column on `signups`, a change to `certificates`). No rows were lost or changed.
+- **`test:gate` dropped frames, recalibrated 2026-12-25.** It fails when motion freezes over 120 ms (sign-in: 150) or over 40% of 24 or more animated frames drop. The limits sit just above today's worst, so they catch a screen getting worse; they do not say today's stalls are fine. Since 2026-12-28 the gate sizes the real window as well as the page: before, motion below the small window's edge counted as all dropped. Every state's numbers are in `app/tests/qa/out/gate-frames.json`. Run it with no game open and don't minimise the app window: a minimised window draws nothing, and the run then fails for judging too few states.
 - After a change to printing, run `pdftotext file.pdf -` on a saved PDF: numbers and "a" once went missing from the copied text.
 - `mojo ... rejected by interface blink.mojom.WidgetHost` in a break sweep. Seen twice, both times while Help loaded in a full sweep, never in 9 runs of Help alone, with the page correct. It's a Chromium log line, so the harness prints it and doesn't fail. Look again if it shows up on another page.
 - Certificates issued before `9b31e74` have no saved names and show today's.
 - `scoreActivity` notes speak to the volunteer. `suggestVolunteers` rewrites them into the third person, and `fill-shift.test.ts` pins that wording.
-- In the Impact review panel (a flex column), a block with `mx-auto` also needs `w-full`, or it shrinks to its text.
-- `EntryLedger` takes `rows` plus `limit` on purpose: a `Paged` object is new on every render and would defeat its `memo`.
 
 ## Not checked
 
+- A real touchscreen (pulling tabs), a screen reader, a slow computer.
 - 200% zoom, and the sign-up steps after "pick", with worst-case data.
 
 ## The user's decisions
@@ -84,4 +95,4 @@ Don't build these unasked.
 - **Allo stays** as the typeface (2026-12-23), after a comparison with six others on four real screens.
 - **Full-year PDF.** The target is 10 s. It was logged at about 14 s, but measured 6.3 to 7.2 s on 2026-12-22 (9.1 s at the end of a full QA run), so a dedicated print document may not be needed.
 - **A 375px phone layout** isn't possible while the window minimum is 960px.
-- **Mono type** is now only for codes, keycaps and the clipboard. The user was told and hasn't objected.
+- **Mono type** is now only for codes and keycaps. The user was told and hasn't objected.

@@ -2,6 +2,67 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## The old look and motion blended back in, 2026-12-28
+
+- **Asked for:** bring back the old visuals and animations and blend them with Settled. Opus and Astra built the hard parts, Sol the documents.
+- **Kept out on purpose:** moving sidebar selection, search results or theme; an entrance on every profile visit; animated laurels; fading unread dots and colours; dragging to throw hour logs. They repeat too often or explain nothing.
+- **The critic** judged it one design that answers the request, and found 14 problems. 13 are fixed, among them: approving or sending back hours stretched the flyers beside the stack; a volunteer with no approved hours was offered a certificate; Hours given animated below the window; long names broke badly; saving the profile lost keyboard focus; sign-up steps printed over each other. Left: Back loses your place in the list, which is older than this work.
+- **Fixed after it:** two figures with one React key left an invisible copy that pushed a line of text to the right.
+
+The section it replaced in `handoff.md`:
+
+### The redesign "Settled", 2026-12-28
+
+The user picked prototype E (Settled) with G's pull-a-tab sign-up, and it is now the whole app: green sidebar, white page, one bold coloured flyer per shift. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`.
+
+- **Pull a tab:** drag a tab off a flyer and let go to sign up, on Find a shift, the shift page and Home. A short pull, Escape, scrolling or pushing it back does nothing. The Sign up button does the same by click or keyboard.
+- **Bright flash fixed.** Opening a shift no longer lights up the window. In light mode a page still shows about three blank white frames while it loads.
+- **Keyboard focus** stays put after signing up, cancelling, Undo and approving.
+- **New names:** Browse is "Find a shift", Hour approvals is "Hours to check", Impact is the coordinator's Home, and a rejected entry is "Sent back".
+- **Prototypes:** `npm run prototype` is gone. The code is archived in `prototypes/ui-2026-12-27/source/`; `app/out-proto-all` is a ready build of it (ignored by git).
+- **Still describing an older look:** `docs/inside-turnout.html`, `app/.21st/design.json`, `app/.impeccable/`. Don't trust their colours or screens.
+
+Ideas from the critic, not built: fly back to the same flyer on Back with filters and scroll kept; Undo on the waitlist message; a "needs people" filter in Activities; Sign up visible without scrolling at 960×640. Known: a message at the bottom right can cover part of a flyer for a few seconds.
+
+## The redesign built into the app, 2026-12-28
+
+- **Why Settled:** the user liked C's flyers and A's calm; the critic ranked E first for volunteers, coordinators and judges. G's pull-tab was added to it.
+- **The bright flash:** `main.css` blended the old and new page with `plus-lighter` in view transitions, so the two pictures added up to near white. The old page is now hidden at once and the new one drawn normally. `tests/e2e/pull-tab.spec.ts` guards it.
+- **One critic round** found lost keyboard focus, a pull that could be lost if the page closed mid-pull, and every flyer flying when one was clicked. All fixed.
+- **Extreme data** then broke long hour totals, "Top activities", the hours column on Hours to check, and the Outbox (10,825 elements at once). All fixed; the Outbox now loads in pages.
+- **The gate's last failure was the gate's own.** It simulated a 1440×900 page in a 1280×800 window, so "More options" animated below the visible edge and 48 of 48 frames counted as dropped. In a real 1440×900 window it was 0 of 49.
+
+The sections it replaced in `handoff.md`:
+
+### Colours, 2026-12-24
+
+The light theme is a deep green sidebar and sign-in panel (#143121) around a lighter warm page (#f6f2ea). Before, it was tan on cream. In a blind comparison 11 of 12 AI judges put it first, all calling the preference mild. Surfaces in that green take the `on-green` class, and the text inside them follows. Dark is unchanged apart from slightly more vivid activity dots and bars. Rules are in `app/DESIGN.md`; the test, its limits and the old values are in `docs/history.md`. `app/.impeccable/design.json` still describes the 2026-11 look, so don't trust its colours. With large text the "Try as…" tiles move onto the light card, where they were nearly invisible and wider than the form; both fixed. Sidebar rows hover in 60% of the current row's fill, since the old 4% tint barely showed on the green.
+
+### Whole-app UI prototype, 2026-12-28 (not committed, waiting for the user's pick)
+
+`cd app && npm run prototype` (temp data) shows today's app (A) beside four whole-app redesigns; switch with the pink bar or Alt+Left/Right. The user liked C's look and A's calm and smooth motion, and found B sloppy and crowded. So round two mixes A and C:
+
+- **E Settled:** A's green sidebar and calm pages, C's bold flyers. The critic ranked it first for volunteers, coordinators and judges.
+- **F Cut-outs:** a cut-paper picture for each activity type, ink and yellow controls. No swipe stack for hours.
+- **G In the hand:** pull a tab off a flyer to sign up, throw hour logs left or right.
+- **C Noticeboard** stays for reference. B and D are out of the switcher, code still in `b/` and `d/`.
+
+Suggested final: E, plus G's pull-tab on its flyers. Side by side: `prototypes/ui-2026-12-27/shots/compare.jpg`. Code in `app/src/renderer/src/prototype/` (each variant's rules in its `LANGUAGE.md`); briefs, the catalogue of A's animations and the screenshot script in `prototypes/ui-2026-12-27/`. Normal builds contain none of it; lint and `motion-timing.test.ts` skip that folder. Once one is picked, rebuild it properly in the real app, then move the prototype to a throwaway branch.
+
+**Bug in today's app, not fixed (ask the user):** opening a shift flashes the whole window bright, worst in dark. `main.css` blends the old and new page with `plus-lighter` during view transitions; E, F and G turn that off for the page (`::view-transition-old(root)`).
+
+**Keyboard focus, also in today's app, not fixed:** focus drops to the page body once a cancelled sign-up is sent, after signing up from the list (E, F) and after approving with Enter on E's home stack and F's rows. Fix it in the rebuild. Behaviour of E, F and G was tested in the running app on 2026-12-28; not tested: a real touchscreen, a screen reader, a slow computer. G loses a decision if the app crashes in the 6 s before it saves.
+
+### Dashboards and graphs, 2026-12-27
+
+Impact opens with one "Shifts that need people" list beside the review stack. Hours by month is the same labelled bar chart on Impact, Reports and the PDF. Suggestions show one plain reason instead of scores. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`. Left for later: a two-column volunteer home.
+
+## UI prototype, round one, 2026-12-27
+
+Three throwaway redesigns beside today's UI: B Workbench, C Noticeboard, D One thing at a time. `cd app && npm run prototype` (temp data), switch with the pink bar or Alt+Left/Right. Code in `app/src/renderer/src/prototype/`, brief and screenshot script in `prototypes/ui-2026-12-27/`. Normal builds contain none of it; lint and `motion-timing.test.ts` skip that folder. Once one is picked, rebuild it properly in the real app, then move the prototype to a throwaway branch.
+
+All three were then reworked against two reels the user picked: rounded shapes that suit a friendly nonprofit, and no pile-up of "AI slop" signs (arrows, dots between words, labels above headings, coloured left borders). The rules are in the brief under "Shape and AI slop". Today's app was not changed.
+
 ## Dashboards and graphs after a newcomer critique, 2026-12-27
 
 Six AI reviewers who knew nothing about the app were shown the screens, dashboards and graphs most of all. Two more (Codex) failed partway. They are not real users. The user approved three packages.

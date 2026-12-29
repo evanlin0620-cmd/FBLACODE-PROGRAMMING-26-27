@@ -18,6 +18,8 @@ Read only what the task needs:
 Working here:
 
 - Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.
+- "When you think you’re done, treat that as your first draft. Have a fresh subagent critique it like a picky expert would, and then take another full pass." Limits: one round; skip it for questions and trivial edits, and if you are a subagent; give the critic the request and the result, not your reasoning; check each finding before acting on it, and tell the user about ideas that would add scope instead of building them; re-run the checks after any change.
+- Large, long tasks: use a swarm (the user asked for this as standing practice, 2026-12-28). The newest Opus (now 5.6) and the newest Astra (now 6.3) take the medium-to-large, focused and hard parts, and lead the smaller models. Sonnet 5.6 and Sol take low-to-moderate parts. Haiku 5.5 takes menial work such as sweeps, renames and screenshots. Ordinary tasks need no swarm. Subagents delegate further only when their brief says so.
 - Windows, Git Bash and PowerShell. For multi-file text edits use your edit tool or a Node script file: PowerShell 5.1 text cmdlets corrupt UTF-8 punctuation, and inline `node -e` loses backticks in Git Bash.
 - Commit and push only when asked. Work on `main`. Other sessions push to it too: fetch first, never force-push.
 - Never touch the real data in `%APPDATA%/ServeHub`. Tests use temp folders through `SERVEHUB_DATA_DIR`.

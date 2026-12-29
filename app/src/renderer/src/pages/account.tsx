@@ -1,13 +1,16 @@
-/** My account, for both roles: the email someone signs in with, and their password. */
+/**
+ * My account, for both roles: two panels side by side, the email someone signs in with and
+ * their password. Forms, checks and messages are the current page's.
+ */
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FieldGroup } from '@/components/ui/field'
 import { FormField } from '@/components/form'
-import { PageBody, PageHeader, Panel } from '@/components/page'
 import { useLiveCheck, useMutation } from '@/lib/hooks'
 import { useSession, useUser } from '@/lib/session'
 import { accountSchema, changePasswordSchema } from '@shared/schemas'
+import { Masthead, Page, Panel } from '@/components/kit'
 
 function SignInDetails(): React.JSX.Element {
   const user = useUser()
@@ -29,59 +32,54 @@ function SignInDetails(): React.JSX.Element {
     setForm({ fullName: u.fullName, email: u.email, currentPassword: '' })
   }
   return (
-    <Panel
-      title={user.role === 'admin' ? 'Name and email' : 'Email'}
-      description="The email is what you sign in with."
-    >
-      <form onSubmit={submit} noValidate>
-        <FieldGroup className="gap-4">
-          {/* A volunteer's name is part of My profile. */}
-          {user.role === 'admin' && (
-            <FormField label="Full name" error={check.error('fullName')}>
+      <Panel className="p-6">
+        <h2 className="type-section">{user.role === 'admin' ? 'Name and email' : 'Email'}</h2>
+        <p className="mt-1 text-sm text-text-2">The email is what you sign in with.</p>
+        <form onSubmit={submit} noValidate className="mt-5">
+          <FieldGroup className="gap-4">
+            {/* A volunteer's name is part of My profile. */}
+            {user.role === 'admin' && (
+              <FormField label="Full name" error={check.error('fullName')}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    autoComplete="name"
+                    value={form.fullName}
+                    onChange={set('fullName')}
+                    onBlur={check.touch('fullName')}
+                  />
+                )}
+              </FormField>
+            )}
+            <FormField label="Email" error={check.error('email')}>
               {(p) => (
                 <Input
                   {...p}
-                  autoComplete="name"
-                  value={form.fullName}
-                  onChange={set('fullName')}
-                  onBlur={check.touch('fullName')}
+                  type="email"
+                  autoComplete="username"
+                  value={form.email}
+                  onChange={set('email')}
+                  onBlur={check.touch('email')}
                 />
               )}
             </FormField>
-          )}
-          <FormField label="Email" error={check.error('email')}>
-            {(p) => (
-              <Input
-                {...p}
-                type="email"
-                autoComplete="username"
-                value={form.email}
-                onChange={set('email')}
-                onBlur={check.touch('email')}
-              />
-            )}
-          </FormField>
-          <FormField
-            label="Current password"
-            error={check.error('currentPassword')}
-            hint="To check it’s you."
-          >
-            {(p) => (
-              <Input
-                {...p}
-                type="password"
-                autoComplete="current-password"
-                value={form.currentPassword}
-                onChange={set('currentPassword')}
-              />
-            )}
-          </FormField>
-          <Button type="submit" className="w-fit" pending={save.pending}>
-            Save changes
-          </Button>
-        </FieldGroup>
-      </form>
-    </Panel>
+            <FormField label="Current password" error={check.error('currentPassword')} hint="To check it’s you.">
+              {(p) => (
+                <Input
+                  {...p}
+                  type="password"
+                  autoComplete="current-password"
+                  value={form.currentPassword}
+                  onChange={set('currentPassword')}
+                />
+              )}
+            </FormField>
+            <Button type="submit" className="w-fit" pending={save.pending}>
+              Save changes
+            </Button>
+          </FieldGroup>
+        </form>
+      </Panel>
   )
 }
 
@@ -93,12 +91,7 @@ function Password(): React.JSX.Element {
   const check = useLiveCheck(changePasswordSchema, form, save.fieldErrors, {
     confirmPassword: form.confirmPassword !== form.password ? 'Passwords do not match' : undefined
   })
-  const field = (
-    k: keyof typeof form,
-    label: string,
-    autoComplete: string,
-    hint?: string
-  ): React.JSX.Element => (
+  const field = (k: keyof typeof form, label: string, autoComplete: string, hint?: string): React.JSX.Element => (
     <FormField label={label} error={check.error(k)} hint={hint}>
       {(p) => (
         <Input
@@ -123,34 +116,32 @@ function Password(): React.JSX.Element {
     setForm(BLANK)
   }
   return (
-    <Panel title="Password" description="If you forget it, a coordinator can set a new one.">
-      <form onSubmit={submit} noValidate>
-        <FieldGroup className="gap-4">
-          {field('currentPassword', 'Current password', 'current-password')}
-          {field(
-            'password',
-            'New password',
-            'new-password',
-            'At least 8 characters, with a letter and a number.'
-          )}
-          {field('confirmPassword', 'Type it again', 'new-password')}
-          <Button type="submit" className="w-fit" pending={save.pending}>
-            Change password
-          </Button>
-        </FieldGroup>
-      </form>
-    </Panel>
+      <Panel className="p-6">
+        <h2 className="type-section">Password</h2>
+        <p className="mt-1 text-sm text-text-2">If you forget it, a coordinator can set a new one.</p>
+        <form onSubmit={submit} noValidate className="mt-5">
+          <FieldGroup className="gap-4">
+            {field('currentPassword', 'Current password', 'current-password')}
+            {field('password', 'New password', 'new-password', 'At least 8 characters, with a letter and a number.')}
+            {field('confirmPassword', 'Type it again', 'new-password')}
+            {/* The one solid button is the details' save; this one is outlined so the page keeps a single primary action. */}
+            <Button type="submit" variant="outline" className="w-fit" pending={save.pending}>
+              Change password
+            </Button>
+          </FieldGroup>
+        </form>
+      </Panel>
   )
 }
 
 export function AccountPage(): React.JSX.Element {
   return (
-    <>
-      <PageHeader title="My account" subtitle="How you sign in to Turnout." />
-      <PageBody className="mx-0 grid max-w-[1000px] items-start gap-5 lg:grid-cols-2">
+    <Page>
+      <Masthead title="My account" sub="How you sign in to Turnout." />
+      <div className="grid grid-cols-1 gap-5 max-lg:max-w-[640px] lg:grid-cols-2">
         <SignInDetails />
         <Password />
-      </PageBody>
-    </>
+      </div>
+    </Page>
   )
 }

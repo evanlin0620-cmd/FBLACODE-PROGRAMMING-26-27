@@ -3,7 +3,7 @@
  * They keep loading, error, and field-error state in one place so every
  * screen handles them the same way.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
@@ -133,6 +133,31 @@ export function usePageTitle(title: string): void {
   useEffect(() => {
     document.title = `${title} · Turnout`
   }, [title])
+}
+
+/**
+ * Keeps a keyboard user where they were when the control they pressed goes away: Sign up becomes Cancel, an approved
+ * card leaves the stack, a cancelled row disappears. Left alone, focus drops to the page body and Tab starts over.
+ * Goes to `to()`, or the first button left in `box`; waits while `busy`, since a disabled button can't take focus.
+ */
+export function useKeepFocus(box: RefObject<HTMLElement | null>, busy: boolean, to?: () => HTMLElement | null | undefined): void {
+  const inside = useRef(false)
+  useEffect(() => {
+    const note = (e: Event): void => {
+      inside.current = box.current?.contains(e.target as Node) ?? false
+    }
+    document.addEventListener('focusin', note)
+    document.addEventListener('pointerdown', note) // a click on empty page lets go of the focus on purpose
+    return () => {
+      document.removeEventListener('focusin', note)
+      document.removeEventListener('pointerdown', note)
+    }
+  }, [box])
+  // After every render: the control can go at any of them.
+  useLayoutEffect(() => {
+    if (busy || !inside.current || document.activeElement !== document.body) return
+    ;(to?.() ?? box.current?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true })
+  })
 }
 
 /** Tells the sidebar to reload its badge counts (after approving hours in place, say). */

@@ -1,0 +1,9 @@
+/* The certificate prints whole: undo the two-pane scroll frame around it. */
+@media print {
+  html[data-proto="b"] .wb-desk:has(.wb-cert),
+  html[data-proto="b"] .wb-desk:has(.wb-cert) .wb-left {display:block;height:auto}
+  html[data-proto="b"] .wb-desk:has(.wb-cert) :is(.wb-heading,.wb-detail) {display:none}
+  html[data-proto="b"] .wb-cert {overflow:visible;padding:0}
+}
+/* The page heading already divides the first section off. */
+html[data-proto="b"] :is(.wb-body,#wb-profile)>.wb-section:first-child {border:0;margin-top:0;padding-top:0}

@@ -6,8 +6,8 @@ import { inflateSync } from 'node:zlib'
 import { launch } from './app'
 
 async function signIn(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^Try as a volunteer/ }).click()
-  await expect(page.getByRole('region', { name: 'Your agenda' })).toBeVisible()
+  await page.getByRole('button', { name: 'A volunteer', exact: true }).click()
+  await expect(page).toHaveTitle('Home · Turnout') // set once the page has its data
 }
 
 test('saved certificate has white page margins', async () => {
@@ -38,12 +38,12 @@ test('saved certificate has white page margins', async () => {
 
 const shift = 'Holiday Meal Prep'
 const confirmed = (page: Page) =>
-  page.getByRole('region', { name: 'Your agenda' }).getByRole('button', { name: `${shift}, shift details` })
+  page.locator('main .flyer').filter({ hasText: shift }).filter({ hasText: 'You’re in' })
 
 async function cancelShift(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await signIn(page)
-  await expect(confirmed(page)).toBeVisible()
+  await expect(confirmed(page).first()).toBeVisible()
   await page.getByRole('link', { name: 'My shifts', exact: true }).click()
   await page.getByRole('button', { name: `Cancel sign-up for ${shift}` }).click()
   await expect(page.getByRole('button', { name: `Undo: keep ${shift}` })).toBeVisible()
@@ -89,12 +89,12 @@ test('a cancellation that fails while logging out is not lost silently', async (
   }
 })
 
-test('Dashboard updates when a cancellation finishes after navigation', async () => {
+test('Home updates when a cancellation finishes after navigation', async () => {
   const { app, page } = await launch()
   try {
     await cancelShift(page)
-    await page.getByRole('link', { name: 'Dashboard' }).click()
-    await expect(page.getByRole('region', { name: 'Your agenda' })).toBeVisible()
+    await page.getByRole('link', { name: 'Home', exact: true }).click()
+    await expect(page).toHaveTitle('Home · Turnout')
     await expect(confirmed(page)).toHaveCount(0, { timeout: 8000 })
   } finally {
     await app.close()

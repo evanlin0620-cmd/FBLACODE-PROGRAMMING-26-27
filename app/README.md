@@ -27,7 +27,7 @@ These test accounts exist only in the example organization's data, which is alwa
 | Admin | admin@servehub.test | ServeHub2026 |
 | Volunteer | maria@servehub.test | Volunteer2026 |
 
-The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@servehub.test) use the same volunteer password. While the example is loaded, the sign-in screen also has one-click **Try as a volunteer** and **Try as a coordinator** buttons.
+The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@servehub.test) use the same volunteer password. While the example is loaded, the sign-in screen also has one-click **A volunteer** and **A coordinator** buttons.
 
 ## How it meets the prompt
 
@@ -36,20 +36,20 @@ The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@
 | Volunteer profiles: contact info, skills, availability, interests | My profile (`pages/volunteer/profile.tsx`, `services/profiles.ts`) |
 | Track completed hours | My hours, plus the dashboard's hour tally toward a personal goal and a reminder of finished shifts still owed hours |
 | Admin can create, update, and delete activities | Activities (`pages/admin/activities.tsx`, `services/activities.ts`). Delete is refused once hours are logged; cancel instead. |
-| Volunteers browse and sign up for shifts | Find activities, then Sign up |
-| Log hours; admin approves or rejects | My hours and Hour approvals (bulk approve; rejecting, or reopening an approval, requires a reason) |
+| Volunteers browse and sign up for shifts | Find a shift, then Sign up |
+| Log hours; admin approves or rejects | My hours and Hours to check (bulk approve; rejecting, or reopening an approval, requires a reason) |
 | Community Service certificate | My hours → Get my certificate (saved as a PDF, with a verification code) |
-| Search activities by date, skill, or type | Find activities filters |
+| Search activities by date, skill, or type | Find a shift filters |
 | Search volunteers by name or skill | Volunteers ("Spanish" finds translators) |
 | Data saved when the app closes | SQLite file in the user's app-data folder (`src/main/db`) |
 | Secure login and role-based access | Salted scrypt password hashes. Every backend call checks the role (`services/context.ts`). People change their own password in My account; a coordinator can reset a volunteer's. |
 | Validation and no crashes | zod rules check format; services check meaning (see below). Errors show under the field or as a message, never a crash. |
 | Bonus: email simulator | Every confirmation, waitlist move, and approval goes to Notifications. Admins see all of them in Email outbox. |
-| Bonus: data visualization | Impact dashboard and Reports charts |
+| Bonus: data visualization | Charts on the coordinator home and in Reports |
 | Bonus: waitlist | A full shift puts new sign-ups on a waitlist. When someone cancels, the first person moves up automatically and is notified. |
 
 Extras for the rating sheet:
-- **Intelligent features:** "Recommended for you" scores each shift out of 100 and explains why (skills 50, availability 30, interests 20). The Help assistant answers typed questions offline (`src/shared/help.ts`).
+- **Intelligent features:** "Suggested for you" scores each shift out of 100 (skills 50, availability 30, interests 20) and shows the strongest reason. Coordinators see the score when they look for volunteers. The Help assistant answers typed questions offline (`src/shared/help.ts`).
 - **Customizable reports:** filter by date range, activity type, and volunteer, then export to CSV or PDF.
 - **Audit log:** records who approved, edited, or cancelled what.
 - **Accessibility:** every input has a label, errors are announced to screen readers, focus rings are visible, it works by keyboard (`/` jumps to search, `?` opens Help), dark mode is available, and nothing relies on color alone.
@@ -73,7 +73,7 @@ Renderer (React UI)  --window.api.call(name, input)-->  Main process
 - **TypeScript** everywhere, so the UI and backend share one set of types (`src/shared/api.ts` lists every call).
 - **Electron** with `contextIsolation`, `sandbox`, and no `nodeIntegration`. The UI can only call the approved API.
 - **SQLite** through Node's built-in `node:sqlite`, so there is no native package to compile. Sign-ups run in a transaction (`BEGIN IMMEDIATE`), so two people can't take the last spot at once.
-- **React + Tailwind + shadcn/ui** for the interface. The design comes from the team's Figma mockups (see `../docs/design/figma.md`) and is documented in `DESIGN.md`.
+- **React + Tailwind + shadcn/ui** for the interface. The design is documented in `DESIGN.md`. It started from the team's Figma mockups (see `../docs/design/figma.md`) and has changed since.
 
 ```
 src/

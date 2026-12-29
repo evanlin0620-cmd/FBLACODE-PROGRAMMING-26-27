@@ -1,5 +1,5 @@
 /**
- * A small spring for things you can grab: the shift sheet.
+ * A small spring for things you can grab: the flyer sheet and the tab you pull to sign up.
  * Tuned with Apple's two numbers (damping ratio and response, from "Designing Fluid Interfaces") instead of
  * mass and stiffness. It always re-targets from where it is and how fast it's moving, so an animation can be
  * caught and thrown again mid-flight without a jump. With reduced motion it lands at once.

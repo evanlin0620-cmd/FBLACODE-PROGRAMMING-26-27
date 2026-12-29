@@ -36,6 +36,7 @@ function probe(): Finding[] {
   }
   const txt = (el: Element): string => (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 70)
   const visible = (el: Element): boolean => {
+    if (!el.checkVisibility()) return false // inside a closed <details>: it has a box, but nothing is drawn
     const r = el.getBoundingClientRect()
     if (r.width === 0 || r.height === 0) return false
     const s = getComputedStyle(el)
@@ -71,7 +72,7 @@ function probe(): Finding[] {
       if (c) {
         const cs = getComputedStyle(c)
         const cr = c.getBoundingClientRect()
-        if (cs.overflowX === 'hidden' && cs.textOverflow !== 'ellipsis' && r.right > cr.right + 2 && r.left < cr.right && !el.closest('[aria-hidden="true"]'))
+        if (cs.overflowX === 'hidden' && cs.textOverflow !== 'ellipsis' && r.right > cr.right + 2 && r.left < cr.right && !el.closest('[aria-hidden="true"],.sr-only'))
           out.push({ kind: 'clipped-no-ellipsis', where: desc(el), text: txt(el) })
       }
     }
@@ -209,7 +210,7 @@ test('break-ui sweep @breaks', async () => {
     for (const r of routes) await sweep(role, r.replace(':a', String(acts[0].id)).replace(':v', String(vols[0]?.userId)).replace(':c', certificate))
     const menu: [string, (p: Page) => Promise<unknown>] = ['menu', (p) => p.getByRole('button', { name: /^Account menu/ }).click()]
     if (role === 'volunteer') {
-      await sweep(role, '/dashboard', ['sheet', (p) => p.getByRole('button', { name: /, shift details$/ }).first().click({ timeout: 3000 }), 'needs-data'])
+      await sweep(role, '/dashboard', ['sheet', (p) => p.locator('main button[data-mini]').first().click({ timeout: 3000 }), 'needs-data'])
       await sweep(role, '/hours', ['errors', async (p) => {
         await p.getByRole('combobox', { name: 'Shift' }).click({ timeout: 3000 })
         await p.getByRole('option').first().click()
@@ -220,7 +221,7 @@ test('break-ui sweep @breaks', async () => {
     } else {
       await sweep(role, '/admin/approvals', ['send-back', async (p) => {
         await p.getByRole('button', { name: /^Send back / }).first().click({ timeout: 3000 })
-        await p.getByRole('dialog').getByRole('button', { name: 'Send back' }).click()
+        await p.locator('[data-log] form').getByRole('button', { name: 'Send back' }).click()
       }, 'needs-data'])
       await sweep(role, '/admin/activities/new', ['errors', (p) => p.getByRole('button', { name: 'Create activity' }).click()])
       await sweep(role, '/admin', menu)

@@ -16,9 +16,8 @@ let page: Page
 let app: ElectronApplication
 const shot = (name: string): Promise<Buffer> =>
   page.screenshot({ path: join(OUT, `wf-${name}.png`) })
-/** Browse cards (the grid's children, less the Show more footer, which is hidden from print). */
-const cards = (): ReturnType<Page['locator']> =>
-  page.locator('main .grid > :not([data-print-hide])')
+/** The flyers on Find a shift. */
+const cards = (): ReturnType<Page['locator']> => page.locator('main .flyer')
 const go = (route: string): Promise<void> =>
   page.evaluate((r) => void (location.hash = '#' + r), route)
 
@@ -44,32 +43,42 @@ test('W1 role guards: a volunteer cannot open coordinator pages', async () => {
 })
 
 test('W2 browse pages long results and the header count matches what shows', async () => {
-  await page.getByRole('link', { name: 'Find activities' }).first().click()
-  await expect(page.getByText(/^Showing 48 of [\d,]+ activities$/)).toBeVisible()
+  await page.getByRole('link', { name: 'Find a shift' }).first().click()
+  await expect(page.getByText(/^Showing 48 of [\d,]+ shifts$/)).toBeVisible()
   const total = Number(
-    (await page.getByText(/^Showing 48 of [\d,]+ activities$/).innerText())
+    (await page.getByText(/^Showing 48 of [\d,]+ shifts$/).innerText())
       .match(/of ([\d,]+)/)![1]!
       .replace(/,/g, '')
   )
+  await expect(page.getByText(new RegExp(`^${total} shifts$`))).toBeVisible() // the count above the list
   await expect(cards()).toHaveCount(48)
   await page.getByRole('button', { name: 'Show 48 more' }).click()
   await expect(cards()).toHaveCount(Math.min(96, total))
   await shot('w2-browse-more')
 })
 
-test('W3 signing up past the first page keeps the card in view and flashes it in Coming up', async () => {
+test('W3 signing up past the first page keeps the flyer in view, and the sidebar shows the next shifts', async () => {
   const card = page.getByRole('button', { name: /^Sign up for / }).nth(60)
   const label = (await card.getAttribute('aria-label'))!
   const title = label.replace(/^Sign up for /, '')
   await card.click()
   // The list reloads after a sign-up; the expanded page must stay open, so the card is still there.
   await expect(page.getByText(/^Showing 96 of /)).toBeVisible()
-  const sidebar = page.getByRole('complementary').or(page.locator('aside'))
-  await expect(
-    sidebar
-      .getByRole('link', { name: new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
-      .first()
-  ).toBeVisible()
+  const flyer = cards().filter({ has: page.getByRole('button', { name: `Cancel sign-up for ${title}`, exact: true }) })
+  await expect(flyer.first()).toBeInViewport()
+  // The sidebar keeps the next three, so sign up for the soonest open shift too: it must show up there without a reload.
+  const soonest = page.getByRole('button', { name: /^Sign up for / }).first()
+  const soonTitle = (await soonest.getAttribute('aria-label'))!.replace(/^Sign up for /, '')
+  await soonest.click()
+  await expect(page.getByRole('button', { name: `Cancel sign-up for ${soonTitle}`, exact: true }).first()).toBeVisible()
+  const mine = (await call(page, 'signups.mine')).data as { title: string }[]
+  expect(mine.slice(0, 3).map((a) => a.title)).toContain(soonTitle)
+  const sidebar = page.getByRole('region', { name: 'Your next shifts' }).getByRole('link')
+  await expect(sidebar).toHaveText(mine.slice(0, 3).map((a) => new RegExp(a.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')))
+  // Every shift of theirs, near or far, is on My shifts.
+  await go('/shifts')
+  await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveText(mine.map((a) => a.title))
+  expect(mine.map((a) => a.title)).toContain(title)
   await shot('w3-signed-up')
 })
 
@@ -78,7 +87,7 @@ test('W4 notifications: opening an item past the first page keeps it open after 
   await expect(page.getByText(/^Showing 100 of [\d,]+ notifications$/)).toBeVisible()
   await page.getByRole('button', { name: 'Show 100 more' }).click()
   const item = page.getByRole('main').getByRole('button', { expanded: false }).nth(150)
-  const subject = (await item.innerText()).split('\n')[0]!
+  const subject = (await item.innerText()).replace(/^New\s+/, '').split('\n')[0]! // "New" goes once it's read
   await item.click()
   await expect(page.getByRole('main').getByRole('button', { expanded: true })).toContainText(
     subject
@@ -113,9 +122,9 @@ test('W6 certificate with a long history renders and prints its shifts', async (
   await signOut(page)
 })
 
-test('W7 approvals: select all only takes the rows on screen; a search narrows the selection', async () => {
+test('W7 approvals: select all only takes the rows on screen; a search never leaves hidden rows selected', async () => {
   await signIn(page, 'admin@servehub.test', 'ServeHub2026')
-  await page.getByRole('link', { name: 'Hour approvals' }).click()
+  await page.getByRole('link', { name: 'Hours to check' }).click()
   await expect(page.getByText(/^Showing 100 of [\d,]+ entries$/)).toBeVisible()
   const waiting = Number(
     (await page.getByText(/^Showing 100 of [\d,]+ entries$/).innerText())
@@ -124,21 +133,25 @@ test('W7 approvals: select all only takes the rows on screen; a search narrows t
   )
   await page.getByRole('checkbox', { name: 'Select all' }).click()
   await expect(page.getByRole('button', { name: 'Approve 100 selected' })).toBeVisible()
-  // A search hides most of the selection: the bulk action must only count what's still visible.
-  const link = await page.getByRole('row').nth(1).getByRole('link').innerText()
-  const first = link.split(/\n/).at(-1)!.trim() // the name, past the avatar's initials
+  // A search hides most of the selection: the bulk action must only ever count what's visible.
+  const rows = page.locator('[data-log]')
+  const first = await rows.first().getByRole('link').innerText()
   await page.getByLabel('Search by volunteer or activity').fill(first)
-  await expect.poll(() => page.getByRole('row').count()).toBeLessThan(101) // the narrowed list has drawn
+  await expect.poll(() => rows.count()).toBeLessThan(100) // the narrowed list has drawn
   await shot('w7-narrowed')
   await page.getByLabel('Search by volunteer or activity').fill('zz-no-such-entry')
-  await expect(page.getByText('No entries match')).toBeVisible() // not “All caught up” while entries wait
+  await expect(page.getByText('Nobody matches')).toBeVisible() // not “Nothing waiting” while entries wait
   await page.getByRole('button', { name: 'Clear search' }).click()
   await page.getByLabel('Search by volunteer or activity').fill(first)
-  await expect.poll(() => page.getByRole('row').count()).toBeLessThan(101)
+  await expect.poll(() => rows.count()).toBeLessThan(100)
+  // A search drops the old selection, so nothing out of sight can be approved; Select all takes what's left on screen.
+  await expect(page.getByRole('button', { name: /^Approve \d+ selected$/ })).toHaveCount(0)
+  await page.getByRole('checkbox', { name: 'Select all' }).click()
   const visible = await page
     .getByRole('checkbox', { name: /^Select (?!all)/, checked: true })
     .count()
   await expect(page.getByRole('button', { name: `Approve ${visible} selected` })).toBeVisible()
+  expect(visible).toBe(await rows.count())
   await page.getByRole('button', { name: `Approve ${visible} selected` }).click()
   await page.getByLabel('Search by volunteer or activity').fill('')
   await expect(
@@ -173,9 +186,11 @@ test('W8 directory: unicode and apostrophe searches; long names fit at 960', asy
 
 test('W9 activities: the long title fits; capacity cannot drop below confirmed', async () => {
   await page.getByRole('link', { name: 'Activities' }).click()
+  await page.getByRole('button', { name: 'List', exact: true }).click()
   await page.getByRole('checkbox', { name: /past/i }).click()
   await page.getByLabel('Search activities').fill('Appreciation Breakfast')
-  await page.getByRole('row', { name: /Appreciation Breakfast/ }).click()
+  await page.getByRole('main').getByRole('link', { name: /Appreciation Breakfast/ }).click()
+  await expect(page.getByRole('heading', { name: 'Roster' })).toBeVisible()
   expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBe(0)
   await shot('w9-long-title')
   // A busy upcoming shift: shrink it below its confirmed count.
@@ -232,9 +247,7 @@ test('W10 reports: the volunteer filter opens fast; Save as PDF prints every ent
   await expect(page.locator('button[aria-busy=true]')).toBeVisible()
   await expect(page.getByText('PDF saved.')).toBeVisible({ timeout: 60_000 })
   const pdfMs = Date.now() - t0
-  await expect(
-    page.getByRole('region', { name: /, [\d.,]+ hours$/ }).getByRole('listitem')
-  ).toHaveCount(total)
+  await expect(page.locator('main [data-slot=table] tr:has(td)')).toHaveCount(total)
   expect(statSync(pdf).size).toBeGreaterThan(50_000)
   await shot('w10-reports')
   console.log(

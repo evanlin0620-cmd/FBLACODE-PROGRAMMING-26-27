@@ -12,14 +12,14 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const as = async (role: 'volunteer' | 'coordinator'): Promise<void> => {
-  await page.getByRole('button', { name: new RegExp(`^Try as a ${role}`) }).click()
-  await expect(page.locator('main h1')).toBeVisible()
+  await page.getByRole('button', { name: `A ${role}`, exact: true }).click()
+  await expect(page.locator('[data-app-frame] main h1')).toBeVisible()
 }
 const menu = async (item: string): Promise<void> => {
   await page.getByRole('button', { name: /^Account menu/ }).click()
   await page.getByRole('menuitem', { name: item }).click()
 }
-const nav = (name: string) => page.locator('aside').getByRole('link', { name })
+const nav = (name: string) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name })
 const leaving = () => page.getByRole('alertdialog', { name: 'Leave without saving?' })
 
 test('a half-filled activity asks before it is lost, and saving it says what to do next', async () => {
@@ -72,36 +72,37 @@ test('a half-filled activity asks before it is lost, and saving it says what to 
 
 test('every page opens at its top with its heading focused and the window named', async () => {
   await as('volunteer')
-  await nav('Find activities').click()
-  await expect(page).toHaveTitle('Find activities · Turnout')
+  await nav('Find a shift').click()
+  await expect(page).toHaveTitle('Find a shift · Turnout')
   await page.setViewportSize({ width: 960, height: 640 })
   const main = page.locator('main')
   await main.evaluate((m) => (m.scrollTop = 400))
   await nav('My shifts').click()
   await expect(page).toHaveTitle('My shifts · Turnout')
   expect(await main.evaluate((m) => m.scrollTop)).toBe(0)
-  await expect(page.getByRole('heading', { level: 1, name: 'My shifts' })).toBeFocused()
+  await expect(page.getByRole('heading', { level: 1, name: /^\d+ shifts? coming up$/ })).toBeFocused()
 })
 
 test('approved hours can be reopened with a reason', async () => {
   await as('coordinator')
-  await nav('Hour approvals').click()
-  await page.getByRole('tab', { name: /^Approved/ }).click()
+  await nav('Hours to check').click()
+  await page.getByRole('button', { name: 'Approved', exact: true }).click()
   const row = page.getByRole('button', { name: /^Reopen / }).first()
   const name = (await row.getAttribute('aria-label'))!
   const rows = await page.getByRole('button', { name: /^Reopen / }).count()
   await page.setViewportSize({ width: 960, height: 640 })
   await shot(page, '42-approved-960')
   await row.click()
-  const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'))
-  await dialog.getByRole('button', { name: 'Reopen' }).click()
-  await expect(dialog.getByText(/Give a short reason/)).toBeVisible()
-  await dialog.getByLabel('Reason').fill('Approved by mistake')
+  // The reason opens in the row it's about.
+  const form = page.locator('[data-log] form')
+  await form.getByRole('button', { name: 'Reopen' }).click()
+  await expect(form.getByText(/Give a short reason/)).toBeVisible()
+  await form.getByLabel('Why reopen these hours?').fill('Approved by mistake')
   await shot(page, '43-reopen')
-  await dialog.getByRole('button', { name: 'Reopen' }).click()
-  await expect(dialog).toHaveCount(0)
+  await form.getByRole('button', { name: 'Reopen' }).click()
+  await expect(form).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Reopen / })).toHaveCount(rows - 1)
-  await page.getByRole('tab', { name: /^(Waiting|Pending)/ }).click()
+  await page.getByRole('button', { name: 'Waiting', exact: true }).click()
   await expect(page.getByText(name.replace(/^Reopen (.+?), .*$/, '$1')).first()).toBeVisible()
 })
 
@@ -123,7 +124,7 @@ test('a coordinator resets a forgotten password, and the volunteer changes it', 
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   }
   await signIn('Fresh2026')
-  await expect(page.getByRole('region', { name: 'Your agenda' })).toBeVisible()
+  await expect(page).toHaveTitle('Home · Turnout')
   await menu('My account')
   for (const [width, height] of [[960, 640], [1280, 800]] as const) {
     await page.setViewportSize({ width, height })
@@ -140,7 +141,7 @@ test('a coordinator resets a forgotten password, and the volunteer changes it', 
   await expect(page.getByText('Password changed.')).toBeVisible()
   await menu('Log out')
   await signIn('Mine2026x')
-  await expect(page.getByRole('region', { name: 'Your agenda' })).toBeVisible()
+  await expect(page).toHaveTitle('Home · Turnout')
 })
 
 test('issuing a certificate opens it, ready to save, and leads back to the volunteer', async () => {

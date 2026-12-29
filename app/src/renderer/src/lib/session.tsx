@@ -43,7 +43,7 @@ const SessionContext = createContext<SessionValue | null>(null)
 
 function readTheme(): ThemePref {
   try {
-    // Community Hall paper (light) is the default; dark or system only when someone chose it. A new key, because
+    // Light is the default; dark or system only when someone chose it. A new key, because
     // v2 was auto-saved as 'dark' on every launch back when Graphite was the default.
     const saved = localStorage.getItem('servehub-theme-v3')
     return saved === 'dark' || saved === 'system' ? saved : 'light'

@@ -4,3 +4,6 @@ graphify-out/cache/
 .playwright-mcp/
 graphify-out/
 app/tests/e2e/screenshots/
+
+# 54 MB of throwaway pictures; the prototype source beside them is kept
+prototypes/ui-2026-12-27/shots/

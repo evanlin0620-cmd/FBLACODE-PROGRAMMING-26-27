@@ -1,91 +1,98 @@
-/** One activity in full: description, skills, capacity, and the sign-up controls. */
+/** One shift: its flyer at full size with the sign-up on it, and what there is to know beside it. */
 import { Link, useLocation, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
+import { CalendarButton, SignupButton } from '@/components/activity'
+import { usePull } from '@/components/pull-tab'
+import { Loader } from '@/components/page'
 import { Button } from '@/components/ui/button'
-import { Loader, PageBody, PageHeader, Panel } from '@/components/page'
-import { Pill, SignupPill } from '@/components/status'
-import { CalendarButton, SignupButton, TypeBand, WhenWhere } from '@/components/activity'
-import { WhoIsGoing } from '@/components/journey'
-import type { Activity } from '@shared/types'
+import { WhoIsGoing } from '@/components/who-is-going'
+import { closedLabel, fmtRange, spotsLabel } from '@/lib/format'
 import { useQuery } from '@/lib/hooks'
-import { closedLabel, fmtDay, fmtRange } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import type { Activity, Recommendation } from '@shared/types'
+import { DateMark, FlyerPrint, Masthead, Page, Reasons, Panel, TearTabs, landing, spotsText, standing } from '@/components/kit'
+
+function ActivityFlyer({ a, reload }: { a: Activity; reload: () => Promise<unknown> }): React.JSX.Element {
+  const closed = closedLabel(a)
+  const pull = usePull(a, reload)
+  return (
+    <article data-activity={a.type} className="flyer min-w-0" style={landing}>
+      <div className="paper p-7 max-lg:p-6">
+        <FlyerPrint type={a.type} />
+        <DateMark stamp={a.startAt} size="clamp(6.5rem, 11vw, 9rem)" className="pt-2" />
+        <p className="mt-8 text-2xl leading-tight font-bold tracking-tight tabular-nums">{fmtRange(a.startAt, a.endAt)}</p>
+        <p className="mt-1 text-lg [overflow-wrap:anywhere]">{a.location}</p>
+        <p className="mt-1 text-sm font-semibold">{a.type}</p>
+        {a.myPlan && <p className="mt-3 text-sm [overflow-wrap:anywhere]"><strong className="font-semibold">Your plan:</strong> {a.myPlan}</p>}
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
+          <p className="text-sm font-semibold">
+            {standing(a) && <span className="block">{standing(a)}</span>}
+            {closed ? spotsLabel(a, true) : spotsText(a)}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {a.mySignup === 'confirmed' && <CalendarButton activityId={a.id} size="default" />}
+            <SignupButton activity={a} onChange={reload} pull={pull} />
+          </div>
+        </div>
+        {a.mySignup === 'waitlisted' && !closed && (
+          <p className="mt-3 text-sm">If someone cancels, you move up automatically and we’ll notify you.</p>
+        )}
+      </div>
+      <TearTabs confirmed={a.confirmed} capacity={a.capacity} mine={a.mySignup === 'confirmed'} pull={pull} height={40} />
+    </article>
+  )
+}
+
+function Notes({ a, match }: { a: Activity; match?: Recommendation }): React.JSX.Element {
+  return (
+    <Panel className="min-w-0 p-7 max-lg:p-6">
+      <h2 className="type-section">About this shift</h2>
+      <p className="mt-3 leading-relaxed [overflow-wrap:anywhere]">{a.description}</p>
+      {a.skills.length > 0 && (
+        <>
+          <h3 className="mt-7 font-semibold">Skills that help</h3>
+          <p className="mt-1 text-text-2 [overflow-wrap:anywhere]">{a.skills.map((s) => s.name).join(', ')}</p>
+        </>
+      )}
+      {match && (
+        <>
+          <h3 className="mt-7 font-semibold">Why it’s suggested</h3>
+          <div className="mt-1 text-text-2"><Reasons r={match} /></div>
+        </>
+      )}
+      <WhoIsGoing a={a} />
+    </Panel>
+  )
+}
 
 export function ActivityDetail(): React.JSX.Element {
   const id = Number(useParams().id)
   const fetched = useQuery('activities.get', id)
-  // Opened from a card: draw from the card's copy right away (no skeleton, nothing jumps), then the fresh one.
+  const home = useQuery('dashboard.volunteer')
+  // Opened from a flyer: draw from its copy right away, so nothing flashes, then the fresh one.
   const preview = (useLocation().state as { preview?: Activity } | null)?.preview
-  const q = {
-    ...fetched,
-    data: fetched.error ? undefined : (fetched.data ?? (preview?.id === id ? preview : undefined))
+  const a = fetched.error ? undefined : (fetched.data ?? (preview?.id === id ? preview : undefined))
+  const match = home.data?.recommendations.find((r) => r.activity.id === id)
+  const reload = async (): Promise<void> => {
+    await Promise.all([fetched.reload(), home.reload()])
   }
+  // The flyer is what travels; the words around it take the page's usual short fade.
+  const around = preview ? 'animate-page' : undefined
   return (
-    <>
-      <PageHeader
-        title={q.data?.title ?? 'Activity'}
-        subtitle={q.data ? `${q.data.type}` : undefined}
-        actions={
-          <Button variant="outline" asChild>
-            <Link to="/activities">
-              <ArrowLeft aria-hidden /> All activities
-            </Link>
-          </Button>
-        }
+    <Page>
+      <Masthead
+        title={a?.title ?? 'Activity'}
+        className={around}
+        actions={<Button variant="outline" asChild><Link to="/activities"><ArrowLeft aria-hidden /> Find a shift</Link></Button>}
       />
-      <PageBody>
-        <Loader query={q} skeleton="form">
-          {(a) => (
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-              <TypeBand type={a.type} shared={a.id} className="h-24 rounded-2xl lg:col-span-2">
-                {/* The band leads with the one thing people decide on, so it isn't an empty stripe. */}
-                <p className="relative flex h-full items-end px-5 pb-4 font-serif text-2xl text-white lining-nums">
-                  {fmtDay(a.startAt)} · {fmtRange(a.startAt, a.endAt)}
-                </p>
-              </TypeBand>
-              <Panel title="About this shift">
-                <p className="max-w-[65ch] leading-relaxed [overflow-wrap:anywhere]">{a.description}</p>
-                {a.skills.length > 0 && (
-                  <>
-                    <h3 className="mt-6 text-sm font-medium">Skills that help</h3>
-                    <ul className="mt-2 flex flex-wrap gap-1.5">
-                      {a.skills.map((s) => (
-                        <li key={s.id}>
-                          <Pill>{s.name}</Pill>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <div className="mt-6 border-t pt-5">
-                  <WhoIsGoing a={a} />
-                </div>
-              </Panel>
-              <Panel title="When and where">
-                <WhenWhere activity={a} withDate wrap />
-                {a.myPlan && (
-                  <p className="mt-3 text-sm">
-                    <span className="text-muted-foreground">Your plan:</span> {a.myPlan}
-                  </p>
-                )}
-                <div className="mt-5 flex flex-wrap items-center gap-3">
-                  {a.mySignup && <SignupPill status={a.mySignup} position={a.myWaitlistPosition} />}
-                  {/* Only a held spot goes on the calendar; on the waitlist it would read as a reservation. */}
-                  {a.mySignup === 'confirmed' && (
-                    <CalendarButton activityId={a.id} size="default" />
-                  )}
-                  <SignupButton activity={a} onChange={q.reload} />
-                </div>
-                {a.mySignup === 'waitlisted' && !closedLabel(a) && (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    You’re #{a.myWaitlistPosition} in line. If someone cancels, you move up
-                    automatically and we’ll notify you.
-                  </p>
-                )}
-              </Panel>
-            </div>
-          )}
-        </Loader>
-      </PageBody>
-    </>
+      <Loader query={{ ...fetched, data: a }} skeleton="form">
+        {(activity) => (
+          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-5">
+            <ActivityFlyer a={activity} reload={reload} />
+            <div className={cn('min-w-0', around)}><Notes a={activity} match={match} /></div>
+          </div>
+        )}
+      </Loader>
+    </Page>
   )
 }

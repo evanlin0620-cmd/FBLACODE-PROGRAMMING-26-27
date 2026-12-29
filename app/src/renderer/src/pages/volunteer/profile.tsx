@@ -1,42 +1,23 @@
-/**
- * Volunteer profile. Left: who you are at a glance (initials, an hours milestone, your name in the serif, and the
- * numbers that matter). Right: what drives your matches, edited in place: interests as activity-type tiles, skills,
- * a week map of when you're free, and contact details. One form, one Save.
- */
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { CalendarDays, Check, Clock, Hourglass, Plus, Trash2, type LucideIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
-import { FieldGroup } from '@/components/ui/field'
-import { Loader, PageBody, PageHeader, Panel } from '@/components/page'
+/** A volunteer's profile: their card first, then what they share (interests, skills, free times, contact). */
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import { FormField, numberValue } from '@/components/form'
-import { TypeMark } from '@/components/activity'
-import { UnsavedChanges } from '@/components/unsaved'
-import { Meter } from '@/components/status'
+import { Loader } from '@/components/page'
 import { CountUp } from '@/components/count-up'
-import { useMutation, useQuery } from '@/lib/hooks'
+import { TYPE_STYLE } from '@/lib/activity-style'
+import { Meter } from '@/components/meter'
+import { Button } from '@/components/ui/button'
+import { FieldGroup } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { UnsavedChanges } from '@/components/unsaved'
+import { fmtCount, fmtHours, fmtTime, initials } from '@/lib/format'
+import { useKeepFocus, useMutation, useQuery } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
-import { fmtCount, fmtHours, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import {
-  ACTIVITY_TYPES,
-  WEEKDAYS,
-  type ActivityType,
-  type AvailabilityBlock,
-  type Profile,
-  type Skill,
-  type VolunteerDashboard
-} from '@shared/types'
-import { step } from '@/lib/motion'
+import { ACTIVITY_TYPES, WEEKDAYS, type ActivityType, type AvailabilityBlock, type Profile, type Skill, type VolunteerDashboard } from '@shared/types'
+import { Masthead, Page, Panel, TextLink, nameSize } from '@/components/kit'
 
 /** An earned title from real approved hours, never an invented one. */
 function milestone(approved: number, goal: number): string {
@@ -47,22 +28,12 @@ function milestone(approved: number, goal: number): string {
   return 'New volunteer'
 }
 
-/** One sprig of the laurel either side of the milestone; drawn, so it stays sharp and themable. */
+/** One sprig of the laurel either side of the milestone. */
 function Sprig({ flip }: { flip?: boolean }): React.JSX.Element {
   return (
-    <svg
-      viewBox="0 0 12 20"
-      className={cn('h-6 w-3.5 text-muted-foreground', flip && '-scale-x-100')}
-      aria-hidden
-    >
-      <path
-        d="M9 19 Q2.5 13 4.5 2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      {/* Bigger leaves on the outside of the curve, smaller ones inside, a bud at the tip: a classic laurel. */}
+    <svg viewBox="0 0 12 20" className={cn('h-9 w-5.5 shrink-0 text-[var(--mark)]', flip && '-scale-x-100')} aria-hidden>
+      <path d="M9 19 Q2.5 13 4.5 2" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+      {/* Bigger leaves on the outside of the curve, smaller ones inside, a bud at the tip. */}
       {[
         [5.5, 16.5, -55, 2.3, 1.1],
         [3.5, 12.8, -45, 2.3, 1.1],
@@ -73,243 +44,89 @@ function Sprig({ flip }: { flip?: boolean }): React.JSX.Element {
         [5.6, 7.1, 25, 1.6, 0.85],
         [4.5, 1.9, -5, 0.9, 1.6]
       ].map(([x, y, r, rx, ry]) => (
-        <ellipse
-          key={`${x}-${y}`}
-          cx={x}
-          cy={y}
-          rx={rx}
-          ry={ry}
-          transform={`rotate(${r} ${x} ${y})`}
-          fill="currentColor"
-        />
+        <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} transform={`rotate(${r} ${x} ${y})`} fill="currentColor" />
       ))}
     </svg>
   )
 }
 
-function StatRow({
-  Icon,
-  label,
-  children
-}: {
-  Icon: LucideIcon
-  label: string
-  children: React.ReactNode
-}): React.JSX.Element {
+/** Who you are at a glance: the card a coordinator would picture when they read your name on a list. */
+function VolunteerCard({ profile, dash }: { profile: Profile; dash: VolunteerDashboard }): React.JSX.Element {
+  const earned = dash.approvedHours > 0
   return (
-    <div className="flex items-center gap-3 py-2.5 text-sm">
-      <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
-      <span className="flex-1 text-text-2">{label}</span>
-      <span className="font-medium tabular-nums">{children}</span>
-    </div>
-  )
-}
-
-/** Who you are at a glance: the card a coordinator would picture when they read your name on a roster. */
-function IdentityCard({
-  profile,
-  dash
-}: {
-  profile: Profile
-  dash: VolunteerDashboard
-}): React.JSX.Element {
-  return (
-    <section
-      className="rounded-2xl border bg-card p-6 lg:sticky lg:top-8"
-      aria-label="Your volunteer summary"
-    >
-      {/* Beside the name on narrow windows, stacked and centred in the desktop column. */}
-      <div className="flex items-center gap-6 lg:flex-col lg:gap-0 lg:text-center">
-        <span
-          className="grid size-[88px] shrink-0 place-items-center rounded-full bg-muted font-serif text-3xl text-text-2 ring-1 ring-border ring-offset-4 ring-offset-card"
-          aria-hidden
-        >
-          {initials(profile.fullName)}
-        </span>
-        <div className="flex min-w-0 flex-col items-start lg:items-center">
-          <p className="flex items-center gap-1.5 text-xs text-text-2 lg:mt-5">
-            <Sprig />
-            {milestone(dash.approvedHours, dash.hourGoal)}
-            <Sprig flip />
+    <section aria-label="Your volunteer summary" className="mb-5">
+      <Panel className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-8 p-7 max-lg:gap-6 max-lg:p-6">
+        <div className="flex min-w-0 items-center gap-7 max-lg:gap-5">
+          <span className="grid size-26 shrink-0 place-items-center rounded-full bg-background font-serif text-4xl text-text-2 ring-1 ring-input ring-offset-4 ring-offset-card max-lg:size-20 max-lg:text-3xl" aria-hidden>
+            {initials(profile.fullName)}
+          </span>
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-sm font-semibold">
+              {earned && <Sprig />}
+              {milestone(dash.approvedHours, dash.hourGoal)}
+              {earned && <Sprig flip />}
+            </p>
+            <h2 className={cn(nameSize(profile.fullName), 'mt-1')}>{profile.fullName}</h2>
+            <p className="mt-1.5 text-sm text-text-2 [overflow-wrap:anywhere]">{profile.email}</p>
+          </div>
+        </div>
+        <div>
+          <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-4xl leading-none font-extrabold tabular-nums"><CountUp value={dash.approvedHours} format={fmtHours} /></span>
+            <span className="text-sm font-semibold">of {fmtHours(dash.hourGoal)} hours approved</span>
           </p>
-          <h2 className="mt-1.5 font-serif text-3xl">
-            {profile.fullName}
-          </h2>
-          <p className="mt-1 max-w-full truncate text-sm text-muted-foreground">{profile.email}</p>
+          <Meter value={Math.min(dash.approvedHours, dash.hourGoal)} max={dash.hourGoal} label="Approved hours toward your goal" />
+          <p className="mt-3 text-sm text-text-2 tabular-nums">{fmtHours(dash.pendingHours)} h waiting for approval, {fmtCount(dash.upcoming.length)} upcoming</p>
         </div>
-      </div>
-
-      <div className="mt-6 border-t pt-4">
-        <div className="flex items-baseline justify-between">
-          <p className="text-sm text-text-2">Toward your goal</p>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            <span className="text-xl font-medium text-foreground">
-              <CountUp value={dash.approvedHours} format={fmtHours} intro />
-            </span>{' '}
-            of {fmtHours(dash.hourGoal)} h
-          </p>
-        </div>
-        <div className="mt-2.5">
-          <Meter
-            value={dash.approvedHours}
-            max={dash.hourGoal}
-            label="Approved hours toward your goal"
-            introDelay={step('meter')}
-          />
-        </div>
-      </div>
-
-      <div className="mt-3 divide-y">
-        <StatRow Icon={Clock} label="Approved hours">
-          {fmtHours(dash.approvedHours)}
-        </StatRow>
-        <StatRow Icon={Hourglass} label="Waiting for approval">
-          {fmtHours(dash.pendingHours)}
-        </StatRow>
-        <StatRow Icon={CalendarDays} label="Upcoming shifts">
-          {fmtCount(dash.upcoming.length)}
-        </StatRow>
-      </div>
+      </Panel>
     </section>
   )
 }
 
-/** Interests as the activity types' own tiles: on shows the type's colour, off fades it. */
-function InterestTiles({
-  selected,
-  onChange
-}: {
-  selected: ActivityType[]
-  onChange: (next: ActivityType[]) => void
-}): React.JSX.Element {
+/** A chosen chip's tick: the plus and the tick share one spot, so choosing swaps the ink and moves nothing. */
+function Mark({ on, className }: { on: boolean; className: string }): React.JSX.Element {
+  const swap = 'absolute inset-0 size-full transition-[opacity,scale] duration-feedback ease-snappy'
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Interests">
-      {ACTIVITY_TYPES.map((t) => {
-        const on = selected.includes(t)
+    <span className={cn('relative shrink-0', className)} aria-hidden>
+      <Plus className={cn(swap, on && 'scale-75 opacity-0')} />
+      <Check className={cn(swap, !on && 'scale-75 opacity-0')} />
+    </span>
+  )
+}
+
+const press = 'transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]'
+
+const week = [1, 2, 3, 4, 5, 6, 0]
+
+function FreeTimes({ blocks }: { blocks: AvailabilityBlock[] }): React.JSX.Element {
+  return (
+    <ul aria-label="Weekly free times" className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-2">
+      {week.map((day) => {
+        const times = blocks.filter((b) => b.weekday === day && b.start && b.end > b.start)
+          .sort((a, b) => a.start.localeCompare(b.start))
         return (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(on ? selected.filter((v) => v !== t) : [...selected, t])}
-            className={cn(
-              'group relative flex flex-col items-start gap-3 rounded-xl border p-3 text-left text-sm transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
-              on
-                ? 'border-foreground/25 bg-foreground/[0.04] text-foreground hover:border-foreground/40'
-                : 'text-muted-foreground hover:border-foreground/30 hover:text-text-2'
+          <li key={day} className="min-w-0">
+            <p className="mb-2 font-bold"><span className="lg:hidden" aria-hidden>{WEEKDAYS[day]?.slice(0, 3)}</span><span className="max-lg:sr-only">{WEEKDAYS[day]}</span></p>
+            {times.length === 0 ? <span className="text-sm text-muted-foreground"><span aria-hidden>–</span><span className="sr-only">No times set</span></span> : (
+              <ul className="space-y-1.5">
+                {times.map((b, i) => (
+                  <li key={i} className="rounded-lg bg-background px-2 py-1.5 text-sm leading-tight font-medium tabular-nums">
+                    {fmtTime(`2000-01-01T${b.start}`)}<span className="block text-text-2">to {fmtTime(`2000-01-01T${b.end}`)}</span>
+                  </li>
+                ))}
+              </ul>
             )}
-          >
-            <span
-              className={cn(
-                'transition-opacity duration-feedback',
-                !on && 'opacity-45 grayscale sepia-[.4]'
-              )}
-            >
-              <TypeMark type={t} size={30} />
-            </span>
-            {t}
-            <Check
-              className={cn(
-                'absolute top-3 right-3 size-4 transition-opacity duration-feedback',
-                on ? 'opacity-100' : 'opacity-0'
-              )}
-              aria-hidden
-            />
-          </button>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }
 
-function SkillToggles({
-  skills,
-  selected,
-  onChange
-}: {
-  skills: Skill[]
-  selected: number[]
-  onChange: (next: number[]) => void
-}): React.JSX.Element {
-  return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Skills">
-      {skills.map((s) => {
-        const on = selected.includes(s.id)
-        const Icon = on ? Check : Plus
-        return (
-          <button
-            key={s.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(on ? selected.filter((v) => v !== s.id) : [...selected, s.id])}
-            className={cn(
-              'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
-              on
-                ? 'border-foreground/25 bg-foreground/[0.06] text-foreground hover:border-foreground/40'
-                : 'text-text-2 hover:border-foreground/30'
-            )}
-          >
-            {/* Two icons of one size, so toggling never pushes the chips beside it. */}
-            <Icon className={cn('-ml-0.5 size-3.5', !on && 'text-muted-foreground')} aria-hidden />
-            {s.name}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-const MAP_START = 6 * 60
-const MAP_END = 22 * 60
-const mins = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
-const pos = (m: number): number =>
-  ((Math.min(MAP_END, Math.max(MAP_START, m)) - MAP_START) / (MAP_END - MAP_START)) * 100
-const WEEK = [1, 2, 3, 4, 5, 6, 0] // Monday first, the way a volunteer plans a week
-
-/** Your free times drawn across the week, 6 AM to 10 PM; it redraws as you edit the rows below. */
-function WeekMap({ blocks }: { blocks: AvailabilityBlock[] }): React.JSX.Element {
-  return (
-    <figure className="rounded-xl border p-4" aria-hidden>
-      {WEEK.map((d) => (
-        <div key={d} className="flex items-center gap-3 py-1">
-          <span className="w-8 text-xs text-muted-foreground">
-            {WEEKDAYS[d]!.slice(0, 3)}
-          </span>
-          <div className="relative h-3 flex-1 rounded-full bg-track">
-            {blocks
-              .filter((b) => b.weekday === d && mins(b.end) > mins(b.start))
-              .map((b, i) => (
-                <span
-                  key={i}
-                  className="absolute inset-y-0 rounded-full bg-primary/80"
-                  style={{
-                    left: `${pos(mins(b.start))}%`,
-                    width: `${pos(mins(b.end)) - pos(mins(b.start))}%`
-                  }}
-                />
-              ))}
-          </div>
-        </div>
-      ))}
-      <div className="mt-1 ml-11 flex justify-between text-xs text-muted-foreground tabular-nums">
-        {['6 AM', '10 AM', '2 PM', '6 PM', '10 PM'].map((t) => (
-          <span key={t}>{t}</span>
-        ))}
-      </div>
-    </figure>
-  )
-}
-
-function ProfileForm({
-  profile,
-  skills,
-  dash,
-  onSaved
-}: {
+function ProfileForm({ profile, skills, onSaved }: {
   profile: Profile
   skills: Skill[]
-  dash: VolunteerDashboard
-  onSaved: (p: Profile) => void
+  onSaved: (profile: Profile) => void
 }): React.JSX.Element {
   const save = useMutation('profile.update', { success: 'Profile saved.' })
   const [fullName, setFullName] = useState(profile.fullName)
@@ -317,218 +134,135 @@ function ProfileForm({
   const [bio, setBio] = useState(profile.bio)
   const [hourGoal, setHourGoal] = useState(String(profile.hourGoal))
   const [interests, setInterests] = useState<ActivityType[]>(profile.interests)
-  const [skillIds, setSkillIds] = useState<number[]>(profile.skills.map((s) => s.id))
-  const [availability, setAvailability] = useState<AvailabilityBlock[]>(profile.availability)
+  const [skillIds, setSkillIds] = useState(profile.skills.map((s) => s.id))
+  const [availability, setAvailability] = useState(profile.availability)
   const e = save.fieldErrors
   const now = JSON.stringify([fullName, phone, bio, hourGoal, [...interests].sort(), [...skillIds].sort(), availability])
   const [saved, setSaved] = useState(now)
 
   const setBlock = (i: number, patch: Partial<AvailabilityBlock>): void => {
-    setAvailability(availability.map((b, j) => (j === i ? { ...b, ...patch } : b)))
+    setAvailability(availability.map((b, j) => j === i ? { ...b, ...patch } : b))
     save.clearField('availability')
   }
-
-  const submit = async (ev: FormEvent): Promise<void> => {
-    ev.preventDefault()
-    const p = await save.run({
-      fullName,
-      phone,
-      bio,
-      hourGoal: numberValue(hourGoal),
-      interests,
-      skillIds,
-      availability
-    })
+  const submit = async (event: FormEvent): Promise<void> => {
+    event.preventDefault()
+    const p = await save.run({ fullName, phone, bio, hourGoal: numberValue(hourGoal), interests, skillIds, availability })
     if (!p) return
     setSaved(now)
     onSaved(p)
   }
 
-  // Errors for one availability row arrive as "availability.0.end"
-  const blockError = (i: number): string | undefined =>
-    e[`availability.${i}.end`] ?? e[`availability.${i}.start`]
-
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]"
-    >
+    // -mb-28 hands the page's bottom space to the save bar, so it rests on the window's edge.
+    <form onSubmit={submit} noValidate className="-mb-28 [&_:is(input,textarea,button)]:scroll-mb-24">
       <UnsavedChanges when={now !== saved} />
-      <IdentityCard profile={profile} dash={dash} />
-
-      <div className="min-w-0 space-y-5">
-        <Panel
-          title="What you like doing"
-          description="Shifts of these types rank higher in your suggestions."
-        >
-          <InterestTiles selected={interests} onChange={setInterests} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Panel className="p-6">
+          <h2 className="type-section mb-1">What you like doing</h2>
+          <p className="mb-3 text-sm text-text-2">Shifts of these types rank higher in your suggestions.</p>
+          <div role="group" aria-label="Interests" className="grid grid-cols-2 gap-2">
+            {ACTIVITY_TYPES.map((t) => {
+              const on = interests.includes(t)
+              const { Icon } = TYPE_STYLE[t]
+              return (
+                <button key={t} type="button" data-activity={t} aria-pressed={on}
+                  onClick={() => setInterests(on ? interests.filter((v) => v !== t) : [...interests, t])}
+                  className={cn(press, 'flex min-h-11 min-w-0 items-center gap-2 rounded-full px-3.5 text-left text-sm font-semibold hover:underline', on ? 'paper' : 'bg-background text-text-2')}>
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">{t}</span>
+                  <Mark on={on} className="size-4" />
+                </button>
+              )
+            })}
+          </div>
         </Panel>
-
-        <Panel
-          title="Your skills"
-          description="Coordinators search by these, and shifts that need them score higher."
-        >
-          <SkillToggles skills={skills} selected={skillIds} onChange={setSkillIds} />
+        <Panel className="p-6">
+          <h2 className="type-section mb-1">Your skills</h2>
+          <p className="mb-3 text-sm text-text-2">Coordinators search by these, and shifts that need them rank higher in your suggestions.</p>
+          <div role="group" aria-label="Skills" className="flex flex-wrap gap-2">
+            {skills.map((s) => {
+              const on = skillIds.includes(s.id)
+              return (
+                <button key={s.id} type="button" aria-pressed={on}
+                  onClick={() => setSkillIds(on ? skillIds.filter((id) => id !== s.id) : [...skillIds, s.id])}
+                  className={cn(press, 'flex min-h-8 items-center gap-2 rounded-full border px-3 py-1 text-left text-sm [overflow-wrap:anywhere]',
+                    on ? 'border-primary bg-primary text-primary-foreground' : 'border-input hover:bg-accent')}>
+                  <Mark on={on} className="size-3.5" /> {s.name}
+                </button>
+              )
+            })}
+          </div>
           {e.skillIds && <p className="mt-2 text-sm text-destructive">{e.skillIds}</p>}
         </Panel>
-
-        <Panel
-          title="When you’re free"
-          description="The weekly times you can usually volunteer. Shifts inside them score up to 30 points."
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setAvailability([...availability, { weekday: 6, start: '09:00', end: '12:00' }])
-              }
-            >
+        <Panel className="p-6 lg:col-span-2">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="type-section">When you’re free</h2>
+            <Button type="button" variant="outline" size="sm" onClick={() =>
+              setAvailability([...availability, { weekday: 6, start: '09:00', end: '12:00' }])}>
               <Plus aria-hidden /> Add time
             </Button>
-          }
-        >
-          <WeekMap blocks={availability} />
+          </div>
+          <p className="mb-4 text-sm text-text-2">The weekly times you can usually volunteer. Shifts inside them rank higher in your suggestions.</p>
+          <FreeTimes blocks={availability} />
           {availability.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              No times added yet. Add one so shifts can match your week.
-            </p>
+            <p className="mt-4 text-sm text-text-2">No times added yet. Add one so shifts can match your week.</p>
           ) : (
-            <ul className="mt-4 space-y-2">
-              {availability.map((b, i) => (
-                <li key={i}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Select
-                      value={String(b.weekday)}
-                      onValueChange={(v) => setBlock(i, { weekday: Number(v) })}
-                    >
-                      <SelectTrigger className="w-[140px]" aria-label={`Day for time ${i + 1}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {WEEKDAYS.map((d, n) => (
-                          <SelectItem key={d} value={String(n)}>
-                            {d}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Input
-                      type="time"
-                      className="w-[136px] tabular-nums"
-                      aria-label={`Start time ${i + 1}`}
-                      value={b.start}
-                      onChange={(ev) => setBlock(i, { start: ev.target.value })}
-                    />
-                    <span className="text-sm text-muted-foreground">to</span>
-                    <Input
-                      type="time"
-                      className="w-[136px] tabular-nums"
-                      aria-label={`End time ${i + 1}`}
-                      value={b.end}
-                      onChange={(ev) => setBlock(i, { end: ev.target.value })}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove time ${i + 1}`}
-                      onClick={() => setAvailability(availability.filter((_, j) => j !== i))}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </div>
-                  {blockError(i) && (
-                    <p className="mt-1 text-sm text-destructive">{blockError(i)}</p>
-                  )}
-                </li>
-              ))}
+            <ul className="mt-4 divide-y border-t">
+              {availability.map((b, i) => {
+                const error = e[`availability.${i}.end`] ?? e[`availability.${i}.start`]
+                const errorId = error ? `free-time-error-${i}` : undefined
+                return (
+                  <li key={i} className="py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Select value={String(b.weekday)} onValueChange={(v) => setBlock(i, { weekday: Number(v) })}>
+                        <SelectTrigger className="w-[140px]" aria-label={`Day for time ${i + 1}`}><SelectValue /></SelectTrigger>
+                        <SelectContent>{WEEKDAYS.map((d, n) => <SelectItem key={d} value={String(n)}>{d}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Input type="time" className="w-[136px] tabular-nums" aria-label={`Start time ${i + 1}`}
+                        aria-describedby={errorId} value={b.start} onChange={(ev) => setBlock(i, { start: ev.target.value })} />
+                      <span className="text-sm text-text-2">to</span>
+                      <Input type="time" className="w-[136px] tabular-nums" aria-label={`End time ${i + 1}`}
+                        aria-describedby={errorId} value={b.end} onChange={(ev) => setBlock(i, { end: ev.target.value })} />
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove time ${i + 1}`} onClick={() =>
+                        setAvailability(availability.filter((_, j) => j !== i))}>
+                        <Trash2 aria-hidden />
+                      </Button>
+                    </div>
+                    {error && <p id={errorId} className="mt-1 text-sm text-destructive">{error}</p>}
+                  </li>
+                )
+              })}
             </ul>
           )}
           {e.availability && <p className="mt-2 text-sm text-destructive">{e.availability}</p>}
         </Panel>
-
-        <Panel title="About you">
-          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <Panel className="p-6 lg:col-span-2">
+          <h2 className="type-section mb-4">About you</h2>
+          <FieldGroup className="grid max-w-3xl grid-cols-[repeat(2,minmax(0,1fr))] gap-4">
             <FormField label="Full name" error={e.fullName}>
-              {(p) => (
-                <Input
-                  {...p}
-                  value={fullName}
-                  onChange={(ev) => setFullName(ev.target.value)}
-                  autoComplete="name"
-                />
-              )}
+              {(p) => <Input {...p} value={fullName} onChange={(ev) => setFullName(ev.target.value)} autoComplete="name" />}
             </FormField>
-            <FormField
-              label="Email"
-              hint={
-                <>
-                  Change it in{' '}
-                  <Link to="/account" className="underline underline-offset-4">
-                    My account
-                  </Link>
-                  .
-                </>
-              }
-            >
+            <FormField label="Email" hint={<>Change it in <TextLink to="/account">My account</TextLink>.</>}>
               {(p) => <Input {...p} value={profile.email} readOnly disabled />}
             </FormField>
             <FormField label="Phone (optional)" error={e.phone}>
-              {(p) => (
-                <Input
-                  {...p}
-                  type="tel"
-                  value={phone}
-                  onChange={(ev) => setPhone(ev.target.value)}
-                  placeholder="(555) 123-4567"
-                  autoComplete="tel"
-                />
-              )}
+              {(p) => <Input {...p} type="tel" value={phone} onChange={(ev) => setPhone(ev.target.value)} placeholder="(555) 123-4567" autoComplete="tel" />}
             </FormField>
-            <FormField
-              label="Hour goal"
-              error={e.hourGoal}
-              hint="Shown on your dashboard and here."
-            >
-              {(p) => (
-                <Input
-                  {...p}
-                  type="number"
-                  min={1}
-                  max={1000}
-                  className="max-w-28 tabular-nums"
-                  value={hourGoal}
-                  onChange={(ev) => setHourGoal(ev.target.value)}
-                />
-              )}
+            <FormField label="Hour goal" error={e.hourGoal} hint="Shown on your home page.">
+              {(p) => <Input {...p} type="number" min={1} max={1000} className="max-w-28 tabular-nums" value={hourGoal} onChange={(ev) => setHourGoal(ev.target.value)} />}
             </FormField>
-            <div className="sm:col-span-2">
+            <div className="col-span-2">
               <FormField label="Short bio (optional)" error={e.bio}>
-                {(p) => (
-                  <Textarea
-                    {...p}
-                    rows={3}
-                    maxLength={500}
-                    value={bio}
-                    onChange={(ev) => setBio(ev.target.value)}
-                  />
-                )}
+                {(p) => <Textarea {...p} rows={3} maxLength={500} value={bio} onChange={(ev) => setBio(ev.target.value)} />}
               </FormField>
             </div>
           </FieldGroup>
         </Panel>
+      </div>
 
-        {/* Stays in view while the form scrolls, so saving never means hunting for the button. */}
-        <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t bg-background px-1 py-3">
-          <p className="mr-auto text-xs text-muted-foreground">
-            Changes apply to your recommendations as soon as you save.
-          </p>
-          <Button type="submit" pending={save.pending}>
-            Save profile
-          </Button>
-        </div>
+      <div className="sticky bottom-0 z-10 mt-5 flex items-center justify-between gap-4 border-t bg-background py-4">
+        <p className="text-sm text-text-2">Changes apply to your recommendations as soon as you save.</p>
+        <Button type="submit" pending={save.pending}>Save profile</Button>
       </div>
     </form>
   )
@@ -540,44 +274,37 @@ export function ProfilePage(): React.JSX.Element {
   const dash = useQuery('dashboard.volunteer')
   const { user, setUser } = useSession()
   const [version, setVersion] = useState(0)
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- remounts the form on the saved profile
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- remount the form with the refreshed profile
   useEffect(() => setVersion((v) => v + 1), [profile.data])
+  // The remount takes the pressed Save button with it.
+  const box = useRef<HTMLDivElement>(null)
+  useKeepFocus(box, profile.loading, () => box.current?.querySelector<HTMLElement>('button[type=submit]'))
   const all = {
-    data:
-      profile.data && skills.data && dash.data
-        ? { profile: profile.data, skills: skills.data, dash: dash.data }
-        : undefined,
+    data: profile.data && skills.data && dash.data ? { profile: profile.data, skills: skills.data, dash: dash.data } : undefined,
     error: profile.error ?? skills.error ?? dash.error,
     loading: profile.loading || skills.loading || dash.loading,
     reload: () => {
-      profile.reload()
-      skills.reload()
-      dash.reload()
+      void profile.reload()
+      void skills.reload()
+      void dash.reload()
     }
   }
   return (
-    <>
-      <PageHeader
-        title="My profile"
-        subtitle="What you share here decides which shifts are suggested to you."
-      />
-      <PageBody>
-        <Loader query={all} skeleton="form">
-          {(d) => (
-            <ProfileForm
-              key={version}
-              profile={d.profile}
-              skills={d.skills}
-              dash={d.dash}
-              onSaved={(p) => {
-                if (user) setUser({ ...user, fullName: p.fullName }) // the menu and sidebar show the new name at once
-                profile.reload()
-                dash.reload()
-              }}
-            />
-          )}
-        </Loader>
-      </PageBody>
-    </>
+    <Page>
+      <Masthead title="My profile" sub="What you share here decides which shifts are suggested to you." />
+      <Loader query={all} skeleton="form">
+        {(d) => (
+          <div ref={box}>
+            {/* Outside the form's key, so a new goal slides the meter instead of redrawing it. */}
+            <VolunteerCard profile={d.profile} dash={d.dash} />
+            <ProfileForm key={version} profile={d.profile} skills={d.skills} onSaved={(p) => {
+              if (user) setUser({ ...user, fullName: p.fullName })
+              void profile.reload()
+              void dash.reload()
+            }} />
+          </div>
+        )}
+      </Loader>
+    </Page>
   )
 }

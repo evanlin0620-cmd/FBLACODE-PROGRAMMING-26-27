@@ -1,71 +1,55 @@
-/** My shifts: everything the volunteer is confirmed or waitlisted for. */
+/** My shifts: everything coming up, a group per week, with cancel and add to calendar on each row. */
+import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { CalendarDays } from 'lucide-react'
+import { CalendarButton, SignupButton } from '@/components/activity'
+import { EmptyState, Loader } from '@/components/page'
 import { Button } from '@/components/ui/button'
-import { EmptyState, Loader, PageBody, PageHeader } from '@/components/page'
-import { SignupPill } from '@/components/status'
-import { CalendarButton, DateTile, SignupButton, TypeMark } from '@/components/activity'
-import { useQuery } from '@/lib/hooks'
-import { fmtDay, fmtRange } from '@/lib/format'
+import { fmtCount, fmtRange } from '@/lib/format'
+import { useKeepFocus, useQuery } from '@/lib/hooks'
+import { Group, Masthead, Page, Row, Rows, groupBy, standing, weekName, weekOf, weekRange } from '@/components/kit'
 
 export function MyShifts(): React.JSX.Element {
   const q = useQuery('signups.mine')
+  const count = q.data?.length
+  const list = useRef<HTMLDivElement>(null)
+  useKeepFocus(list, q.loading, () => document.querySelector<HTMLElement>('#main h1'))
   return (
-    <>
-      <PageHeader
-        title="My shifts"
-        subtitle="Shifts you’re signed up for or waiting on. You can cancel any time before a shift starts."
-        actions={
-          <Button asChild>
-            <Link to="/activities">Find more</Link>
-          </Button>
-        }
-      />
-      <PageBody>
-        <Loader query={q} skeleton="table">
-          {(list) =>
-            list.length === 0 ? (
-              <EmptyState
-                icon={<CalendarDays />}
-                title="You have no upcoming shifts"
-                description="Browse activities to find one that fits your schedule."
-                action={
-                  <Button asChild>
-                    <Link to="/activities">Find activities</Link>
-                  </Button>
-                }
-              />
-            ) : (
-              <ul className="divide-y rounded-2xl border bg-card">
-                {list.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-4 p-4">
-                    <DateTile stamp={a.startAt} />
-                    <TypeMark type={a.type} size={40} />
-                    {/* basis-64: a long title keeps a readable width; the actions wrap under it instead. */}
-                    <div className="min-w-0 flex-1 basis-64">
-                      <Link to={`/activities/${a.id}`} className="font-medium hover:underline">
-                        {a.title}
-                      </Link>
-                      {/* The tile beside it shows the date, so sighted readers only need the weekday. */}
-                      <p className="text-sm text-text-2 tabular">
-                        <span className="sr-only">{fmtDay(a.startAt)}</span>
-                        <span aria-hidden>{fmtDay(a.startAt).slice(0, 3)}</span> ·{' '}
-                        {fmtRange(a.startAt, a.endAt)}
-                      </p>
-                      <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">{a.location}</p>
-                    </div>
-                    <div className="ml-auto flex flex-wrap items-center gap-4">
-                      <SignupPill status={a.mySignup!} position={a.myWaitlistPosition} />
-                      <CalendarButton activityId={a.id} />
-                      <SignupButton activity={a} onChange={q.reload} size="sm" />
-                    </div>
-                  </li>
+    <Page>
+      <Masthead title="My shifts" sub="You can cancel a sign-up or leave the waitlist before a shift starts." actions={count !== 0 && (
+        <>
+          <Button variant="ghost" asChild><Link to="/hours">My hours</Link></Button>
+          <Button asChild><Link to="/activities">Find more</Link></Button>
+        </>
+      )}>
+        {count ? `${fmtCount(count)} ${count === 1 ? 'shift' : 'shifts'} coming up` : 'My shifts'}
+      </Masthead>
+      <Loader query={q} skeleton="table">
+        {(all) => all.length === 0 ? (
+          <EmptyState icon={<CalendarDays />} title="You have no upcoming shifts"
+            description="Find one that fits your free times."
+            action={<Button asChild><Link to="/activities">Find a shift</Link></Button>}
+          />
+        ) : (
+          <div ref={list} className="slide-groups space-y-8">{groupBy(all, (a) => weekOf(a.startAt)).map(([week, items]) => (
+            <div key={week} style={{ '--group-head': `head-${week}`, '--group-panel': `panel-${week}` } as CSSProperties}><Group title={weekName(week)} note={weekName(week) !== weekRange(week) && weekRange(week)}>
+              <Rows>
+                {items.map((a) => (
+                  <Row key={a.id} type={a.type} stamp={a.startAt} title={a.title} to={`/activities/${a.id}`} name={`shift-${a.id}`}
+                    // A small window puts the buttons on their own line, under the title.
+                    className="max-lg:flex-wrap max-lg:gap-y-3 max-lg:[&>div:last-child]:w-full max-lg:[&>div:last-child]:pl-19"
+                    meta={<><p>{fmtRange(a.startAt, a.endAt)}</p><p>{a.location}</p></>}
+                  >
+                    <span className="mr-2 font-semibold">{standing(a)}</span>
+                    <CalendarButton activityId={a.id} />
+                    <SignupButton activity={a} onChange={q.reload} size="sm" />
+                  </Row>
                 ))}
-              </ul>
-            )
-          }
-        </Loader>
-      </PageBody>
-    </>
+              </Rows>
+            </Group></div>
+          ))}</div>
+        )}
+      </Loader>
+    </Page>
   )
 }

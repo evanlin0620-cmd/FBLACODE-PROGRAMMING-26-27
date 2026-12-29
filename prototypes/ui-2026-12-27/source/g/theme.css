@@ -1,0 +1,271 @@
+/*
+ * PROTOTYPE variant G, "In the hand". Everything is scoped to html[data-proto='g'].
+ * Pieces of paper on a calm, misty desk. One light, above and a little to the left, and three heights:
+ * --lift-1 lying flat (sheets, buttons, tabs), --lift-2 a flyer you can pick up, --lift-3 in your hand (dragged, dialogs).
+ * Eight paper stocks, one for each kind of activity. Navy ink does everything else.
+ */
+html[data-proto='g'] {
+  --radius: 0.75rem;
+  --background: #eef1f5;
+  --foreground: #1b2336;
+  --card: #ffffff;
+  --card-foreground: #1b2336;
+  --popover: #ffffff;
+  --popover-foreground: #1b2336;
+  --primary: #2b3a6b;
+  --primary-foreground: #ffffff;
+  --secondary: #d5dbe4;
+  --secondary-foreground: #1b2336;
+  --muted: #edf0f4;
+  --muted-foreground: #515b6e;
+  --accent: #d9dfe8;
+  --accent-foreground: #1b2336;
+  --destructive: #a8291d;
+  --warning: #7a4300;
+  --warning-bg: #f6e3bd;
+  --success-bg: #cfe8d6;
+  --success-fg: #17502f;
+  --border: rgb(27 35 54 / 0.13);
+  --input: rgb(27 35 54 / 0.55);
+  --ring: #2b3a6b;
+  --chart-1: #2b3a6b;
+  --track: #dce1e9;
+  --text-2: #424c60;
+  --slot-filled: #2b3a6b;
+  --slot-open: #7c879b;
+  --tally-open: #a9b2c2;
+  --pending-a: #5d6b96;
+  --pending-b: #ffffff;
+  --c-mark: #1d7a47; /* the fifth stroke of the Turnout mark, the only green in the frame */
+  --g-pocket: 420ms; /* a pulled tab travelling to My shifts */
+  --lift-1: 0 1px 1px rgb(27 35 54 / 0.07), 1px 2px 5px rgb(27 35 54 / 0.08);
+  --lift-2: 0 1px 2px rgb(27 35 54 / 0.09), 2px 8px 18px -4px rgb(27 35 54 / 0.18);
+  --lift-3: 0 2px 4px rgb(27 35 54 / 0.1), 5px 22px 38px -8px rgb(27 35 54 / 0.34);
+}
+html[data-proto='g'].dark {
+  --background: #14171f;
+  --foreground: #e9ecf3;
+  --card: #212632;
+  --card-foreground: #e9ecf3;
+  --popover: #2a303e;
+  --popover-foreground: #e9ecf3;
+  --primary: #bccaf5;
+  --primary-foreground: #151a28;
+  --secondary: #2a303d;
+  --secondary-foreground: #e9ecf3;
+  --muted: #2a303d;
+  --muted-foreground: #a4adbf;
+  --accent: #2f3645;
+  --accent-foreground: #e9ecf3;
+  --destructive: #ff9a8a;
+  --warning: #f0c06a;
+  --warning-bg: #3a2e12;
+  --success-bg: #1a3325;
+  --success-fg: #a5e0b9;
+  --border: rgb(233 236 243 / 0.12);
+  --input: rgb(233 236 243 / 0.45);
+  --ring: #bccaf5;
+  --chart-1: #bccaf5;
+  --track: #363d4d;
+  --text-2: #c1c8d6;
+  --slot-filled: #bccaf5;
+  --slot-open: #7b859a;
+  --tally-open: #566077;
+  --pending-a: #8c9ac6;
+  --pending-b: #212632;
+  --c-mark: #74cf98;
+  /* The light catches the top edge; the shadow under a dark thing has to be deeper to be seen. */
+  --lift-1: inset 0 1px 0 rgb(255 255 255 / 0.05), 1px 2px 5px rgb(0 0 0 / 0.3);
+  --lift-2: inset 0 1px 0 rgb(255 255 255 / 0.08), 2px 8px 18px -4px rgb(0 0 0 / 0.55);
+  --lift-3: inset 0 1px 0 rgb(255 255 255 / 0.12), 5px 22px 38px -8px rgb(0 0 0 / 0.8);
+}
+
+/* ---- Paper stocks. --p is the paper, --i its ink, --m the same hue strong enough for a dot or a bar (3:1 on a sheet). ---- */
+html[data-proto='g'] [data-poster] { --p: #dfe3ea; --i: #1b2336; --m: #66728a; }
+html[data-proto='g'] [data-poster='Food Bank'] { --p: #f8d572; --m: #a47a14; }
+html[data-proto='g'] [data-poster='Animal Care'] { --p: #d6dc86; --m: #7d8420; }
+html[data-proto='g'] [data-poster='Fundraising'] { --p: #f4aec1; --m: #c2567a; }
+html[data-proto='g'] [data-poster='Health'] { --p: #a0d9d4; --m: #2b8a83; }
+html[data-proto='g'] [data-poster='Environmental'] { --p: #acd9a0; --m: #4c8a52; }
+html[data-proto='g'] [data-poster='Senior Care'] { --p: #d0bcf0; --m: #8460c4; }
+html[data-proto='g'] [data-poster='Tutoring'] { --p: #a8c8f5; --m: #3f74c4; }
+html[data-proto='g'] [data-poster='Event Support'] { --p: #f6ab99; --m: #c45a42; }
+/* Dark: the desk goes dark, the paper stays paper, a little dimmer. */
+html[data-proto='g'].dark [data-poster] { --p: #c3c9d4; --m: #97a2b8; }
+html[data-proto='g'].dark .c-paper { --primary: #2b3a6b; --primary-foreground: #ffffff; --ring: #1b2336; --slot-filled: #2b3a6b; --slot-open: #59647a; --track: rgb(27 35 54 / 0.2); --destructive: #8e1b12; }
+html[data-proto='g'].dark [data-poster='Food Bank'] { --p: color-mix(in oklab, #f8d572 88%, #1a1f2a); --m: #f8d572; }
+html[data-proto='g'].dark [data-poster='Animal Care'] { --p: color-mix(in oklab, #d6dc86 88%, #1a1f2a); --m: #d6dc86; }
+html[data-proto='g'].dark [data-poster='Fundraising'] { --p: color-mix(in oklab, #f4aec1 88%, #1a1f2a); --m: #f4aec1; }
+html[data-proto='g'].dark [data-poster='Health'] { --p: color-mix(in oklab, #a0d9d4 88%, #1a1f2a); --m: #a0d9d4; }
+html[data-proto='g'].dark [data-poster='Environmental'] { --p: color-mix(in oklab, #acd9a0 88%, #1a1f2a); --m: #acd9a0; }
+html[data-proto='g'].dark [data-poster='Senior Care'] { --p: color-mix(in oklab, #d0bcf0 88%, #1a1f2a); --m: #d0bcf0; }
+html[data-proto='g'].dark [data-poster='Tutoring'] { --p: color-mix(in oklab, #a8c8f5 88%, #1a1f2a); --m: #a8c8f5; }
+html[data-proto='g'].dark [data-poster='Event Support'] { --p: color-mix(in oklab, #f6ab99 88%, #1a1f2a); --m: #f6ab99; }
+
+/* .c-paper paints a surface in its stock and re-aims the tokens at it, so text, buttons and focus follow. */
+html[data-proto='g'] .c-paper {
+  --background: var(--p);
+  --foreground: var(--i);
+  --card: var(--p);
+  --text-2: color-mix(in srgb, var(--i) 86%, var(--p));
+  --muted-foreground: color-mix(in srgb, var(--i) 86%, var(--p));
+  --accent: color-mix(in srgb, var(--i) 10%, var(--p));
+  --accent-foreground: var(--i);
+  --border: color-mix(in srgb, var(--i) 22%, transparent);
+  --input: color-mix(in srgb, var(--i) 62%, transparent);
+  --warning: var(--i);
+  background: var(--p);
+  color: var(--i);
+}
+/* Navy, for a small mark that says "this one": today, the picked day. Never a large slab. */
+html[data-proto='g'] .c-ink {
+  background: var(--c-slab);
+  color: var(--foreground);
+  --c-slab: #2b3a6b;
+  --background: #2b3a6b;
+  --foreground: #ffffff;
+  --text-2: #dfe5f5;
+  --muted-foreground: #dfe5f5;
+}
+html[data-proto='g'].dark .c-ink {
+  --c-slab: #bccaf5;
+  --background: #bccaf5;
+  --foreground: #151a28;
+  --text-2: #2a334d;
+  --muted-foreground: #2a334d;
+}
+
+/* ---- Paper. A sheet lies flat; a flyer is something you can pick up. ---- */
+html[data-proto='g'] .c-sheet { border-radius: 1rem; overflow: clip; box-shadow: var(--lift-1); }
+html[data-proto='g'] .c-poster { --c-corner: 0.875rem; position: relative; isolation: isolate; }
+html[data-proto='g'] a.c-poster { --c-corner: 0.5rem; }
+html[data-proto='g'] .c-face { position: relative; z-index: 1; border-radius: var(--c-corner); box-shadow: var(--lift-2); }
+html[data-proto='g'] a.c-poster .c-face { box-shadow: var(--lift-1); }
+html[data-proto='g'] .c-block { border-radius: 0.625rem; }
+/* A flyer with a tab in someone's hand sits above its neighbours. */
+html[data-proto='g'] .c-poster[data-held] { z-index: 20; }
+
+/* ---- Tabs: strips tucked under the flyer's bottom edge. Hanging is free, a short stub is taken, an ink stub is yours. ---- */
+html[data-proto='g'] .c-tabs { display: flex; gap: 3px; padding: 0 0.875rem; }
+html[data-proto='g'] a.c-poster .c-tabs { padding: 0 0.375rem; gap: 2px; }
+html[data-proto='g'] .c-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  margin-top: -8px;
+  padding-top: 8px;
+  box-sizing: content-box;
+  border-radius: 0 0 0.4rem 0.4rem;
+  background: color-mix(in srgb, var(--p) 95%, black);
+  box-shadow: var(--lift-1);
+}
+html[data-proto='g'] .c-tab[data-torn] { height: max(3px, 20%); background: color-mix(in srgb, var(--p) 78%, var(--i)); box-shadow: none; }
+html[data-proto='g'] .c-tab[data-mine] { height: max(5px, 34%); background: var(--primary); }
+
+/* The one you pull. Its hidden part (--reach) is the distance to the point where it comes loose. */
+html[data-proto='g'] .c-pull { position: relative; flex: 0 0 6.75rem; min-width: 0; height: 100%; }
+html[data-proto='g'] .c-strip {
+  position: absolute;
+  inset: calc(-1 * var(--reach)) 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 0.25rem 0.25rem 0.625rem 0.625rem;
+  background: color-mix(in srgb, var(--p) 95%, black);
+  color: var(--i);
+  box-shadow: var(--lift-1);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+}
+html[data-proto='g'] .c-strip::before { /* the shadow of being held, already painted, so only its opacity changes */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--lift-3);
+  opacity: 0;
+}
+html[data-proto='g'] .c-strip[data-stage='loose'] { z-index: 3; cursor: grabbing; }
+html[data-proto='g'] .c-strip[data-stage='loose']::before { opacity: 1; }
+html[data-proto='g'] .c-strip[data-stage='pulling'] { cursor: grabbing; }
+html[data-proto='g'] .c-strip[data-mine] { background: var(--primary); color: var(--primary-foreground); }
+html[data-proto='g'].dark .c-strip[data-mine] { background: #ffffff; color: #1b2336; }
+
+/* A hour log you can throw. */
+html[data-proto='g'] .c-log { border-radius: 1.125rem; background: var(--card); box-shadow: var(--lift-2); }
+html[data-proto='g'] .c-log[data-held] { box-shadow: var(--lift-3); }
+
+/* ---- Coming to rest, once per login: a flyer is put down, not faded in. ---- */
+@keyframes g-lay {
+  from { opacity: 0; transform: translate3d(0, -12px, 0) scale(1.03); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-proto='g'] .animate-enter { animation-name: g-lay; animation-duration: var(--transition-duration-travel); }
+  html[data-proto='g'] .c-poster:has(.c-join:is(:hover, :focus-visible)) .c-strip[data-stage='rest'] > * { translate: 0 2px; }
+}
+/* A flyer opening into its page: one piece of paper, both pictures travelling together (kit.tsx, useOpenFlyer). */
+html[data-proto='g']::view-transition-group(flyer) { animation-duration: var(--transition-duration-travel); animation-timing-function: var(--ease-snappy); z-index: 5; }
+html[data-proto='g']::view-transition-old(flyer),
+html[data-proto='g']::view-transition-new(flyer) { width: 100%; height: 100%; object-fit: fill; mix-blend-mode: normal; }
+/* The new picture fades in over the old one, which stays put: paper never goes see-through. */
+html[data-proto='g']::view-transition-old(flyer) { animation: none; }
+html[data-proto='g']::view-transition-new(flyer) { animation-duration: var(--transition-duration-pop); }
+/* The page behind swaps at once. Blended with the old one (main.css adds them) it flashed white. */
+html[data-proto='g']::view-transition-old(root) { display: none; }
+html[data-proto='g']::view-transition-new(root) { mix-blend-mode: normal; }
+
+/* ---- Buttons and fields. A button is a small raised piece; pressed, it's flat against the page. ---- */
+html[data-proto='g'] [data-slot='button'] { border-radius: 0.7rem; box-shadow: none; }
+html[data-proto='g'] [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='destructive']) { box-shadow: var(--lift-1); }
+html[data-proto='g'] [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='destructive']):active { box-shadow: none; }
+html[data-proto='g'] [data-slot='button'][data-variant='outline'] { background: var(--card); border-color: var(--border); }
+html[data-proto='g'] [data-slot='button'][data-variant='outline']:hover { background: var(--muted); }
+html[data-proto='g'] .c-paper [data-slot='button'][data-variant='outline'] { background: color-mix(in srgb, white 55%, var(--p)); }
+html[data-proto='g'] .c-paper [data-slot='button'][data-variant='outline']:hover { background: color-mix(in srgb, white 75%, var(--p)); }
+html[data-proto='g'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  background: var(--card);
+  box-shadow: none;
+}
+html[data-proto='g'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='dropdown-menu-content'], [data-slot='select-content']) { box-shadow: var(--lift-3); }
+
+/* ---- Type. Allo only; size does the work, one step quieter than the Noticeboard. ---- */
+html[data-proto='g'] .c-h1 {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+html[data-proto='g'] .c-wall-heading {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  padding: clamp(20px, 4vh, 36px) 0 20px;
+}
+html[data-proto='g'] .c-h2 {
+  font-size: 1.375rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+html[data-proto='g'] .c-title {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  letter-spacing: -0.018em;
+  font-weight: 700;
+}
+html[data-proto='g'] .c-num {
+  font-weight: 700;
+  margin-left: -0.04em; /* optical: the digit's edge, not its box, lines up with the text under it */
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  font-variant-numeric: lining-nums;
+}
+/* The rolling digits clip to their line box, which is too short here for a comma's tail. */
+html[data-proto='g'] .c-num .overflow-y-clip { padding-bottom: 0.16em; margin-bottom: -0.16em; }
+html[data-proto='g'] [data-proto-switcher] { opacity: 0.9; }
+/* Month bars: the app's chart, with this design's rounder tops. */
+html[data-proto='g'] .border-b.border-input > .absolute.bottom-0 { border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; }

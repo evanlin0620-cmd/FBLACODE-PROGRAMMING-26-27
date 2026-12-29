@@ -4,7 +4,8 @@
  * An error boundary turns any unexpected UI error into a friendly page.
  */
 import { Component, type ReactNode } from 'react'
-import { createHashRouter, Navigate, Outlet, RouterProvider, useRouteError } from 'react-router'
+import { createHashRouter, Navigate, Outlet, useRouteError } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { AlertTriangle } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
@@ -13,7 +14,9 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { AppShell } from '@/components/app-shell'
 import { SessionProvider, useSession } from '@/lib/session'
-import { LoginPage, SignupPage, WelcomePage } from '@/pages/auth'
+import { LoginPage } from '@/pages/login'
+import { SignupPage } from '@/pages/signup'
+import { WelcomePage } from '@/pages/welcome'
 import { VolunteerDashboard } from '@/pages/volunteer/dashboard'
 import { BrowseActivities } from '@/pages/volunteer/browse'
 import { ActivityDetail } from '@/pages/volunteer/activity-detail'
@@ -24,8 +27,9 @@ import { ProfilePage } from '@/pages/volunteer/profile'
 import { NotificationsPage } from '@/pages/notifications'
 import { HelpPage } from '@/pages/help'
 import { AccountPage } from '@/pages/account'
-import { ImpactDashboard } from '@/pages/admin/impact'
-import { AdminActivities, ManageActivity, NewActivity } from '@/pages/admin/activities'
+import { AdminHome } from '@/pages/admin/home'
+import { AdminActivities } from '@/pages/admin/activities'
+import { ManageActivity, NewActivity } from '@/pages/admin/activity'
 import { Approvals } from '@/pages/admin/approvals'
 import { VolunteerDirectory, VolunteerRecord } from '@/pages/admin/volunteers'
 import { Reports, VerifiedCertificate } from '@/pages/admin/reports'
@@ -76,7 +80,7 @@ function FriendlyError({
     <main className="grid min-h-svh place-items-center p-8">
       <div role="alert" className="max-w-md text-center">
         <AlertTriangle className="mx-auto size-10 text-warning" aria-hidden />
-        <h1 className="mt-4 text-2xl font-medium">Something went wrong on this screen</h1>
+        <h1 className="mt-4 text-2xl font-bold">Something went wrong on this screen</h1>
         <p className="mt-2 text-muted-foreground">
           Your data is safe. Go back to your home page and try again.
         </p>
@@ -165,7 +169,7 @@ const router = createHashRouter([
               {
                 element: <RequireRole roles={['admin']} />,
                 children: [
-                  { path: '/admin', element: <ImpactDashboard /> },
+                  { path: '/admin', element: <AdminHome /> },
                   { path: '/admin/activities', element: <AdminActivities /> },
                   { path: '/admin/activities/new', element: <NewActivity /> },
                   { path: '/admin/activities/:id', element: <ManageActivity /> },

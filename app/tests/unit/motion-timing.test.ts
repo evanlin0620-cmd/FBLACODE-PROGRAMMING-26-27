@@ -90,11 +90,13 @@ function page(): Finding[] {
 
 /** A mutation's busy state shown some other way than `x.pending`. */
 const SHOWN_ELSEWHERE: Record<string, string> = {
-  'pages/admin/activities.tsx create':
+  'pages/admin/activity.tsx create':
     'saved through `m`, the create-or-update mutation, whose m.pending drives Save',
-  'pages/admin/activities.tsx update':
+  'pages/admin/activity.tsx update':
     'saved through `m`, the create-or-update mutation, whose m.pending drives Save',
-  'pages/auth.tsx load': 'the role button reads "Opening…" while it runs (the `opening` state)',
+  'pages/admin/approvals.tsx reopen': 'runs through `m`, review or reopen, whose m.pending drives the button',
+  'pages/welcome.tsx load': 'the role button reads "Opening…" while it runs (the `opening` state)',
+  'pages/welcome.tsx login': 'the same button, straight after `load`',
   'pages/notifications.tsx mark': 'opening a row is instant; marking it read happens behind it'
 }
 

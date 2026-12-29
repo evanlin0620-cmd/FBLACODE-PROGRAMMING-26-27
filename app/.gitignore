@@ -10,3 +10,4 @@ tests/qa/out/
 
 out-proto*
 out-stress
+out-*

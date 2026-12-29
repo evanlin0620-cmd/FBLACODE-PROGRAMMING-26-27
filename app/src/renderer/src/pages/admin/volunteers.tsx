@@ -1,40 +1,22 @@
-/** Volunteer directory (search by name or skill) and each volunteer's record. */
+/** The volunteer directory, hours first, and one volunteer's record. */
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Award, KeyRound, Search, UserPlus, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import { EmptyState, Loader, PageBody, PageHeader, Panel, ShowMore } from '@/components/page'
-import { TypeMark } from '@/components/activity'
-import { HourPill, Meter, Pill, SignupPill } from '@/components/status'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { EmptyState, Loader, ShowMore } from '@/components/page'
 import { FormField } from '@/components/form'
 import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
-import { fmtCount, fmtDate, fmtDay, fmtHours, fmtRange, initials } from '@/lib/format'
-import { WEEKDAYS } from '@shared/types'
+import { cn } from '@/lib/utils'
+import { closedLabel, fmtCount, fmtDate, fmtHours, fmtRange, initials } from '@/lib/format'
+import { WEEKDAYS, type Activity, type HourStatus, type SignupStatus } from '@shared/types'
+import { Masthead, Page, Row, Rows, Section, Panel, nameSize } from '@/components/kit'
+
+/** Name, skills, shifts coming up, hours: the same four columns in the header and every row. */
+const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_5rem_5rem] items-center gap-x-4 px-5 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_8rem_8rem] min-[1200px]:gap-x-6'
 
 export function VolunteerDirectory(): React.JSX.Element {
   const [q, setQ] = useState('')
@@ -44,123 +26,101 @@ export function VolunteerDirectory(): React.JSX.Element {
     q: q.trim() || undefined,
     skillId: skill === 'any' ? undefined : Number(skill)
   })
-  const navigate = useNavigate()
   const page = useShowMore(list.data, [q, skill])
+  const filtered = q.trim() !== '' || skill !== 'any'
+  const n = list.data?.length ?? 0
 
   return (
-    <>
-      <PageHeader
+    <Page>
+      <Masthead
         title="Volunteers"
-        subtitle="New volunteers join with “Create an account” on the sign-in screen."
-      />
-      <PageBody>
-        <div className="mb-4 flex flex-wrap gap-2" role="search">
-          <div className="relative w-[320px]">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              data-page-search
-              aria-label="Search volunteers"
-              className="pl-9"
-              placeholder="Name, email, or skill"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
+        sub="Volunteers join with “Create an account” on the sign-in screen."
+        actions={
+          <div role="search" className="flex flex-wrap gap-2">
+            <div className="relative w-56 max-lg:w-44">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" aria-hidden />
+              <Input
+                data-page-search
+                aria-label="Search volunteers"
+                className="h-10 rounded-full pr-4 pl-10"
+                placeholder="Name or skill"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+            <Select value={skill} onValueChange={setSkill}>
+              <SelectTrigger aria-label="Filter by skill" className="h-10! rounded-full px-4 w-40 max-lg:w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">Any skill</SelectItem>
+                {skills.data?.map((s) => (
+                  <SelectItem key={s.id} value={String(s.id)}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <Select value={skill} onValueChange={setSkill}>
-            <SelectTrigger aria-label="Filter by skill" className="w-[200px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="any">Any skill</SelectItem>
-              {skills.data?.map((s) => (
-                <SelectItem key={s.id} value={String(s.id)}>
-                  {s.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Loader query={list} skeleton="table">
-          {(rows) =>
-            rows.length === 0 && !q.trim() && skill === 'any' ? (
-              <EmptyState
-                icon={<UserPlus />}
-                title="No volunteers yet"
-                description="Volunteers make their own accounts. Log out, then have each person choose “Create an account” on this computer’s sign-in screen. They show up here right away."
-              />
-            ) : rows.length === 0 ? (
-              <EmptyState
-                icon={<UserX />}
-                title="No volunteers match"
-                description="Try another name or skill."
-              />
-            ) : (
-              <div className="rounded-2xl border bg-card">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-4">Volunteer</TableHead>
-                      <TableHead>Skills</TableHead>
-                      <TableHead className="text-right whitespace-normal">Approved hours</TableHead>
-                      <TableHead className="pr-4 text-right whitespace-normal">Upcoming shifts</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {page.shown.map((v) => (
-                      <TableRow
-                        key={v.userId}
-                        className="cursor-pointer"
-                        onClick={() => navigate(`/admin/volunteers/${v.userId}`)}
-                      >
-                        <TableCell className="max-w-72 min-w-48 pl-4 whitespace-normal">
-                          <Link
-                            to={`/admin/volunteers/${v.userId}`}
-                            className="flex items-center gap-2.5 hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <span
-                              className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-medium text-accent-foreground"
-                              aria-hidden
-                            >
-                              {initials(v.fullName)}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block font-medium">{v.fullName}</span>
-                              <span className="block text-xs [overflow-wrap:anywhere] text-muted-foreground">
-                                {v.email}
-                              </span>
-                            </span>
+        }
+      >
+        {list.data && !filtered && n > 0 ? `${fmtCount(n)} ${n === 1 ? 'volunteer' : 'volunteers'}` : 'Volunteers'}
+      </Masthead>
+      <Loader query={list} skeleton="table">
+        {(rows) =>
+          rows.length === 0 && !filtered ? (
+            <EmptyState
+              icon={<UserPlus />}
+              title="No volunteers yet"
+              description="Volunteers make their own accounts. Log out, then have each person choose “Create an account” on this computer’s sign-in screen. They show up here right away."
+            />
+          ) : rows.length === 0 ? (
+            <EmptyState icon={<UserX />} title="No volunteers match" description="Try another name or skill." />
+          ) : (
+            <>
+              <Panel>
+                <div aria-hidden className={cn(COLS, 'border-b py-3 text-sm font-semibold')}>
+                  <span>Volunteer</span>
+                  <span>Skills</span>
+                  <span>Shifts coming up</span>
+                  <span className="text-right">Hours approved</span>
+                </div>
+                <ul className="divide-y">
+                  {page.shown.map((v) => (
+                    <li key={v.userId} className={cn(COLS, 'relative py-3.5 hover:bg-accent')}>
+                      <div className="min-w-0">
+                        <h2 className="text-base font-semibold [overflow-wrap:anywhere]">
+                          <Link to={`/admin/volunteers/${v.userId}`} className="after:absolute after:inset-0">
+                            {v.fullName}
                           </Link>
-                        </TableCell>
-                        <TableCell className="min-w-40 whitespace-normal">
-                          <div className="flex flex-wrap gap-1">
-                            {v.skills.length === 0 ? (
-                              <span className="text-sm text-muted-foreground">None listed</span>
-                            ) : (
-                              v.skills.map((s) => <Pill key={s}>{s}</Pill>)
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          {fmtHours(v.approvedHours)}
-                        </TableCell>
-                        <TableCell className="pr-4 text-right">
-                          {fmtCount(v.upcomingShifts)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                <ShowMore page={page} noun="volunteers" className="border-t" />
-              </div>
-            )
-          }
-        </Loader>
-      </PageBody>
-    </>
+                        </h2>
+                        <p className="truncate text-sm text-text-2" title={v.email}>{v.email}</p>
+                      </div>
+                      <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
+                        {v.skills.length ? v.skills.join(', ') : <span className="text-text-2">No skills listed</span>}
+                      </p>
+                      <p className="text-sm tabular-nums">
+                        {v.upcomingShifts === 0 ? (
+                          <span className="text-text-2">None</span>
+                        ) : (
+                          fmtCount(v.upcomingShifts)
+                        )}
+                        <span className="sr-only">{v.upcomingShifts === 1 ? ' shift' : ' shifts'} coming up</span>
+                      </p>
+                      <p className="text-right text-2xl font-bold tracking-tight tabular-nums">
+                        {fmtHours(v.approvedHours)}
+                        <span className="sr-only"> hours approved</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+              <ShowMore page={page} noun="volunteers" />
+            </>
+          )
+        }
+      </Loader>
+    </Page>
   )
 }
 
@@ -218,12 +178,7 @@ function ResetPassword({ userId, name }: { userId: number; name: string }): Reac
               )}
             </FormField>
             <DialogFooter className="mt-6">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={reset.pending}
-                onClick={() => show(false)}
-              >
+              <Button type="button" variant="outline" disabled={reset.pending} onClick={() => show(false)}>
                 Keep the old one
               </Button>
               <Button type="submit" pending={reset.pending}>
@@ -237,6 +192,15 @@ function ResetPassword({ userId, name }: { userId: number; name: string }): Reac
   )
 }
 
+function signupWord(a: Activity, status: SignupStatus): string {
+  const closed = closedLabel(a)
+  if (closed === 'Cancelled' || status === 'cancelled') return 'Cancelled'
+  if (closed === 'Finished') return status === 'confirmed' ? 'Finished' : 'Waitlisted'
+  return status === 'confirmed' ? 'Confirmed' : 'Waitlisted'
+}
+
+const HOUR_WORD: Record<HourStatus, string> = { approved: 'Approved', pending: 'Waiting', rejected: 'Sent back' }
+
 export function VolunteerRecord(): React.JSX.Element {
   const id = Number(useParams().id)
   const q = useQuery('volunteers.get', id)
@@ -244,10 +208,10 @@ export function VolunteerRecord(): React.JSX.Element {
   const navigate = useNavigate()
 
   return (
-    <>
-      <PageHeader
+    <Page>
+      <Masthead
         title={q.data?.profile.fullName ?? 'Volunteer'}
-        subtitle={q.data?.profile.email}
+        className="items-center"
         actions={
           <>
             <Button variant="outline" asChild>
@@ -266,150 +230,118 @@ export function VolunteerRecord(): React.JSX.Element {
             </Button>
           </>
         }
-      />
-      <PageBody>
-        <Loader query={q} skeleton="form">
-          {({ profile, hours, signups, approvedHours }) => (
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
-              <div className="space-y-5">
-                <Panel title="Hours">
-                  <p className="flex items-baseline gap-2">
-                    <span className="text-3xl leading-none font-medium tabular">
-                      {fmtHours(approvedHours)}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      of {fmtHours(profile.hourGoal)} hour goal
-                    </span>
-                  </p>
-                  <div className="mt-3">
-                    <Meter
-                      value={approvedHours}
-                      max={profile.hourGoal}
-                      label="Approved hours toward goal"
-                    />
-                  </div>
-                </Panel>
-                <Panel title="Profile">
-                  <dl className="space-y-3 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground">Phone</dt>
-                      <dd>{profile.phone || 'Not given'}</dd>
-                    </div>
-                    {profile.bio && (
-                      <div>
-                        <dt className="text-muted-foreground">Bio</dt>
-                        <dd>{profile.bio}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt className="mb-1 text-muted-foreground">Skills</dt>
-                      <dd className="flex flex-wrap gap-1">
-                        {profile.skills.length
-                          ? profile.skills.map((s) => <Pill key={s.id}>{s.name}</Pill>)
-                          : 'None listed'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="mb-1 text-muted-foreground">Interests</dt>
-                      <dd className="flex flex-wrap gap-1">
-                        {profile.interests.length
-                          ? profile.interests.map((s) => (
-                              <Pill key={s} tone="outline">
-                                {s}
-                              </Pill>
-                            ))
-                          : 'None listed'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Usually free</dt>
-                      <dd>
-                        {profile.availability.length
-                          ? profile.availability.map((b, i) => (
-                              <span key={i} className="block tabular">
-                                {WEEKDAYS[b.weekday]}{' '}
-                                {fmtRange(`2000-01-01T${b.start}`, `2000-01-01T${b.end}`)}
-                              </span>
-                            ))
-                          : 'Not given'}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="mt-5 border-t pt-5">
-                    <ResetPassword userId={id} name={profile.fullName} />
-                  </div>
-                </Panel>
+      >
+        {q.data && (
+          <span className="flex items-center gap-4">
+            <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full bg-card font-serif text-2xl font-normal tracking-normal text-text-2 ring-1 ring-input ring-offset-4 ring-offset-background">
+              {initials(q.data.profile.fullName)}
+            </span>
+            <span className={nameSize(q.data.profile.fullName)}>{q.data.profile.fullName}</span>
+          </span>
+        )}
+      </Masthead>
+      <Loader query={q} skeleton="form">
+        {({ profile, hours, signups, approvedHours }) => (
+          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-5">
+            <div className="min-w-0">
+              <p className="flex items-end gap-3">
+                <span className="type-figure text-[5.5rem] tabular-nums">{fmtHours(approvedHours)}</span>
+                <span className="text-sm font-semibold">
+                  approved hours
+                  <br />
+                  of a {fmtHours(profile.hourGoal)} hour goal
+                </span>
+              </p>
+              <div
+                className="mt-4 h-2.5 rounded-full bg-track"
+                role="meter"
+                aria-label="Approved hours toward goal"
+                aria-valuemin={0}
+                aria-valuemax={profile.hourGoal}
+                aria-valuenow={approvedHours}
+              >
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.min(100, (approvedHours / (profile.hourGoal || 1)) * 100)}%` }}
+                />
               </div>
-              <div className="space-y-5">
-                <Panel title="Shifts">
-                  {signups.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No shifts yet.</p>
-                  ) : (
-                    <ul className="divide-y">
-                      {signups.map(({ activity, status }) => (
-                        <li
-                          key={activity.id}
-                          className="flex items-center justify-between gap-3 py-2.5 text-sm"
-                        >
-                          <Link
-                            to={`/admin/activities/${activity.id}`}
-                            className="flex min-w-0 items-center gap-3 font-medium hover:underline"
-                          >
-                            <TypeMark type={activity.type} />
-                            <span className="min-w-0">{activity.title}</span>
-                          </Link>
-                          <span className="flex shrink-0 items-center gap-3 whitespace-nowrap text-muted-foreground">
-                            {fmtDay(activity.startAt)}
-                            {/* One width for every status, so the dates line up. */}
-                            <span className="flex w-22 justify-end">
-                              <SignupPill status={status} activity={activity} />
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Panel>
-                <Panel title="Hour log">
-                  {hours.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No hours logged yet.</p>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Activity</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead className="text-right">Hours</TableHead>
-                          <TableHead>Status</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {hours.map((h) => (
-                          <TableRow key={h.id}>
-                            <TableCell className="min-w-48 whitespace-normal">
-                              <span className="flex items-center gap-3">
-                                <TypeMark type={h.activityType} />
-                                <span className="min-w-0">{h.activityTitle}</span>
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {fmtDate(h.date)}
-                            </TableCell>
-                            <TableCell className="text-right">{fmtHours(h.hours)}</TableCell>
-                            <TableCell>
-                              <HourPill status={h.status} />
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </Panel>
-              </div>
+              <Section title="Shifts">
+                {signups.length === 0 ? (
+                  <p className="text-base text-text-2">No shifts yet.</p>
+                ) : (
+                  <Rows>
+                    {signups.map(({ activity: a, status }) => (
+                      <Row
+                        key={a.id}
+                        type={a.type}
+                        stamp={a.startAt}
+                        title={a.title}
+                        to={`/admin/activities/${a.id}`}
+                        meta={`${fmtDate(a.startAt)}, ${fmtRange(a.startAt, a.endAt)}`}
+                      >
+                        <span className="font-semibold">{signupWord(a, status)}</span>
+                      </Row>
+                    ))}
+                  </Rows>
+                )}
+              </Section>
+              <Section title="Hour log">
+                {hours.length === 0 ? (
+                  <p className="text-base text-text-2">No hours logged yet.</p>
+                ) : (
+                  <Rows>
+                    {hours.map((h) => (
+                      <Row
+                        key={h.id}
+                        type={h.activityType}
+                        stamp={h.date}
+                        title={h.activityTitle}
+                        meta={`${fmtDate(h.date)}, ${fmtHours(h.hours)} ${h.hours === 1 ? 'hour' : 'hours'}`}
+                      >
+                        <span className="font-semibold">{HOUR_WORD[h.status]}</span>
+                      </Row>
+                    ))}
+                  </Rows>
+                )}
+              </Section>
             </div>
-          )}
-        </Loader>
-      </PageBody>
-    </>
+            <Panel className="min-w-0 p-6 max-lg:p-5">
+              <h2 className="type-name">Profile</h2>
+              <dl className="mt-4 space-y-4 text-sm [overflow-wrap:anywhere]">
+                {(
+                  [
+                    ['Email', profile.email],
+                    ['Phone', profile.phone || 'Not given'],
+                    ...(profile.bio ? [['Bio', profile.bio]] : []),
+                    ['Skills', profile.skills.map((s) => s.name).join(', ') || 'None listed'],
+                    ['Interests', profile.interests.join(', ') || 'None listed']
+                  ] as [string, string][]
+                ).map(([term, text]) => (
+                  <div key={term}>
+                    <dt className="text-text-2">{term}</dt>
+                    <dd className="text-base">{text}</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt className="text-text-2">Usually free</dt>
+                  <dd className="text-base tabular-nums">
+                    {profile.availability.length
+                      ? profile.availability.map((b, i) => (
+                          <span key={i} className="block">
+                            {WEEKDAYS[b.weekday].slice(0, 3)} {fmtRange(`2000-01-01T${b.start}`, `2000-01-01T${b.end}`)}
+                          </span>
+                        ))
+                      : 'Not given'}
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-6">
+                <ResetPassword userId={id} name={profile.fullName} />
+              </div>
+            </Panel>
+          </div>
+        )}
+      </Loader>
+    </Page>
   )
 }

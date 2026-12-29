@@ -11,7 +11,7 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer group size-4 shrink-0 transition-[scale] duration-feedback ease-snappy motion-safe:enabled:not-focus-visible:active:scale-[0.97] aria-invalid:focus-visible:outline-destructive rounded-[4px] border border-input enabled:not-aria-invalid:data-[state=unchecked]:hover:border-text-2 shadow-xs focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground dark:data-[state=indeterminate]:bg-primary",
+        "peer group size-4 shrink-0 transition-[scale] duration-feedback ease-snappy motion-safe:enabled:not-focus-visible:active:scale-[0.97] aria-invalid:focus-visible:outline-destructive rounded-[4px] border border-input bg-field enabled:not-aria-invalid:data-[state=unchecked]:hover:border-text-2 focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground dark:data-[state=indeterminate]:bg-primary",
         className
       )}
       {...props}

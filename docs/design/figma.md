@@ -2,7 +2,7 @@
 
 File: https://www.figma.com/design/tJfyvE4fPnORzU8PZv0IHr
 
-Use these frames as the reference when building the screens. They use shadcn/ui parts (sidebar-07, login-03, dashboard-01, chart-bar-default, table, badge, progress).
+These are the first mockups. The app has been redesigned since, so use `app/DESIGN.md` as the reference, not these frames. They use shadcn/ui parts (sidebar-07, login-03, dashboard-01, chart-bar-default, table, badge, progress).
 
 ## Pages and frames
 

@@ -1,4 +1,4 @@
-/** Approved hours, one bar per month from zero: the same chart on Impact and in Reports, on screen and on paper. */
+/** Approved hours, one bar per month from zero: the same chart on the coordinator’s home and in Reports, on screen and on paper. */
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ChartTable } from '@/components/page'
 import { monthBars } from '@/lib/chart'
@@ -31,7 +31,7 @@ export function MonthBars({
               <div className="relative flex-1 border-b border-input">
                 <div
                   className={cn(
-                    'absolute inset-x-[14%] bottom-0 mx-auto max-w-14 rounded-t-[5px]',
+                    'absolute inset-x-[14%] bottom-0 mx-auto max-w-14 rounded-t-[0.625rem]',
                     // The month in progress isn't a result yet: an outlined, paler bar.
                     b.soFar ? 'border-[1.5px] border-b-0 border-primary bg-primary/20' : 'bg-primary',
                     !b.exact && 'group-hover:opacity-80 print:opacity-100!',

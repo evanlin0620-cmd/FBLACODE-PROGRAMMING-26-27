@@ -24,8 +24,8 @@ UI → `api('name', input)` → preload → `main/ipc.ts` → `services/` → `d
 
 ## UI
 
-- The organization's name comes from `useSession().org`. Capacity is drawn with `Slots` / `SpotsRow`; a shift card starts with `TypeBand`, coloured by `lib/activity-style.ts`.
-- Use color tokens (`text-text-2`, `bg-card`) so dark mode works. The design rules are in `DESIGN.md`. Before changing how something looks, read its Colors, Typography and Do's and Don'ts, plus the section for what you're changing (Motion for anything that moves); the rest describes other screens.
+- The organization's name comes from `useSession().org`. Build pages from the pieces in `components/kit.tsx`. A shift is a `Flyer` (or a `Row` in a list), coloured by `data-activity={type}`, and its spots are `TearTabs` beside words.
+- Use color tokens (`text-text-2`, `bg-card`) so dark mode works. The design rules are in `DESIGN.md`. Before changing how something looks, read its Overview, "Which piece when", Colors, Typography and Do's and Don'ts, plus the section for what you're changing (Motion for anything that moves).
 - Every duration, delay and stagger is a token in `assets/main.css`, read in JS through `motionMs()` and `step()`. `motion-timing.test.ts` fails on a literal.
 - Constrain grid tracks with `minmax(0,1fr)` and give single-column grids `grid-cols-1`: a bare `1fr`/`auto` track grows to its widest child and overflows.
 - Smallest supported window is 960x640. Check there as well as 1280x800.

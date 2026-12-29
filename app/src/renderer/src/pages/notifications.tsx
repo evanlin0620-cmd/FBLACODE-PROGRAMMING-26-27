@@ -1,19 +1,25 @@
-/** The volunteer's inbox of simulated emails: confirmations, waitlist moves, approvals. */
+/**
+ * Notifications: the simulated emails, a group per day. Unread
+ * rows are bold and say "New" in words. Opening a row marks it read, as before.
+ */
 import { useState } from 'react'
 import { BellOff, CheckCheck, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { EmptyState, Loader, PageBody, PageHeader, ShowMore } from '@/components/page'
+import { EmptyState, Loader, ShowMore } from '@/components/page'
 import { api } from '@/lib/api'
-import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
-import { fmtWhen } from '@/lib/format'
+import { fmtTime } from '@/lib/format'
+import { refreshNavCounts, useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
+import { Group, groupBy, Masthead, Page, Panel, dayWord } from '@/components/kit'
 
 /** The one-line preview skips the greeting every email opens with, so the news shows. */
 function preview(body: string): string {
   const text = body.replace(/^Hi [^\n]*,\n+/, '').replace(/\n+/g, ' ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function NotificationsPage(): React.JSX.Element {
   const q = useQuery('notifications.mine')
@@ -31,6 +37,7 @@ export function NotificationsPage(): React.JSX.Element {
     try {
       await api('notifications.markRead', [id])
       await q.reload()
+      refreshNavCounts()
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
@@ -43,10 +50,10 @@ export function NotificationsPage(): React.JSX.Element {
   }
 
   return (
-    <>
-      <PageHeader
+    <Page>
+      <Masthead
         title="Notifications"
-        subtitle="Every email Turnout would send you. It all stays on this computer."
+        sub="Every email Turnout would send you. It all stays on this computer."
         actions={
           unread > 0 && (
             <Button
@@ -55,78 +62,70 @@ export function NotificationsPage(): React.JSX.Element {
               disabled={marking.size > 0}
               onClick={async () => {
                 await markAll.run([])
-                q.reload()
+                await q.reload()
+                refreshNavCounts()
               }}
             >
               <CheckCheck aria-hidden /> Mark all read
             </Button>
           )
         }
-      />
-      <PageBody className="mx-0 max-w-[900px]">
-        <Loader query={q} skeleton="table">
-          {(list) =>
-            list.length === 0 ? (
-              <EmptyState
-                icon={<BellOff />}
-                title="No notifications"
-                description="Sign up for a shift and your confirmation will show up here."
-              />
-            ) : (
-              <ul className="divide-y rounded-2xl border bg-card">
-                {page.shown.map((n) => (
-                  <li key={n.id}>
-                    <button
-                      type="button"
-                      aria-expanded={open === n.id}
-                      aria-busy={marking.has(n.id) || undefined}
-                      onClick={() => openOne(n.id, !!n.readAt)}
-                      className="flex w-full items-start gap-3 p-4 text-left transition-colors duration-feedback hover:bg-muted/50 not-focus-visible:active:bg-foreground/10"
-                    >
-                      {/* The unread dot stays mounted and fades once the read is saved; a spinner holds its place meanwhile. */}
-                      <span className="mt-1 grid size-3.5 shrink-0 place-items-center">
-                        {marking.has(n.id) ? (
-                          <Loader2 aria-hidden className="size-3.5 animate-spin text-muted-foreground" />
-                        ) : (
-                          <span
-                            className={cn(
-                              'size-2 rounded-full bg-primary transition-opacity duration-feedback',
-                              n.readAt ? 'opacity-0' : 'opacity-100'
-                            )}
-                            aria-label={n.readAt ? undefined : 'Unread'}
-                          />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className={cn('block', !n.readAt && 'font-semibold')}>
-                          {n.subject}
-                        </span>
-                        {open === n.id ? (
-                          <span className="mt-2 block text-sm whitespace-pre-line text-muted-foreground">
-                            {n.body}
-                          </span>
-                        ) : (
-                          <span className="block truncate text-sm text-muted-foreground">
-                            {preview(n.body)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {fmtWhen(n.createdAt)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                {page.shown.length < page.total && (
-                  <li>
-                    <ShowMore page={page} noun="notifications" />
-                  </li>
-                )}
-              </ul>
-            )
-          }
-        </Loader>
-      </PageBody>
-    </>
+      >
+        {unread > 0 ? `${unread} new ${unread === 1 ? 'email' : 'emails'}` : 'Notifications'}
+      </Masthead>
+
+      <Loader query={q} skeleton="table">
+        {(list) =>
+          list.length === 0 ? (
+            <EmptyState
+              icon={<BellOff />}
+              title="No notifications"
+              description="Sign up for a shift and your confirmation will show up here."
+            />
+          ) : (
+            <>
+              <div>
+              {groupBy(page.shown, (n) => n.createdAt.slice(0, 10)).map(([day, items]) => (
+                <Group key={day} title={capital(dayWord(day))}>
+                  <Panel>
+                    <ul className="divide-y">
+                      {items.map((n) => (
+                        <li key={n.id}>
+                          <button
+                            type="button"
+                            aria-expanded={open === n.id}
+                            aria-busy={marking.has(n.id) || undefined}
+                            onClick={() => openOne(n.id, !!n.readAt)}
+                            className="flex w-full items-start gap-4 px-5 py-4 text-left hover:bg-accent focus-visible:-outline-offset-2 not-focus-visible:active:bg-foreground/10"
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="flex flex-wrap items-center gap-2">
+                                {!n.readAt && (
+                                  <span className="text-sm font-bold">New</span>
+                                )}
+                                {marking.has(n.id) && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+                                <span className={cn(!n.readAt && 'font-bold')}>{n.subject}</span>
+                              </span>
+                              {open === n.id ? (
+                                <span className="mt-2 block max-w-[65ch] turnout-in text-sm whitespace-pre-line duration-pop ease-snappy fade-in-0">{n.body}</span>
+                              ) : (
+                                <span className="mt-1 block truncate text-sm text-text-2">{preview(n.body)}</span>
+                              )}
+                            </span>
+                            <span className="shrink-0 text-sm tabular-nums">{fmtTime(n.createdAt)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </Panel>
+                </Group>
+              ))}
+              </div>
+              <ShowMore page={page} noun="notifications" />
+            </>
+          )
+        }
+      </Loader>
+    </Page>
   )
 }

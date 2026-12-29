@@ -1,0 +1,271 @@
+/* Cut-outs. Ink controls and one sunny yellow for where you are; the pictures bring every other colour. */
+html[data-proto='f'] {
+  --radius: 0.875rem;
+  --f-nav: #f3f3f6;
+  --f-selection: #ffd84d;
+  --background: #fdfdfe;
+  --foreground: #222326;
+  --card: #ffffff;
+  --card-foreground: #222326;
+  --popover: #ffffff;
+  --popover-foreground: #222326;
+  --primary: #222326;
+  --primary-foreground: #ffffff;
+  --secondary: #eeeef2;
+  --secondary-foreground: #222326;
+  --muted: #eeeef2;
+  --muted-foreground: #5f6168;
+  --accent: #e8e8ee;
+  --accent-foreground: #222326;
+  --destructive: #a32116;
+  --warning: #7a4300;
+  --warning-bg: #fbe3b3;
+  --success-bg: #cdebd6;
+  --success-fg: #17502f;
+  --border: rgb(34 35 38 / 0.18);
+  --input: rgb(34 35 38 / 0.58);
+  --ring: #222326;
+  --chart-1: #d9472b;
+  --track: #e4e4ea;
+  --text-2: #4a4c52;
+  --slot-filled: #222326;
+  --slot-open: #6f7178;
+  --tally-open: #8b8d94;
+  --pending-a: #67696f;
+  --pending-b: #ffffff;
+  --c-mark: #d9472b;
+}
+html[data-proto='f'].dark {
+  --f-nav: #1d1e21;
+  --f-selection: #ffd84d;
+  --background: #161719;
+  --foreground: #f5f5f6;
+  --card: #232427;
+  --card-foreground: #f5f5f6;
+  --popover: #2b2c30;
+  --popover-foreground: #f5f5f6;
+  --primary: #ffd84d;
+  --primary-foreground: #161719;
+  --secondary: #33353a;
+  --secondary-foreground: #f5f5f6;
+  --muted: #33353a;
+  --muted-foreground: #b6b8be;
+  --accent: #3a3c42;
+  --accent-foreground: #f5f5f6;
+  --destructive: #ff8f7d;
+  --warning: #f0bd5e;
+  --warning-bg: #3a2c0d;
+  --success-bg: #17301f;
+  --success-fg: #a5e0b9;
+  --border: rgb(245 245 246 / 0.16);
+  --input: rgb(245 245 246 / 0.46);
+  --ring: #f5f5f6;
+  --chart-1: #ff8a6b;
+  --track: #404248;
+  --text-2: #d9dade;
+  --slot-filled: #f5f5f6;
+  --slot-open: #a0a2a9;
+  --tally-open: #7e8088;
+  --pending-a: #c5c7cc;
+  --pending-b: #232427;
+  --c-mark: #ff8a6b;
+}
+
+html[data-proto='f'] .f-nav {
+  width: clamp(206px, 18vw, 238px);
+  background: var(--f-nav);
+}
+html[data-proto='f'] [data-poster] { --p: #eeeef2; --i: #222326; --dye: #4a4c52; }
+html[data-proto='f'] [data-poster='Food Bank'] { --p: #ffd4b2; --dye: #ad442c; }
+html[data-proto='f'] [data-poster='Tutoring'] { --p: #cfcaff; --dye: #5940bc; }
+html[data-proto='f'] [data-poster='Environmental'] { --p: #c4edce; --dye: #097451; }
+html[data-proto='f'] [data-poster='Animal Care'] { --p: #ffbfda; --dye: #a42b69; }
+html[data-proto='f'] [data-poster='Senior Care'] { --p: #aee9e4; --dye: #066b71; }
+html[data-proto='f'] [data-poster='Fundraising'] { --p: #ffeba0; --dye: #925b09; }
+html[data-proto='f'] [data-poster='Event Support'] { --p: #c2e1ff; --dye: #295daf; }
+html[data-proto='f'] [data-poster='Health'] { --p: #ebd0ff; --dye: #8733a4; }
+html[data-proto='f'].dark [data-poster] { --dye: var(--p); }
+/* .c-paper paints a surface in its poster's colour and re-aims every token at it, so buttons and focus follow. */
+html[data-proto='f'] .c-paper {
+  --background: var(--p);
+  --foreground: var(--i);
+  --card: var(--p);
+  --card-foreground: var(--i);
+  --dye: var(--i);
+  --muted: color-mix(in srgb, var(--i) 8%, var(--p));
+  --destructive: #821035;
+  --text-2: var(--i);
+  --muted-foreground: var(--i);
+  --primary: var(--i);
+  --primary-foreground: var(--p);
+  --accent: color-mix(in srgb, var(--i) 12%, var(--p));
+  --accent-foreground: var(--i);
+  --border: color-mix(in srgb, var(--i) 40%, transparent);
+  --input: var(--i);
+  --ring: var(--i);
+  --warning: var(--i);
+  background: var(--p);
+  color: var(--i);
+}
+/* The one loud slab on a page: ink with light text (dark theme: the reverse). */
+html[data-proto='f'] .c-ink {
+  background: var(--c-slab);
+  color: var(--foreground);
+  --c-slab: #222326;
+  --background: #222326;
+  --foreground: #ffffff;
+  --text-2: #ededf0;
+  --muted-foreground: #b9c2bb;
+  --primary: #ffffff;
+  --primary-foreground: #222326;
+  --accent: #3a3c42;
+  --accent-foreground: #ffffff;
+  --border: rgb(255 255 255 / 0.25);
+  --input: rgb(255 255 255 / 0.6);
+  --ring: #ffffff;
+}
+html[data-proto='f'].dark .c-ink {
+  --c-slab: #ffd84d;
+  --background: #f5f5f6;
+  --foreground: #161719;
+  --text-2: #4a4c52;
+  --muted-foreground: #5f6168;
+  --primary: #161719;
+  --primary-foreground: #f5f5f6;
+  --accent: #e8e8ee;
+  --accent-foreground: #161719;
+  --border: rgb(34 35 38 / 0.25);
+  --input: rgb(34 35 38 / 0.6);
+  --ring: #161719;
+}
+
+/* ---- Shape. Soft cut paper: a flyer is rounded at the top and ends in round tabs, a sheet is rounded all round. ---- */
+html[data-proto='f'] .c-sheet { border: 1px solid var(--border); border-radius: 1.25rem; overflow: clip; }
+html[data-proto='f'] .c-ink:is(section) { border-radius: 1.25rem; }
+html[data-proto='f'] .c-poster { --c-corner: 1.375rem; }
+html[data-proto='f'] a.c-poster { --c-corner: 0.625rem; }
+html[data-proto='f'] .c-poster > :first-child { border-radius: var(--c-corner) var(--c-corner) 0 0; }
+html[data-proto='f'] .c-poster > :only-child { border-radius: var(--c-corner); }
+html[data-proto='f'] .c-poster h3 > a::after,
+html[data-proto='f'] .c-poster h2 > a::after { border-radius: var(--c-corner) var(--c-corner) 0.5rem 0.5rem; }
+
+/* ---- Buttons ---- */
+html[data-proto='f'] [data-slot='button'] { box-shadow: none; border-radius: 999px; }
+html[data-proto='f'] [data-slot='button'].h-auto { border-radius: 1rem; }
+html[data-proto='f'] [data-slot='button'][data-variant='outline'] {
+  background: transparent;
+  border-color: var(--input);
+}
+html[data-proto='f'] [data-slot='button'][data-variant='outline']:hover { background: var(--accent); }
+html[data-proto='f'] :is(.c-paper, .c-ink) [data-slot='button'][data-variant='default']:hover {
+  background: color-mix(in srgb, var(--primary) 84%, var(--background));
+}
+html[data-proto='f'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  background: var(--card);
+  box-shadow: none;
+}
+
+html[data-proto='f'] [data-slot='button'][data-pending] {
+  transition-property: transform, scale, opacity;
+}
+html[data-proto='f'] .f-nav :is(a,button):not([aria-current]):hover { background: var(--accent); }
+html[data-proto='f'].dark .c-strip[data-mine] { background: #ffd84d; color: #161719; }
+html[data-proto='f'] .f-staffing .f-poster-actions { flex-direction: column; align-items: flex-start; }
+html[data-proto='f'] .f-staffing .c-title { text-wrap: balance; }
+/* ---- Type. Allo only; the drama is size and weight. ---- */
+html[data-proto='f'] .c-h1 {
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+html[data-proto='f'] .c-wall-heading {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  padding: clamp(20px, 4vh, 36px) 0 24px;
+}
+html[data-proto='f'] .c-h2 {
+  font-size: 1.4rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+html[data-proto='f'] .c-title {
+  font-size: 1.23rem;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+html[data-proto='f'] .c-num {
+  font-weight: 800;
+  margin-left: -0.04em; /* optical: the digit's edge, not its box, lines up with the text under it */
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+  font-variant-numeric: lining-nums;
+}
+
+/* ---- Tear-off tabs ---- */
+html[data-proto='f'] .c-tab { position: relative; min-width: 0; flex: 1 1 0; height: 100%; }
+html[data-proto='f'] .c-stub,
+html[data-proto='f'] .c-strip { position: absolute; inset: 0; background: var(--p); }
+html[data-proto='f'] .c-stub {
+  bottom: auto;
+  height: max(4px, 28%);
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+/* Torn at different lengths, always with round ends. */
+html[data-proto='f'] .c-tab:nth-child(even) .c-stub { height: max(3px, 18%); }
+html[data-proto='f'] .c-strip {
+  border-radius: 0 0 0.75rem 0.75rem;
+  transform-origin: top center;
+  transition:
+    transform var(--transition-duration-leave) var(--ease-snappy),
+    opacity var(--transition-duration-leave) var(--ease-glide);
+}
+html[data-proto='f'] .c-strip[data-torn] { transform: translateY(110%) rotate(9deg); opacity: 0; }
+/* Yours is always the wall's own ink, so it stands out from every poster colour in both themes. */
+html[data-proto='f'] .c-strip[data-mine] { background: #222326; color: #ffffff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-proto='f'] :is(.f-press, .c-poster:has(a), button[aria-pressed]) {
+    transition: transform var(--transition-duration-feedback) var(--ease-snappy);
+  }
+  html[data-proto='f'] :is(.f-press, button[aria-pressed]):active:not(:focus-visible) { transform: scale(.97); }
+  html[data-proto='f'] .c-poster:has(a:not([data-slot]):active:not(:focus-visible)) { transform: scale(.985); }
+}
+html[data-proto='f'] [data-proto-switcher] { opacity: 0.9; }
+/* Month bars: the app's chart, with this design's rounder tops. */
+html[data-proto='f'] .border-b.border-input > .absolute.bottom-0 { border-top-left-radius: 0.75rem; border-top-right-radius: 0.75rem; }
+
+/* At the narrow window, split four weeks into two rows of comfortable targets. */
+html[data-proto='f'] .f-ruler { grid-template-columns: repeat(var(--days), minmax(0, 1fr)); }
+@media (max-width: 1150px) {
+  html[data-proto='f'] .f-days { grid-template-columns: repeat(var(--half), minmax(0, 1fr)); }
+  html[data-proto='f'] .f-days button {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    min-height: 3.6rem;
+    padding: 0 2px;
+  }
+  html[data-proto='f'] .f-days .f-month { grid-column: span 2; }
+  html[data-proto='f'] .f-days .f-ticks { grid-column: span 2; flex-direction: row; margin-top: 1px; }
+  html[data-proto='f'] .f-days .f-ticks span { flex: 1; }
+}
+
+/* Only the selected print is shared. Additive blending of two opaque root snapshots
+   would bleach the entire page while the print is changing size. */
+html[data-proto='f']::view-transition-old(root) { display: none; }
+html[data-proto='f']::view-transition-new(root) { mix-blend-mode: normal; }
+/* Keep the illustration present from frame one. Only its final-size snapshot
+   moves, so the paper, controls and type never stretch. */
+html[data-proto='f']::view-transition-old(*.shared) { display: none; }
+html[data-proto='f']::view-transition-new(*.shared) { animation-name: f-print-in; }
+@keyframes f-print-in {
+  from { transform: scale(.86); opacity: .68; }
+}
+
+/* On step changes the old and new copy share the same space. Never overlay both. */
+html[data-proto='f']::view-transition-old(*.signup-step) { display: none; }

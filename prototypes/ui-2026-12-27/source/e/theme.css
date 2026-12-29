@@ -1,0 +1,266 @@
+/*
+ * PROTOTYPE variant E, "Settled". Everything is scoped to html[data-proto='e'].
+ * One bottle green does all the work: the sidebar, buttons, the headline ink. The page is plain white, panels are a
+ * pale tint on it, and flyers are the only colour. Colour only ever means "this kind of activity".
+ */
+html[data-proto='e'] {
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #12211a;
+  --card: #f0f4ef; /* a panel: a tint on the white page, never white on grey */
+  --card-foreground: #12211a;
+  --popover: #ffffff;
+  --popover-foreground: #12211a;
+  --primary: #163a2a;
+  --primary-foreground: #ffffff;
+  --secondary: #e4ebe3;
+  --secondary-foreground: #12211a;
+  --muted: #e4ebe3;
+  --muted-foreground: #52605a;
+  --accent: #e1e9e0;
+  --accent-foreground: #12211a;
+  --destructive: #a32116;
+  --warning: #7a4300;
+  --warning-bg: #fbe3b3;
+  --success-bg: #cdebd6;
+  --success-fg: #17502f;
+  --border: rgb(18 40 28 / 0.14);
+  --input: rgb(18 40 28 / 0.56);
+  --ring: #163a2a;
+  --chart-1: #163a2a;
+  --track: #d8e0d7;
+  --text-2: #3f4d46;
+  --slot-filled: #163a2a;
+  --slot-open: #7a8780;
+  --tally-open: #a7b4aa;
+  --pending-a: #55705f;
+  --pending-b: #ffffff;
+  --c-mark: #1d7a47; /* the fifth stroke of the Turnout mark */
+  --e-frame: #143726;
+  --e-round: 1.25rem; /* flyers and panels share one corner */
+}
+html[data-proto='e'].dark {
+  --background: #101613;
+  --foreground: #edf2ec;
+  --card: #1a221d;
+  --card-foreground: #edf2ec;
+  --popover: #222b26;
+  --popover-foreground: #edf2ec;
+  --primary: #e6f0e6;
+  --primary-foreground: #10201a;
+  --secondary: #28322c;
+  --secondary-foreground: #edf2ec;
+  --muted: #28322c;
+  --muted-foreground: #a4b1a9;
+  --accent: #2a352f;
+  --accent-foreground: #edf2ec;
+  --destructive: #ff8f7d;
+  --warning: #f0bd5e;
+  --warning-bg: #3a2c0d;
+  --success-bg: #17301f;
+  --success-fg: #a5e0b9;
+  --border: rgb(237 242 236 / 0.14);
+  --input: rgb(237 242 236 / 0.46);
+  --ring: #e6f0e6;
+  --chart-1: #e6f0e6;
+  --track: #37423b;
+  --text-2: #c3cdc5;
+  --slot-filled: #e6f0e6;
+  --slot-open: #7f8b84;
+  --tally-open: #57645c;
+  --pending-a: #98a79d;
+  --pending-b: #1a221d;
+  --c-mark: #74cf98;
+  --e-frame: #0d2419;
+}
+
+/* ---- The frame: the sidebar and the signed-out panel. Same tokens, re-aimed, so whatever sits on it follows. ---- */
+html[data-proto='e'] .e-frame {
+  --background: var(--e-frame);
+  --foreground: #f3f8f3;
+  --card: #1f4735;
+  --card-foreground: #f3f8f3;
+  --text-2: #d3e2d8;
+  --muted-foreground: #adc5b7;
+  --accent: #214a37;
+  --accent-foreground: #f3f8f3;
+  --primary: #f3f8f3;
+  --primary-foreground: #143726;
+  --border: rgb(255 255 255 / 0.14);
+  --input: rgb(255 255 255 / 0.5);
+  --ring: #f3f8f3;
+  --muted: #2a5441;
+  --track: #2a5441;
+  --warning-bg: #fbe3b3;
+  --warning: #7a4300;
+  --c-mark: #5fd392;
+  --mark-bar: 28;
+  background: var(--e-frame);
+  color: var(--foreground);
+}
+html[data-proto='e'].dark .e-frame { --card: #173626; --accent: #1a3a2a; --muted: #1f4231; --track: #1f4231; }
+
+/* ---- Flyer colours. --p is the paper, --i its ink (4.5:1 or better on every pair). Same in both themes. ---- */
+html[data-proto='e'] [data-poster] { --p: #dfe6de; --i: #12211a; }
+html[data-proto='e'] [data-poster='Food Bank'] { --p: #f4693b; }
+html[data-proto='e'] [data-poster='Tutoring'] { --p: #2f49d1; --i: #ffffff; }
+html[data-proto='e'] [data-poster='Environmental'] { --p: #1f7a48; --i: #ffffff; }
+html[data-proto='e'] [data-poster='Animal Care'] { --p: #f5b82e; }
+html[data-proto='e'] [data-poster='Senior Care'] { --p: #c9a4f2; }
+html[data-proto='e'] [data-poster='Fundraising'] { --p: #f48fb1; }
+html[data-proto='e'] [data-poster='Event Support'] { --p: #86c5ea; }
+html[data-proto='e'] [data-poster='Health'] { --p: #0d6e74; --i: #ffffff; }
+
+/* .c-paper paints a surface in its flyer's colour and re-aims every token at it, so buttons and focus follow. */
+html[data-proto='e'] .c-paper {
+  --background: var(--p);
+  --foreground: var(--i);
+  --card: var(--p);
+  --text-2: var(--i);
+  --muted-foreground: var(--i);
+  --primary: var(--i);
+  --primary-foreground: var(--p);
+  --accent: color-mix(in srgb, var(--i) 12%, var(--p));
+  --accent-foreground: var(--i);
+  --border: color-mix(in srgb, var(--i) 40%, transparent);
+  --input: var(--i);
+  --ring: var(--i);
+  --warning: var(--i);
+  background: var(--p);
+  color: var(--i);
+}
+/* The frame's green as a slab inside a page. At most one per page, for the one thing that can't wait. */
+html[data-proto='e'] .c-ink {
+  background: var(--c-slab);
+  color: var(--foreground);
+  --c-slab: #163a2a;
+  --background: #163a2a;
+  --foreground: #f3f8f3;
+  --card: #163a2a;
+  --text-2: #d3e2d8;
+  --muted-foreground: #b4c9bc;
+  --primary: #f3f8f3;
+  --primary-foreground: #163a2a;
+  --accent: #28503d;
+  --accent-foreground: #f3f8f3;
+  --border: rgb(255 255 255 / 0.22);
+  --input: rgb(255 255 255 / 0.6);
+  --ring: #f3f8f3;
+  --destructive: #ffb3a6;
+}
+html[data-proto='e'].dark .c-ink {
+  --c-slab: #e6f0e6;
+  --background: #e6f0e6;
+  --foreground: #10201a;
+  --card: #e6f0e6;
+  --text-2: #3f4d46;
+  --muted-foreground: #4b5952;
+  --primary: #10201a;
+  --primary-foreground: #e6f0e6;
+  --accent: #cfdccf;
+  --accent-foreground: #10201a;
+  --border: rgb(18 40 28 / 0.25);
+  --input: rgb(18 40 28 / 0.6);
+  --ring: #10201a;
+  --destructive: #a32116;
+}
+
+/* ---- Shape. A flyer is rounded at the top and ends in round tabs; a panel is rounded all round. ---- */
+html[data-proto='e'] .c-sheet { border-radius: var(--e-round); overflow: clip; }
+html[data-proto='e'] .c-ink:is(section, form) { border-radius: var(--e-round); }
+html[data-proto='e'] .c-poster { --c-corner: var(--e-round); }
+html[data-proto='e'] .c-poster[data-mini] { --c-corner: 0.625rem; }
+html[data-proto='e'] .c-poster > :first-child { border-radius: var(--c-corner) var(--c-corner) 0 0; }
+html[data-proto='e'] .c-poster > :only-child { border-radius: var(--c-corner); }
+html[data-proto='e'] .c-poster [data-flyer-link]::after { border-radius: var(--c-corner) var(--c-corner) 0.5rem 0.5rem; }
+
+/* ---- Buttons and fields ---- */
+html[data-proto='e'] [data-slot='button'] { box-shadow: none; border-radius: 999px; font-weight: 600; }
+html[data-proto='e'] [data-slot='button'].h-auto { border-radius: 1rem; }
+html[data-proto='e'] [data-slot='button'][data-variant='outline'] { background: transparent; border-color: var(--input); }
+html[data-proto='e'] [data-slot='button'][data-variant='outline']:hover { background: var(--accent); }
+html[data-proto='e'] [data-slot='button'][data-variant='default']:hover { background: color-mix(in srgb, var(--primary) 86%, var(--primary-foreground)); }
+html[data-proto='e'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='checkbox']:not([data-state='checked'], [data-state='indeterminate'])) {
+  background: var(--e-field, #ffffff);
+  box-shadow: none;
+}
+html[data-proto='e'].dark { --e-field: #101613; }
+html[data-proto='e'] .c-ink { --e-field: var(--background); }
+/* Bare filters above a list: a pill like the buttons beside them. */
+html[data-proto='e'] :is([data-slot='input'], [data-slot='select-trigger']).e-pill { border-radius: 999px; padding-inline: 1rem; }
+html[data-proto='e'] [data-slot='input'].e-pill { padding-left: 2.5rem; }
+html[data-proto='e'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) { border-radius: var(--e-round); background: var(--popover); }
+html[data-proto='e'] [data-slot='empty'] { border-radius: var(--e-round); }
+
+/* ---- Type. Allo only; the drama is size and weight, and the biggest thing on a page is a number. ---- */
+html[data-proto='e'] .c-h1 {
+  font-size: clamp(2.125rem, 3.7vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+html[data-proto='e'] .c-h2 {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+html[data-proto='e'] .c-title {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+html[data-proto='e'] .c-num {
+  font-weight: 800;
+  margin-left: -0.04em; /* optical: the digit's edge, not its box, lines up with the text under it */
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+  font-variant-numeric: lining-nums;
+}
+
+/* ---- Tear-off tabs ---- */
+html[data-proto='e'] .c-tab { position: relative; min-width: 0; flex: 1 1 0; height: 100%; }
+html[data-proto='e'] .c-stub,
+html[data-proto='e'] .c-strip { position: absolute; inset: 0; background: var(--p); }
+html[data-proto='e'] .c-stub { bottom: auto; height: max(4px, 28%); border-radius: 0 0 0.75rem 0.75rem; }
+/* Torn at different lengths, always with round ends. */
+html[data-proto='e'] .c-tab:nth-child(even) .c-stub { height: max(3px, 18%); }
+html[data-proto='e'] .c-strip {
+  border-radius: 0 0 0.75rem 0.75rem;
+  transform-origin: top center;
+  transition: transform var(--transition-duration-feedback) var(--ease-snappy);
+}
+html[data-proto='e'] .c-strip[data-torn] {
+  transform: translateY(110%) rotate(9deg);
+  opacity: 0;
+  transition:
+    transform var(--transition-duration-leave) var(--ease-snappy),
+    opacity var(--transition-duration-leave) var(--ease-glide);
+}
+/* Yours is the page's own green, so it stands out from every flyer colour in both themes. */
+html[data-proto='e'] .c-strip[data-mine] { background: #12211a; color: #ffffff; }
+html[data-proto='e'].dark .c-strip[data-mine] { background: #edf2ec; color: #101613; }
+/* On your way to the sign-up button, the next free tab lifts. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-proto='e'] .c-poster:has(a:hover, button:hover) .c-strip[data-next] { transform: rotate(5deg); }
+}
+
+/* Month bars: the app's chart with this design's rounder tops. */
+html[data-proto='e'] .border-b.border-input > .absolute.bottom-0 { border-top-left-radius: 0.625rem; border-top-right-radius: 0.625rem; }
+
+/*
+ * The page under a view transition swaps at once. main.css leaves both pictures of it at full strength and blends them
+ * with plus-lighter, which washes the whole window out for the length of the transition; only one may show.
+ */
+html[data-proto='e']::view-transition-old(root) { display: none; }
+html[data-proto='e']::view-transition-new(root) { mix-blend-mode: normal; }
+/* A flyer in flight fills its box, and its new picture covers the old one quickly: added together they glowed. */
+html[data-proto='e']::view-transition-old(*.shared),
+html[data-proto='e']::view-transition-new(*.shared) { height: 100%; mix-blend-mode: normal; }
+html[data-proto='e']::view-transition-new(*.shared):not(:only-child) { animation: e-cover var(--transition-duration-feedback) linear both; }
+html[data-proto='e']::view-transition-old(*.shared):not(:only-child) {
+  animation: e-cover var(--transition-duration-feedback) linear var(--transition-duration-feedback) reverse both;
+}
+@keyframes e-cover { from { opacity: 0; } }
+html[data-proto='e'] [data-proto-switcher] { opacity: 0.9; }

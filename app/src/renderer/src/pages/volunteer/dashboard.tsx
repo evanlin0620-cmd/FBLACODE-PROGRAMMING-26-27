@@ -1,409 +1,257 @@
-/**
- * Volunteer home, "Agenda" (picked 2026-12-13 from the dashboard prototype, pattern C): one column, time first.
- * Approved hours as a one-line tally, any finished shifts still owed hours, a 7-day strip that jumps to a day,
- * then one list of your shifts and the suggested ones, grouped by day, each row with its own action.
- */
+/** Volunteer home: your next shift as one big flyer beside your hours, then two weeks of calendar. */
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { CalendarX, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Loader, PageBody, PageHeader, EmptyState } from '@/components/page'
-import { SignupButton } from '@/components/activity'
-import { SignupPill } from '@/components/status'
+import { Loader } from '@/components/page'
+import { CalendarButton, SignupButton } from '@/components/activity'
 import { CountUp } from '@/components/count-up'
-import { ShiftSheet, TallyMarks, When } from '@/components/journey'
-import { typeInk } from '@/lib/activity-style'
-import { useQuery, useWelcome } from '@/lib/hooks'
-import { fmtDay, fmtHours, fmtTime, spotsLabel } from '@/lib/format'
-import { cn, entrance } from '@/lib/utils'
-import type { Activity, Recommendation } from '@shared/types'
-import { timeWarning, topReason } from '@shared/recommendations'
+import { TallyMarks, When } from '@/components/journey'
+import { useKeepFocus, useQuery, useWelcome } from '@/lib/hooks'
+import { fmtDay, fmtHours, fmtRange, today } from '@/lib/format'
 import { step } from '@/lib/motion'
+import { cn, entrance } from '@/lib/utils'
+import type { Activity, Recommendation, VolunteerDashboard as Data } from '@shared/types'
+import { Board, DateMark, Flyers, Masthead, MiniFlyer, Page, Flyer, FlyerPrint, Reasons, Section, Panel, spotsText, standing, TearTabs, TextLink, addDays, dayWord, hoursFigure, useFlight } from '@/components/kit'
+import { FlyerSheet } from '@/components/flyer-sheet'
 
-const dayKey = (d: Date): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** The next shift at full size: the date, what it is, and its tabs with yours marked. */
+function NextUp({ a }: { a: Activity }): React.JSX.Element {
+  const fly = useFlight()
+  const to = `/activities/${a.id}`
+  return (
+    <article data-activity={a.type} className="flyer flex h-full min-w-0 flex-col">
+      <div className="paper flex flex-1 flex-col p-7 max-lg:p-6">
+        <FlyerPrint type={a.type} />
+        <DateMark stamp={a.startAt} size="clamp(6.5rem, 11vw, 9rem)" className="pt-2" />
+        <span className="sr-only">{a.type}</span>
+        <h2 className="mt-8 text-3xl leading-none font-bold tracking-tight [overflow-wrap:anywhere]">{a.title}</h2>
+        <p className="mt-3 text-base">
+          <span className="font-semibold tabular-nums">{fmtRange(a.startAt, a.endAt)}</span>, <When stamp={a.startAt} />
+          <span className="block [overflow-wrap:anywhere]">{a.location}</span>
+        </p>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-8">
+          <p className="text-sm font-semibold">
+            <span className="block">{standing(a)}</span>
+            {spotsText(a)}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {a.mySignup === 'confirmed' && <CalendarButton activityId={a.id} size="default" />}
+            <Button asChild>
+              <Link to={to} state={{ preview: a }} onClick={(e) => fly(e, to, a)}>Shift details</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+      <TearTabs confirmed={a.confirmed} capacity={a.capacity} mine={a.mySignup === 'confirmed'} height={40} />
+    </article>
+  )
+}
 
-type Row = { a: Activity; rec?: Recommendation }
+/** Approved hours, the tally, and any finished shift still owed hours: one topic, one panel. */
+function HoursPanel({ d, intro }: { d: Data; intro: boolean }): React.JSX.Element {
+  const left = Math.max(0, d.hourGoal - d.approvedHours)
+  return (
+    <Panel className="flex h-full flex-col p-6 max-lg:p-5">
+      <h2 className="sr-only">My hours</h2>
+      <p className="flex flex-wrap items-end gap-x-3 gap-y-2 pt-1">
+        <span className={hoursFigure(d.approvedHours)}>
+          <CountUp value={d.approvedHours} format={fmtHours} intro={intro} delay={step('meter', 0)} />
+        </span>
+        <span className="-mb-1 text-sm leading-tight font-semibold">
+          {d.approvedHours > d.hourGoal ? 'hours approved,' : `of ${fmtHours(d.hourGoal)} hours`}
+          <br />
+          {d.approvedHours > d.hourGoal ? `past your ${fmtHours(d.hourGoal)}` : 'approved'}
+        </span>
+      </p>
+      <div className="max-w-[12.5rem] pt-6">
+        <TallyMarks approved={d.approvedHours} pending={d.pendingHours} goal={d.hourGoal} intro={intro} />
+      </div>
+      <p className="pt-4 text-sm text-text-2">
+        {d.pendingHours > 0 && `${fmtHours(d.pendingHours)} waiting for a coordinator. `}
+        {left > 0 ? `${fmtHours(left)} to go.` : <TextLink to="/certificate">Goal reached. Get my certificate</TextLink>}
+      </p>
+      {d.toLog.length > 0 && (
+        <section aria-label="Hours to log" className="mt-auto pt-6">
+          <ul className="space-y-4 border-t pt-5">
+            {d.toLog.slice(0, 2).map((s) => {
+              const back = d.logs
+                .filter((l) => l.activityId === s.activityId && l.status === 'rejected')
+                .sort((x, y) => y.id - x.id)[0]
+              return (
+                <li key={s.activityId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                  <p className="min-w-0 flex-1 basis-36 text-sm text-text-2 [overflow-wrap:anywhere]">
+                    <span className="block text-base font-semibold text-foreground">{s.title}</span>
+                    {back ? `Sent back: ${back.reviewNote}` : `Finished ${fmtDay(s.startAt)}`}
+                  </p>
+                  <Button asChild>
+                    <Link to={`/hours?shift=${s.activityId}`}>{back ? 'Log again' : 'Log hours'}</Link>
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+          {d.toLog.length > 2 && <p className="pt-4 text-sm"><TextLink to="/hours">{d.toLog.length - 2} more to log</TextLink></p>}
+        </section>
+      )}
+    </Panel>
+  )
+}
+
+/** A suggestion you just signed up for stays where it was, so the tab you pulled doesn't take its flyer with it. */
+function useSuggestions(d: Data | undefined): Recommendation[] {
+  const [seen, setSeen] = useState<Recommendation[]>([])
+  const added = (d?.recommendations ?? []).filter((r) => !seen.some((s) => s.activity.id === r.activity.id))
+  if (added.length > 0) setSeen([...seen, ...added])
+  if (!d) return []
+  const now = new Map(d.recommendations.map((r) => [r.activity.id, r]))
+  const mine = new Map(d.upcoming.map((a) => [a.id, a]))
+  return seen
+    .flatMap((r) => {
+      const a = mine.get(r.activity.id)
+      return a ? [{ ...r, activity: a }] : (now.get(r.activity.id) ?? [])
+    })
+    .slice(0, 3)
+}
 
 export function VolunteerDashboard(): React.JSX.Element {
   const q = useQuery('dashboard.volunteer')
   const welcome = useWelcome()
-  // Once per login the page settles in top to bottom; rows stagger --enter-gap apart, capped so a long list doesn't wait.
-  // The lead (hours) rises furthest and later blocks less (10/8/6/4px), so the wave isn't a metronome; 0 is opacity only.
-  const enter = (i: number, rise = 4): ReturnType<typeof entrance> =>
-    entrance(welcome, step('enter', Math.min(i, 8)), rise)
-  const [open, setOpen] = useState<Activity | null>(null)
+  const picks = useSuggestions(q.data)
+  const [open, setOpen] = useState<{ a: Activity; r?: Recommendation } | null>(null)
   const opener = useRef<HTMLElement | null>(null)
-
+  const board = useRef<HTMLDivElement>(null)
+  // Signing up in the sheet redraws the flyer that opened it: go to the new one.
+  useKeepFocus(board, q.loading, () => [...board.current!.querySelectorAll('button')].find((b) => b.title === opener.current?.title))
+  const show = (a: Activity, r?: Recommendation) => (el: HTMLElement) => {
+    opener.current = el
+    setOpen({ a, r })
+  }
   return (
-    <>
-      <PageHeader
-        title="Your week"
-        subtitle={new Date().toLocaleDateString('en-US', {
-          weekday: 'long',
-          month: 'long',
-          day: 'numeric'
-        })}
-        actions={
-          <Button variant="outline" asChild>
-            <Link to="/activities">Find activities</Link>
-          </Button>
-        }
-      />
-      <PageBody className="mx-0 max-w-[760px]">
-        <Loader query={q} skeleton="home">
-          {(d) => {
-            const mine = new Set(d.upcoming.map((a) => a.id))
-            const rows: Row[] = [
-              ...d.upcoming.map((a) => ({ a })),
-              ...d.recommendations
-                .filter((r) => !mine.has(r.activity.id))
-                .map((r) => ({ a: r.activity, rec: r }))
-            ].sort((x, y) => x.a.startAt.localeCompare(y.a.startAt))
-            const days = [...new Set(rows.map((r) => r.a.startAt.slice(0, 10)))]
-            const todayKey = dayKey(new Date())
-            const tomorrowKey = dayKey(new Date(new Date().setDate(new Date().getDate() + 1)))
-            const strip = Array.from({ length: 7 }, (_, i) => {
-              const dt = new Date()
-              dt.setDate(dt.getDate() + i)
-              const k = dayKey(dt)
-              const on = rows.filter((r) => r.a.startAt.startsWith(k))
-              return {
-                dt,
-                k,
-                mine: on.filter((r) => !r.rec).length,
-                sug: on.filter((r) => r.rec).length
-              }
-            })
-            const left = Math.max(0, d.hourGoal - d.approvedHours)
-            // A keyboard press jumps at once (keyboard actions never animate); a click scrolls smoothly.
-            const jump = (k: string, keyboard: boolean): void => {
-              const day = document.getElementById(`agenda-${k}`)
-              day?.scrollIntoView({
-                behavior:
-                  keyboard || matchMedia('(prefers-reduced-motion: reduce)').matches
-                    ? 'instant'
-                    : 'smooth',
-                block: 'start'
-              })
-              day?.querySelector('h2')?.focus({ preventScroll: true })
-            }
-            let n = 2
-            return (
-              <div className="space-y-6">
-                {/* One card for one topic: the hours line, then any finished shifts still owed hours, under a hairline. */}
-                <div
-                  {...enter(0, 10)}
-                  className={cn('divide-y rounded-2xl border bg-card px-5', enter(0, 10).className)}
-                >
-                  {/* Hours, as one line: the number, the tally, what's left. */}
-                  <section
-                    aria-label="Service hours"
-                    className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4"
-                  >
-                    <div className="shrink-0 tabular-nums">
-                      <p>
-                        <span className="text-3xl font-medium">
-                          <CountUp
-                            value={d.approvedHours}
-                            format={fmtHours}
-                            intro={welcome}
-                            delay={step('meter', 0)}
-                          />
-                        </span>
-                        <span className="ml-1.5 text-sm text-text-2">
-                          {/* "395.5 of 40" reads like a mistake. */}
-                          {d.approvedHours > d.hourGoal
-                            ? `h approved, past your ${fmtHours(d.hourGoal)} h goal`
-                            : `of ${fmtHours(d.hourGoal)} h approved`}
-                        </span>
-                      </p>
-                      {/* Under the number, not after the tally, so the row never wraps at 960. */}
-                      <p className="mt-0.5 text-xs text-text-2">
-                        {d.pendingHours > 0 && <>{fmtHours(d.pendingHours)} waiting · </>}
-                        {left > 0 ? (
-                          `${fmtHours(left)} to go`
-                        ) : (
-                          <Link
-                            to="/certificate"
-                            className="font-medium text-foreground underline underline-offset-4 duration-feedback hover:decoration-primary not-focus-visible:active:text-primary"
-                          >
-                            Goal reached: get my certificate
-                          </Link>
-                        )}
-                      </p>
-                    </div>
-                    <TallyMarks
-                      approved={d.approvedHours}
-                      pending={d.pendingHours}
-                      goal={d.hourGoal}
-                      intro={welcome}
-                    />
-                  </section>
+    <Page>
+      <Loader query={q} skeleton="home">
+        {(d) => {
+          const next = d.upcoming.find((a) => a.mySignup === 'confirmed') ?? d.upcoming[0]
+          const mine = new Set(d.upcoming.map((a) => a.id))
+          const recs = d.recommendations.filter((r) => !mine.has(r.activity.id))
+          const end = addDays(today(), 14)
+          const onBoard = d.upcoming.some((a) => a.startAt < end) || recs.some((r) => r.activity.startAt < end)
+          const later = d.upcoming.filter((a) => a.startAt >= end).length
+          // Once per login the page settles in under its headline: your next shift first, rising furthest, then hours, board, ideas.
+          const rise = (i: number, px = 8): ReturnType<typeof entrance> => entrance(welcome, step('enter', i), px)
+          const row = (i: number, px?: number, c?: string): ReturnType<typeof entrance> => {
+            const e = rise(i, px)
+            return { ...e, className: cn(c, e.className) }
+          }
+          return (
+            <>
+              <Masthead title="Home">
+                {!next
+                  ? 'Nothing booked yet'
+                  : next.mySignup === 'confirmed'
+                    ? `You’re on for ${dayWord(next.startAt)}`
+                    : `You’re on the waitlist for ${dayWord(next.startAt)}`}
+              </Masthead>
 
-                  {/* Hours to log: the one loud thing on the page. */}
-                  {d.toLog.length > 0 && (
-                    <section aria-label="Needs your hours" className="divide-y">
-                      {d.toLog.slice(0, 3).map((s) => {
-                        // Sent back rather than never logged: say so, with the coordinator's reason.
-                        const back = d.logs
-                          .filter((l) => l.activityId === s.activityId && l.status === 'rejected')
-                          .sort((x, y) => y.id - x.id)[0]
-                        return (
-                        <div
-                          key={s.activityId}
-                          className="flex items-center justify-between gap-4 py-3"
-                        >
-                          <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                            <span className="font-medium">{s.title}</span>{' '}
-                            <span className="text-text-2">
-                              {back
-                                ? `hours sent back: ${back.reviewNote}`
-                                : `finished ${fmtDay(s.startAt)}, hours not logged`}
-                            </span>
-                          </p>
-                          <Button size="sm" asChild>
-                            <Link to={`/hours?shift=${s.activityId}`}>{back ? 'Log again' : 'Log hours'}</Link>
-                          </Button>
-                        </div>
-                        )
-                      })}
-                      {d.toLog.length > 3 && (
-                        <Link
-                          to="/hours"
-                          className="inline-block py-2 text-sm underline underline-offset-4 duration-feedback hover:decoration-primary not-focus-visible:active:text-primary"
-                        >
-                          and {d.toLog.length - 3} more to log
-                        </Link>
-                      )}
-                    </section>
+              <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5">
+                <div {...rise(0, 18)}>
+                  {next ? (
+                    <NextUp a={next} />
+                  ) : (
+                    <Panel className="flex h-full min-h-80 flex-col items-start justify-center p-8">
+                      <p className="type-section max-w-[24ch]">Pick a shift and it goes up here.</p>
+                      <Button className="mt-5" asChild>
+                        <Link to="/activities">Find a shift</Link>
+                      </Button>
+                    </Panel>
                   )}
                 </div>
-
-                {/* The next seven days. */}
-                <nav
-                  aria-label="Next seven days"
-                  {...enter(1, 8)}
-                  className={cn('grid grid-cols-7 gap-1.5', enter(1, 8).className)}
-                >
-                  {strip.map(({ dt, k, mine: m, sug }, i) => {
-                    const has = m + sug > 0
-                    const today = i === 0
-                    return (
-                      <button
-                        key={k}
-                        type="button"
-                        disabled={!has}
-                        onClick={(e) => jump(days.find((x) => x >= k) ?? k, e.detail === 0)}
-                        className={cn(
-                          'flex flex-col items-center gap-0.5 rounded-xl border bg-card py-2 transition-transform duration-feedback ease-snappy',
-                          today &&
-                            'border-foreground font-semibold ring-1 ring-foreground ring-inset',
-                          has
-                            ? 'hover:border-input motion-safe:not-focus-visible:active:scale-[0.97]'
-                            : !today && 'text-muted-foreground'
-                        )}
-                      >
-                        <span className="text-xs">
-                          {today ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' })}
-                        </span>
-                        <span className="text-lg font-medium tabular-nums">{dt.getDate()}</span>
-                        {/* The full date and counts for screen readers, after the visible text so the name contains it. */}
-                        <span className="sr-only">
-                          {`, ${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}: ${m} of your shifts, ${sug} suggested`}
-                        </span>
-                        <span className="flex h-2 items-center gap-1" aria-hidden>
-                          {m > 0 && <span className="size-2 rounded-full bg-current" />}
-                          {sug > 0 && (
-                            <span className="size-2 rounded-full border-[1.5px] border-current" />
-                          )}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </nav>
-                <p
-                  {...enter(1, 8)}
-                  className={cn('-mt-3 flex gap-4 text-xs text-text-2', enter(1, 8).className)}
-                  aria-hidden
-                >
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-foreground" /> your shift
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full border-[1.5px] border-foreground" />{' '}
-                    suggested
-                  </span>
-                </p>
-
-                {/* The agenda. */}
-                {rows.length === 0 ? (
-                  <EmptyState
-                    icon={<CalendarX />}
-                    title="Nothing on your calendar"
-                    description="Browse activities, or add your free times and interests to your profile for suggestions."
-                  />
-                ) : (
-                  <div aria-label="Your agenda" role="region" className="space-y-6">
-                    {days.map((k) => {
-                      const dayRows = rows.filter((r) => r.a.startAt.startsWith(k))
-                      // The heading and its first row read as one unit, so they share a beat.
-                      const h = enter(n)
-                      return (
-                        <section
-                          key={k}
-                          id={`agenda-${k}`}
-                          aria-label={fmtDay(dayRows[0]!.a.startAt)}
-                          className="scroll-mt-4"
-                        >
-                          <h2
-                            {...h}
-                            tabIndex={-1}
-                            className={cn(
-                              'mb-2 flex items-baseline gap-2 text-lg font-medium outline-none',
-                              h.className
-                            )}
-                          >
-                            {fmtDay(dayRows[0]!.a.startAt)}
-                            {(k === todayKey || k === tomorrowKey) && (
-                              <span className="text-sm font-normal text-text-2">
-                                {k === todayKey ? 'Today' : 'Tomorrow'}
-                              </span>
-                            )}
-                          </h2>
-                          <ul className="space-y-2">
-                            {dayRows.map(({ a, rec }) => {
-                              const r = enter(n++)
-                              return (
-                                <li
-                                  key={a.id}
-                                  {...r}
-                                  // Your own shift: the whole row opens the sheet, so it hovers and presses as one object (0.985: a 0.97 shrink on a row this wide is 20px).
-                                  className={cn(
-                                    'relative flex items-stretch overflow-hidden rounded-xl border bg-card',
-                                    !rec &&
-                                      'transition-transform duration-feedback ease-snappy has-[[data-opener]:hover]:border-input motion-safe:has-[[data-opener]:active:not(:focus-visible)]:scale-[0.985]',
-                                    r.className
-                                  )}
-                                >
-                                  <span
-                                    className="w-1 shrink-0"
-                                    style={{ background: typeInk(a.type) }}
-                                    aria-hidden
-                                  />
-                                  <span className="w-24 shrink-0 py-3 pl-3 text-sm tabular-nums">
-                                    <span className="block font-medium">{fmtTime(a.startAt)}</span>
-                                    <span className="block text-xs text-text-2">
-                                      to {fmtTime(a.endAt)}
-                                    </span>
-                                  </span>
-                                  <div className="min-w-0 flex-1 py-3 pr-2">
-                                    <h3 className="font-medium break-words">
-                                      {rec ? (
-                                        <Link
-                                          to={`/activities/${a.id}`}
-                                          state={{ preview: a }}
-                                          className="hover:underline"
-                                        >
-                                          {a.title}
-                                        </Link>
-                                      ) : (
-                                        <button
-                                          type="button"
-                                          data-opener
-                                          // after: stretches the hit area and the focus ring over the row (inset: the row clips overflow).
-                                          className="text-left after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid"
-                                          aria-label={`${a.title}, shift details`}
-                                          onClick={(e) => {
-                                            opener.current = e.currentTarget
-                                            setOpen(a)
-                                          }}
-                                        >
-                                          {a.title}
-                                        </button>
-                                      )}
-                                    </h3>
-                                    <p className="mt-0.5 truncate text-xs text-text-2">
-                                      {a.location}
-                                      {!rec && a === d.upcoming[0] && (
-                                        <>
-                                          {' '}
-                                          · starts <When stamp={a.startAt} />
-                                        </>
-                                      )}
-                                      {rec && <> · {spotsLabel(a)}</>}
-                                    </p>
-                                    {/* One plain reason, then anything to know before saying yes. How shifts are scored is in Help. */}
-                                    {rec && (
-                                      <p className="mt-1 text-xs text-text-2">
-                                        <span className="font-medium">Suggested</span> · {topReason(rec)}
-                                        {timeWarning(rec) && (
-                                          <span className="mt-0.5 block">Check the time: {timeWarning(rec)!.charAt(0).toLowerCase() + timeWarning(rec)!.slice(1)}</span>
-                                        )}
-                                      </p>
-                                    )}
-                                  </div>
-                                  <div className="flex shrink-0 items-center gap-2 py-3 pr-3">
-                                    {rec ? (
-                                      <>
-                                        {/* While hours are due, Log hours is the one filled button on the page. */}
-                                        <SignupButton
-                                          activity={a}
-                                          onChange={q.reload}
-                                          size="sm"
-                                          variant={d.toLog.length > 0 ? 'outline' : undefined}
-                                        />
-                                      </>
-                                    ) : (
-                                      a.mySignup && (
-                                        <>
-                                          <SignupPill
-                                            status={a.mySignup}
-                                            position={a.myWaitlistPosition}
-                                          />
-                                          <ChevronRight
-                                            aria-hidden
-                                            className="size-4 text-text-2"
-                                          />
-                                        </>
-                                      )
-                                    )}
-                                  </div>
-                                </li>
-                              )
-                            })}
-                          </ul>
-                        </section>
-                      )
-                    })}
-                  </div>
-                )}
-                <p
-                  {...enter(n, 0)}
-                  className={cn('flex justify-between text-sm text-text-2', enter(n, 0).className)}
-                >
-                  <Link
-                    to="/shifts"
-                    className="underline underline-offset-4 duration-feedback hover:decoration-primary not-focus-visible:active:text-primary"
-                  >
-                    All my shifts ({d.upcoming.length})
-                  </Link>
-                  <Link to="/profile" className="hover:text-foreground">
-                    Edit my skills
-                  </Link>
-                </p>
+                <div {...rise(2, 12)}>
+                  <HoursPanel d={d} intro={welcome} />
+                </div>
               </div>
-            )
-          }}
-        </Loader>
-      </PageBody>
-      <ShiftSheet
-        activity={open}
+
+              <div ref={board} {...rise(4, 10)}>
+                <Section
+                  title="The next two weeks"
+                  aside={<TextLink to="/shifts">{later > 0 ? `${later} more after that` : 'All my shifts'}</TextLink>}
+                >
+                  {!onBoard ? (
+                    <p className="text-base text-text-2">No shifts in the next two weeks. <TextLink to="/activities">Find a shift</TextLink></p>
+                  ) : (
+                    <>
+                      <Board start={today()} weeks={2}>
+                        {(day) => (
+                          <>
+                            {d.upcoming
+                              .filter((a) => a.startAt.startsWith(day))
+                              .map((a) => (
+                                <MiniFlyer key={a.id} a={a} note={standing(a)} to={`/activities/${a.id}`} onOpen={show(a)} />
+                              ))}
+                            {recs
+                              .filter((r) => r.activity.startAt.startsWith(day))
+                              .map((r) => (
+                                <MiniFlyer key={r.activity.id} a={r.activity} look="outline" note="Suggested" to={`/activities/${r.activity.id}`} onOpen={show(r.activity, r)} />
+                              ))}
+                          </>
+                        )}
+                      </Board>
+                    </>
+                  )}
+                </Section>
+              </div>
+
+              <Section title="Suggested for you" aside={<TextLink to="/profile">Change my skills and free times</TextLink>}>
+                {picks.length === 0 ? (
+                  <p className="text-base text-text-2">
+                    Nothing fits well right now. <TextLink to="/activities">See every shift</TextLink>
+                  </p>
+                ) : (
+                  <Flyers>
+                    {picks.map((r, i) => (
+                      <div key={r.activity.id} {...row(6 + i, 8, 'flex min-w-0')}>
+                        <Flyer
+                          a={r.activity}
+                          to={`/activities/${r.activity.id}`}
+                          preview={r.activity}
+                          className="flex-1"
+                          onJoin={q.reload}
+                        >
+                          <Reasons r={r} />
+                        </Flyer>
+                      </div>
+                    ))}
+                    {picks.length < 3 && (
+                      <div {...row(8, 8, cn('flex min-w-0', picks.length === 1 ? 'lg:col-span-2' : 'max-lg:col-span-2'))}>
+                        <Panel className="flex flex-1 flex-col items-start justify-center gap-2 p-7">
+                          <p className="type-name">Looking for something else?</p>
+                          <p className="max-w-[40ch] text-sm text-text-2">See every open shift, by day, kind of work or skill.</p>
+                          <Button variant="outline" className="mt-3" asChild><Link to="/activities">Find a shift</Link></Button>
+                        </Panel>
+                      </div>
+                    )}
+                  </Flyers>
+                )}
+              </Section>
+            </>
+          )
+        }}
+      </Loader>
+      <FlyerSheet
+        activity={open?.a ?? null}
         onClose={() => {
           setOpen(null)
           opener.current?.focus()
         }}
-      />
-    </>
+        actions={(close) =>
+          open?.r ? (
+            <SignupButton activity={open.a} onChange={() => { close(); return q.reload() }} />
+          ) : (
+            open?.a.mySignup === 'confirmed' && <CalendarButton activityId={open.a.id} size="default" variant="outline" />
+          )
+        }
+      >
+        {open?.r ? <Reasons r={open.r} lead /> : open?.a.myPlan && <p><b className="font-semibold">Your plan:</b> {open.a.myPlan}</p>}
+      </FlyerSheet>
+    </Page>
   )
 }

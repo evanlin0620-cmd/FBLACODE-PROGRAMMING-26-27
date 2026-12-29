@@ -31,7 +31,7 @@ export const FAQS: Faq[] = [
     group: 'Shifts',
     question: 'How do I use Turnout?',
     answer:
-      'First, open Find activities and sign up for a shift. After you do the shift, send your hours in My hours. When the coordinator approves them, you can get a certificate.',
+      'First, open Find a shift and sign up for a shift. After you do the shift, send your hours in My hours. When the coordinator approves them, you can get a certificate.',
     keywords: ['use turnout', 'how use app', 'use app', 'how use this', 'how this work', 'what this app', 'where start', 'how start', 'do first', 'begin', 'beginner', 'guide', 'instruction'],
     roles: ['volunteer'],
     link: '/activities'
@@ -41,7 +41,7 @@ export const FAQS: Faq[] = [
     group: 'Shifts',
     question: 'What is a shift?',
     answer:
-      'A shift is one time to volunteer: one activity, on one day, with a start time and an end time. Open Find activities to see the shifts you can join.',
+      'A shift is one time to volunteer: one activity, on one day, with a start time and an end time. Open Find a shift to see the shifts you can join.',
     keywords: ['what is shift', 'what mean shift', 'mean shift', 'explain shift', 'what is activity', 'what mean activity'],
     roles: ['volunteer'],
     link: '/activities'
@@ -51,7 +51,7 @@ export const FAQS: Faq[] = [
     group: 'Shifts',
     question: 'How do I sign up for a shift?',
     answer:
-      'Open Find activities, choose a shift, and click Sign up. If the shift is full, you can click Join waitlist. Your shifts are then listed in My shifts, where you can also add them to your calendar.',
+      'Open Find a shift, choose a shift, and click Sign up, or pull its “Pull to sign up” tab down and let go. If the shift is full, you can click Join waitlist. Your shifts are then listed in My shifts, where you can also add them to your calendar.',
     keywords: ['signup', 'signup shift', 'sign shift', 'sign activity', 'shift', 'activity', 'find shift', 'find activity', 'available shift', 'want help', 'want volunteer', 'start volunteer', 'calendar', 'reserve', 'name down', 'take spot', 'take place', 'put name down', 'on list'],
     roles: ['volunteer'],
     link: '/activities'
@@ -129,7 +129,7 @@ export const FAQS: Faq[] = [
     group: 'Hours and certificates',
     question: 'How many hours do I have now?',
     answer:
-      'Open My hours. Your total of approved hours is at the top of the History list. Hours marked Pending are not in the total yet.',
+      'Open My hours. Your total of approved hours is at the top. Hours marked Waiting are not in the total yet.',
     keywords: ['how many hour', 'many hour', 'total', 'total hour', 'hour now', 'hour have', 'see hour', 'check hour', 'where hour', 'so far', 'hour far', 'altogether', 'graduate', 'reach goal', 'hour left'],
     roles: ['volunteer'],
     link: '/hours'
@@ -139,7 +139,7 @@ export const FAQS: Faq[] = [
     group: 'Hours and certificates',
     question: 'Why are my hours still pending?',
     answer:
-      'Your hours count after a coordinator approves them, and how long that takes is up to the coordinator. You get a notification when they decide. If the hours say Not approved, read the reason in My hours and send them again; if you sent a mistake, ask the coordinator to send it back to you. Hours that were approved can go back to waiting if the coordinator needs to check them again.',
+      'Your hours count after a coordinator approves them, and how long that takes is up to the coordinator. You get a notification when they decide. If the hours say Sent back, read the reason in My hours and send them again; if you sent a mistake, ask the coordinator to send it back to you. Hours that were approved can go back to waiting if the coordinator needs to check them again.',
     keywords: ['pending', 'pending hour', 'approve', 'approve hour', 'wait approve', 'long approve', 'wait hour', 'why hour', 'missing', 'missing hour', 'missing total', 'reject', 'reject hour', 'not count', 'hour not', 'cannot see hour', 'mistake', 'mistake hour', 'wrong hour', 'change hour', 'still wait', 'why wait', 'still say', 'hour yet', 'hour take'],
     roles: ['volunteer'],
     link: '/hours'
@@ -228,7 +228,7 @@ export const FAQS: Faq[] = [
     group: 'Activities',
     question: 'How do I use Turnout?',
     answer:
-      'First, open Activities and click New activity, so volunteers can sign up. After the shift, approve their hours in Hour approvals. Reports shows the totals.',
+      'First, open Activities and click New activity, so volunteers can sign up. After the shift, approve their hours in Hours to check. Reports shows the totals.',
     keywords: ['use turnout', 'how use app', 'use app', 'how use this', 'how this work', 'what this app', 'where start', 'how start', 'do first', 'begin', 'beginner', 'guide', 'instruction'],
     roles: ['admin'],
     link: '/admin/activities'
@@ -297,7 +297,7 @@ export const FAQS: Faq[] = [
     group: 'Hours and reports',
     question: 'How do I approve or reject hours?',
     answer:
-      'Open Hour approvals. Check each entry, then click Approve, or click Send back and write a reason. To take back an approval, choose Approved, click Reopen and write a reason. The volunteer sees it in Notifications.',
+      'Open Hours to check. Check each entry, then click Approve, or click Send back and write a reason. To take back an approval, choose Approved, click Reopen and write a reason. The volunteer sees it in Notifications.',
     keywords: ['approve', 'approve hour', 'reject', 'reject hour', 'send back', 'hour', 'review', 'pending', 'pending hour', 'ok hour', 'submit hour', 'submit time', 'correct hour', 'wrong hour', 'wait', 'undo approve', 'reopen', 'reopen hour', 'mistake'],
     roles: ['admin'],
     link: '/admin/approvals'
