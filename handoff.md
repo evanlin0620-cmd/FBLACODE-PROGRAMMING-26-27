@@ -4,7 +4,7 @@ What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what w
 
 ## State
 
-Everything is committed on `main`: the redesign (`06f2085`), the work of 2026-12-29 (`9d52e1b`), and the break-test fixes after it. **None of these is pushed**; ask the user first.
+Everything is committed and pushed on `main`: the redesign (`06f2085`), the work of 2026-12-29 (`9d52e1b`), and the break-test fixes (`9fc39d0`).
 
 Checks, from `app/`, run on 2026-12-30 on the final code:
 
