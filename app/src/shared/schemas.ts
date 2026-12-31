@@ -33,7 +33,10 @@ const password = z
 const phone = z
   .string()
   .trim()
-  .refine((p) => p === '' || (/^\+?[\d\s().-]{7,20}$/.test(p) && p.replace(/\D/g, '').length >= 7), 'Enter a phone number like (555) 123-4567')
+  .refine((p) => {
+    const main = p.replace(/\s*(extension|ext\.?|x|#)\s*\d{1,6}$/i, '')
+    return p === '' || (/^\+?[\d\s().-]{7,20}$/.test(main) && main.replace(/\D/g, '').length >= 7)
+  }, 'Enter a phone number like (555) 123-4567')
 
 export const loginSchema = z.object({
   email,
@@ -158,6 +161,8 @@ export const reviewHoursSchema = z
     path: ['note']
   })
 
+export const changeHoursSchema = logHoursSchema.omit({ activityId: true }).extend({ id: z.number().int().positive() })
+
 export const reopenHoursSchema = z.object({
   id: z.number().int().positive(),
   note: z.string().trim().min(5, 'Give a short reason (5+ characters) so the volunteer knows why').max(500)
@@ -199,6 +204,7 @@ export type ProfileInput = z.infer<typeof profileSchema>
 export type ActivityInput = z.infer<typeof activitySchema>
 export type ActivityFilter = z.infer<typeof activityFilterSchema>
 export type LogHoursInput = z.infer<typeof logHoursSchema>
+export type ChangeHoursInput = z.infer<typeof changeHoursSchema>
 export type ReviewHoursInput = z.infer<typeof reviewHoursSchema>
 export type ReopenHoursInput = z.infer<typeof reopenHoursSchema>
 export type VolunteerSearch = z.infer<typeof volunteerSearchSchema>

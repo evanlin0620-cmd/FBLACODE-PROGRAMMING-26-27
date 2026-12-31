@@ -126,7 +126,7 @@ function useSide(role: 'volunteer' | 'admin'): Side {
 
 /** One sidebar row. The current page is a white pill, the same white as the page beside it. Never animated. */
 const row =
-  'flex min-h-9 items-center gap-2.5 rounded-full px-3 text-sm font-semibold text-text-2 hover:bg-accent hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-[var(--frame)] aria-[current=true]:text-foreground'
+  'flex min-h-9 items-center gap-2.5 rounded-full px-3 max-lg:gap-1.5 text-sm font-semibold text-text-2 hover:bg-accent hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-[var(--frame)] aria-[current=true]:text-foreground'
 
 export function Brand({ children }: { children?: ReactNode }): React.JSX.Element {
   return (
@@ -358,7 +358,7 @@ export function AppShell(): React.JSX.Element {
                 {initials(user.fullName)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm leading-tight font-semibold">{user.fullName}</span>
+                <span dir="auto" className="block truncate text-left text-sm leading-tight font-semibold">{user.fullName}</span>
                 <span className="block text-xs leading-tight text-muted-foreground">
                   {user.role === 'admin' ? 'Coordinator' : 'Volunteer'}
                 </span>
@@ -368,7 +368,8 @@ export function AppShell(): React.JSX.Element {
             <DropdownMenuContent
               side="top"
               align="start"
-              className="w-[var(--radix-dropdown-menu-trigger-width)]"
+              // Above the messages (Sonner uses 999999999), which sit over the same corner.
+              className="z-[1000000000] w-[var(--radix-dropdown-menu-trigger-width)]"
               // The page it opened already has the focus; don't pull it back to the menu.
               onCloseAutoFocus={(e) => {
                 if (main.current?.contains(document.activeElement)) e.preventDefault()
@@ -392,7 +393,7 @@ export function AppShell(): React.JSX.Element {
                 <DropdownMenuSubTrigger>
                   {theme === 'dark' ? <Moon aria-hidden /> : <Sun aria-hidden />} Theme
                 </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
+                <DropdownMenuSubContent className="z-[1000000000]">
                   <DropdownMenuRadioGroup value={themePref} onValueChange={(v) => setThemePref(v as ThemePref)}>
                     <DropdownMenuRadioItem value="light"><Sun aria-hidden /> Light</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="dark"><Moon aria-hidden /> Dark</DropdownMenuRadioItem>

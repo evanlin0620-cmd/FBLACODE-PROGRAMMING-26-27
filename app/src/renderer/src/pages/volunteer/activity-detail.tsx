@@ -48,7 +48,7 @@ function Notes({ a, match }: { a: Activity; match?: Recommendation }): React.JSX
   return (
     <Panel className="min-w-0 p-7 max-lg:p-6">
       <h2 className="type-section">About this shift</h2>
-      <p className="mt-3 leading-relaxed [overflow-wrap:anywhere]">{a.description}</p>
+      <p className="mt-3 leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{a.description}</p>
       {a.skills.length > 0 && (
         <>
           <h3 className="mt-7 font-semibold">Skills that help</h3>
@@ -94,7 +94,7 @@ export function ActivityDetail(): React.JSX.Element {
       />
       <Loader query={{ ...fetched, data: a }} skeleton="form">
         {(activity) => (
-          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-5">
+          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] max-md:grid-cols-1 items-start gap-5">
             <ActivityFlyer a={activity} reload={reload} />
             <div className={cn('min-w-0', around)}><Notes a={activity} match={match} /></div>
           </div>

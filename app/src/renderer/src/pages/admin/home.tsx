@@ -26,7 +26,7 @@ function HourBars({ rows, caption, intro }: { rows: { label: string; type: Activ
   const max = Math.max(1, ...rows.map((r) => r.hours))
   return (
     <>
-      <ChartTable caption={caption} unit="hours" rows={rows.map((r) => ({ label: r.label, value: r.hours }))} />
+      <ChartTable caption={caption} rows={rows.map((r) => ({ label: r.label, value: r.hours }))} />
       <ol className="space-y-4" aria-hidden>
         {rows.map((r, i) => (
           <li key={r.label} data-activity={r.type}>
@@ -36,7 +36,7 @@ function HourBars({ rows, caption, intro }: { rows: { label: string; type: Activ
             </p>
             <div className="mt-1.5 h-2.5 rounded-full bg-track">
               <div
-                className={cn('h-full origin-left rounded-full bg-[var(--p)]', intro && 'animate-grow')}
+                className={cn('h-full origin-left rounded-full bg-[var(--bar)]', intro && 'animate-grow')}
                 style={{ width: `${(r.hours / max) * 100}%`, animationDelay: intro ? `${step('bar', i)}ms` : undefined }}
               />
             </div>
@@ -103,8 +103,8 @@ export function AdminHome(): React.JSX.Element {
               </div>
 
               {/* Two grids, so opening Send back beside the flyers doesn't stretch them. */}
-              <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-x-5 gap-y-10 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
-                <div className="col-span-2 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5 lg:min-h-[25.5rem]">
+              <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-x-5 gap-y-10 max-md:grid-cols-1 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
+                <div className="col-span-2 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5 max-md:col-span-1 max-md:grid-cols-1 lg:min-h-[25.5rem]">
                 {need.map((n, i) => (
                   <div key={n.id} {...rise(1 + i, 14, 'flex min-w-0')}>
                     <Flyer
@@ -124,7 +124,7 @@ export function AdminHome(): React.JSX.Element {
                   </div>
                 ))}
                 {need.length === 0 && (
-                  <Panel className="col-span-2 flex flex-col items-start justify-center p-8">
+                  <Panel className="col-span-2 max-md:col-span-1 flex flex-col items-start justify-center p-8">
                     <p className="type-name">{s.upcomingActivities === 0 ? 'Add a shift to get started' : 'Nothing needs you here'}</p>
                     <p className="mt-2 max-w-[44ch] text-sm text-text-2">
                       {s.upcomingActivities === 0
@@ -134,7 +134,7 @@ export function AdminHome(): React.JSX.Element {
                   </Panel>
                 )}
                 </div>
-                <div {...rise(3, 14, 'flex min-w-0 flex-col max-lg:col-span-2 lg:pl-5')}>
+                <div {...rise(3, 14, 'flex min-w-0 flex-col max-lg:col-span-2 max-md:col-span-1 lg:pl-5')}>
                   <ReviewStack onChange={(keyboard) => {
                     setInstant(keyboard)
                     setIntroBars(false)
@@ -185,7 +185,7 @@ export function AdminHome(): React.JSX.Element {
                 {s.totalApprovedHours === 0 ? (
                   <p className="text-base text-text-2">Approved hours show up here by month and by type.</p>
                 ) : (
-                  <div ref={watch} className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5">
+                  <div ref={watch} className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5 max-md:grid-cols-1">
                     <div className="flex min-w-0">
                       <Panel className="flex min-w-0 flex-1 flex-col p-6">
                         <p className="mb-7 flex flex-wrap items-end gap-3 pt-1">
@@ -193,7 +193,7 @@ export function AdminHome(): React.JSX.Element {
                             {figure(six)}
                           </span>
                           <span className="-mb-1 text-sm leading-tight font-semibold">
-                            hours approved
+                            {six === 1 ? 'hour' : 'hours'} approved
                             <br />
                             in the last 6 months
                           </span>
@@ -216,7 +216,7 @@ export function AdminHome(): React.JSX.Element {
                           ]}
                         />
                         <p className="mt-4 mb-5 text-sm text-text-2">
-                          {figure(s.totalApprovedHours)} hours all time, from{' '}
+                          {figure(s.totalApprovedHours)} {s.totalApprovedHours === 1 ? 'hour' : 'hours'} all time, from{' '}
                           {figure(s.volunteerCount, fmtCount, 1)} {s.volunteerCount === 1 ? 'volunteer' : 'volunteers'}
                         </p>
                         {breakdown === 'type' ? (

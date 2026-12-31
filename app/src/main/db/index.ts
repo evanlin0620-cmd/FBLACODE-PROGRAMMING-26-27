@@ -49,6 +49,10 @@ export function tx<T>(db: Db, fn: () => T): T {
 /** A LIKE pattern for "contains q", with q's own % _ and \ taken literally. Use it as `fold(column) LIKE ? ESCAPE '\'`. */
 export const contains = (q: string): string => `%${fold(q).replace(/[\\%_]/g, '\\$&')}%`
 
+/** The volunteer's email when somebody else has the same name, so a list can tell them apart, else ''. `u` is the users row. */
+export const SAME_NAME_EMAIL = `CASE WHEN fold(u.full_name) IN
+  (SELECT fold(full_name) FROM users WHERE role = 'volunteer' GROUP BY 1 HAVING COUNT(*) > 1) THEN u.email ELSE '' END`
+
 /** Shorthand: one row or undefined. */
 export function one<T>(db: Db, sql: string, ...params: (string | number | null)[]): T | undefined {
   return db.prepare(sql).get(...params) as T | undefined

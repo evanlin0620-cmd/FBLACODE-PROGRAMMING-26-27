@@ -3,7 +3,7 @@
  * Every total here counts approved hours only.
  */
 import { randomBytes } from 'node:crypto'
-import { all, one, run } from '../db'
+import { all, one, run, SAME_NAME_EMAIL } from '../db'
 import { AppError } from '@shared/errors'
 import { certificateCodeSchema, idSchema, reportFilterSchema } from '@shared/schemas'
 import { orgName } from './settings'
@@ -191,19 +191,21 @@ export function hoursReport(ctx: Ctx, input: unknown = {}): HoursReport {
   const rows = all<{
     full_name: string
     email: string
+    same_name_email: string
     title: string
     type: ActivityType
     start_at: string
     hours: number
   }>(
     ctx.db,
-    `SELECT u.full_name, u.email, a.title, a.type, a.start_at, h.hours
+    `SELECT u.full_name, u.email, ${SAME_NAME_EMAIL} AS same_name_email, a.title, a.type, a.start_at, h.hours
      FROM hour_logs h JOIN users u ON u.id = h.user_id JOIN activities a ON a.id = h.activity_id
      WHERE ${where.join(' AND ')} ORDER BY a.start_at DESC, u.full_name`,
     ...params
   ).map<ReportRow>((r) => ({
     volunteerName: r.full_name,
     volunteerEmail: r.email,
+    sameNameEmail: r.same_name_email,
     activityTitle: r.title,
     activityType: r.type,
     date: r.start_at.slice(0, 10),

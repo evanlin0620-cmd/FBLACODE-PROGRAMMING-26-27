@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { FormField } from '@/components/form'
 import { EmptyState, Loader, ShowMore } from '@/components/page'
 import { refreshNavCounts, useMutation, useQuery, useShowMore } from '@/lib/hooks'
-import { fmtHours, hoursText } from '@/lib/format'
+import { fmtHours, hoursText, whoIs } from '@/lib/format'
 import { cn, withViewTransition } from '@/lib/utils'
 import { fold } from '@shared/fold'
 import type { HourLog, HourStatus } from '@shared/types'
@@ -34,6 +34,7 @@ function HourSlip({ log, settle, selection, leaving, buttons }: {
   /** Set while the row is on its way out. */
   leaving?: Decision
 }): React.JSX.Element {
+  const who = whoIs(log.volunteerName, log.sameNameEmail)
   const [asking, setAsking] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const [reason, setReason] = useState('')
@@ -43,7 +44,7 @@ function HourSlip({ log, settle, selection, leaving, buttons }: {
   const m = reopening ? reopen : review
   const approve = async (instant: boolean): Promise<void> => {
     const result = await review.run({ ids: [log.id], decision: 'approved', note: '' })
-    if (result) await settle([log.id], 'approved', `Approved ${hoursText(log.hours)} for ${log.volunteerName}`, instant, result.undoId)
+    if (result) await settle([log.id], 'approved', `Approved ${hoursText(log.hours)} for ${who}`, instant, result.undoId)
   }
   const send = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
@@ -55,7 +56,7 @@ function HourSlip({ log, settle, selection, leaving, buttons }: {
     setAsking(false)
     setReason('')
     // A reopened entry goes back to Waiting: nothing was sent back, so it leaves without the stamp.
-    await settle([log.id], 'sent back', reopening ? `Reopened. ${log.volunteerName} can see why.` : `Sent back to ${log.volunteerName}`, reopening || instant)
+    await settle([log.id], 'sent back', reopening ? `Reopened. ${who} can see why.` : `Sent back to ${who}`, reopening || instant)
   }
   const keep = (): void => {
     flushSync(() => {
@@ -87,20 +88,21 @@ function HourSlip({ log, settle, selection, leaving, buttons }: {
             <Link to={`/admin/volunteers/${log.userId}`} className="font-semibold [overflow-wrap:anywhere] hover:underline">
               {log.volunteerName}
             </Link>
+            {log.sameNameEmail && <p className="text-sm [overflow-wrap:anywhere]">{log.sameNameEmail}</p>}
             {log.note && <p className="text-sm text-text-2 [overflow-wrap:anywhere]">“{log.note}”</p>}
             {log.status === 'rejected' && log.reviewNote && (
               <p className="text-sm text-destructive [overflow-wrap:anywhere]">Sent back: {log.reviewNote}</p>
             )}
           </div>
           {!asking && log.status !== 'rejected' && (
-            <div className="ml-auto flex shrink-0 gap-1">
+            <div className="ml-auto flex shrink-0 gap-1 max-md:ml-0">
               <Button
                 variant={reopening ? 'outline' : 'ghost'}
                 size="sm"
                 disabled={review.pending}
                 ref={opener}
                 onClick={() => setAsking(true)}
-                aria-label={`${reopening ? 'Reopen' : 'Send back'} ${log.volunteerName}, ${log.activityTitle}`}
+                aria-label={`${reopening ? 'Reopen' : 'Send back'} ${who}, ${log.activityTitle}`}
               >
                 {reopening ? 'Reopen' : 'Send back'}
               </Button>
@@ -110,7 +112,7 @@ function HourSlip({ log, settle, selection, leaving, buttons }: {
                   pending={review.pending}
                   {...buttons}
                   onClick={(e) => void approve(e.detail === 0)}
-                  aria-label={`Approve ${log.volunteerName}, ${log.activityTitle}`}
+                  aria-label={`Approve ${who}, ${log.activityTitle}`}
                 >
                   Approve
                 </Button>
@@ -180,7 +182,7 @@ function ShiftLogs({ logs, settle, select, leaving, changed, buttons }: {
   return (
     <section
       aria-label={`${first.activityTitle}, ${first.date}`}
-      className="grid grid-cols-[12.5rem_minmax(0,1fr)] gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]"
+      className="grid grid-cols-[12.5rem_minmax(0,1fr)] max-md:grid-cols-1 gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]"
       style={changed ? undefined : { viewTransitionName: `shift-${first.activityId}` }}
     >
       <div data-activity={first.activityType} className="min-w-0">
@@ -237,7 +239,7 @@ export function Approvals(): React.JSX.Element {
   const data = list.data?.every((l) => l.status === view) ? list.data : undefined
   const term = fold(q.trim())
   const rows = (data ?? []).filter(
-    (l) => !term || fold(l.volunteerName).includes(term) || fold(l.activityTitle).includes(term)
+    (l) => !term || fold(whoIs(l.volunteerName, l.sameNameEmail)).includes(term) || fold(l.activityTitle).includes(term)
   )
   const page = useShowMore(rows, [view, q])
   const [selected, setSelected] = useState<number[]>([])
@@ -290,7 +292,7 @@ export function Approvals(): React.JSX.Element {
   }
   const select = (l: HourLog): ReactNode => view === 'pending' && (
     <Checkbox
-      aria-label={'Select ' + l.volunteerName + ', ' + l.activityTitle}
+      aria-label={'Select ' + whoIs(l.volunteerName, l.sameNameEmail) + ', ' + l.activityTitle}
       checked={picked.includes(l.id)}
       onCheckedChange={(v) => setSelected(v ? [...picked, l.id] : picked.filter((id) => id !== l.id))}
     />

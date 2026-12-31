@@ -278,7 +278,7 @@ export function SignupPage(): React.JSX.Element {
   // The three steps after the pick: the chosen flyer stays on the left, the step is on the right.
   const beside = (form: ReactNode): React.JSX.Element =>
     picked ? (
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] items-start gap-8 max-lg:gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] max-md:grid-cols-1 items-start gap-8 max-lg:gap-6">
         <div className="grid min-w-0" style={travelling}>
           <Flyer
             a={picked}

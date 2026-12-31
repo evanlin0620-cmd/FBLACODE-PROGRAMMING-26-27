@@ -17,10 +17,10 @@ describe('monthBars', () => {
     expect(bars.map((b) => b.under)).toEqual(['2026', '', 'so far'])
     expect(bars.every((b) => b.exact)).toBe(true)
   })
-  it('names every month and both years over 13 months, and owns up to rounding', () => {
+  it('names every month over 13, drops a year that would touch the next one, and owns up to rounding', () => {
     const bars = monthBars(range(13, '2026-12'), '2026-12')
     expect(bars.map((b) => b.name)).toEqual(['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
-    expect(bars.map((b) => b.under).filter(Boolean)).toEqual(['2025', '2026', 'so far'])
+    expect(bars.map((b) => b.under).filter(Boolean)).toEqual(['2026', 'so far'])
     expect(bars[0]).toMatchObject({ value: '1,291', exact: false })
   })
   it('thins the labels over three years without losing the last month', () => {

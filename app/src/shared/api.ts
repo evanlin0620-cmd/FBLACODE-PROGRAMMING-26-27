@@ -11,6 +11,7 @@ import type {
   ActivityInput,
   ChangePasswordInput,
   CreateAdminInput,
+  ChangeHoursInput,
   LogHoursInput,
   LoginInput,
   ProfileInput,
@@ -78,6 +79,8 @@ export interface ApiMap {
 
   // Hours
   'hours.log': { in: LogHoursInput; out: HourLog }
+  'hours.change': { in: ChangeHoursInput; out: null }
+  'hours.withdraw': { in: number; out: null }
   'hours.mine': { in: void; out: HourLog[] }
   'hours.loggable': { in: void; out: LoggableShift[] }
   'hours.forReview': { in: 'pending' | 'approved' | 'rejected'; out: HourLog[] }

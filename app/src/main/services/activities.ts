@@ -5,7 +5,7 @@
 import { all, contains, one, run, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
 import { activityFilterSchema, activitySchema, idSchema } from '@shared/schemas'
-import { prettyStamp } from '@shared/time'
+import { pastStart, prettyStamp } from '@shared/time'
 import type { Activity, ActivityType, RosterEntry, Skill } from '@shared/types'
 import { type Ctx, parse, requireAdmin, requireUser } from './context'
 import { audit, notify } from './log'
@@ -13,10 +13,8 @@ import { findClash, promoteFromWaitlist } from './signups'
 
 /** Same rule on create and on a time change: a shift can't be put in the past. */
 function requireFuture(ctx: Ctx, startAt: string): void {
-  if (startAt <= ctx.now())
-    throw new AppError('VALIDATION', 'Shifts must start in the future.', {
-      startAt: 'Pick a time in the future'
-    })
+  const late = pastStart(startAt, ctx.now())
+  if (late) throw new AppError('VALIDATION', 'Shifts must start in the future.', { startAt: late })
 }
 
 interface ActivityRow {

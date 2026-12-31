@@ -138,6 +138,8 @@ export interface HourLog {
   id: number
   userId: number
   volunteerName: string
+  /** Their email when another volunteer has the same name, else ''. */
+  sameNameEmail: string
   activityId: number
   activityTitle: string
   activityType: ActivityType
@@ -189,6 +191,8 @@ export interface Factor {
 export interface VolunteerSuggestion {
   userId: number
   fullName: string
+  /** Their email when another volunteer has the same name, else ''. */
+  sameNameEmail: string
   fit: 'full' | 'partial' | 'unknown' | 'outside'
   availability: AvailabilityBlock[]
   skills: string[]
@@ -261,6 +265,8 @@ export interface ReportFilter {
 export interface ReportRow {
   volunteerName: string
   volunteerEmail: string
+  /** The same email when another volunteer has that name, else ''. */
+  sameNameEmail: string
   activityTitle: string
   activityType: ActivityType
   date: string

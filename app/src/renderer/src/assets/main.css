@@ -65,7 +65,7 @@
   --input: rgb(255 240 220 / 0.44);
   --field: #161412;
   --ring: #e6f0e6;
-  --track: #494540;
+  --track: #38332d;
   --text-2: #c9c0b3;
   --tally-open: #665f56;
   --pending-a: #98a79d;
@@ -297,6 +297,9 @@
  * uses it, because JS-timed motion (lib/motion.ts) reads them too.
  */
 @theme static {
+  /* `md` is 808px, not 768: the smallest window at 120% zoom is 800px wide and needs the stacked layout. */
+  --breakpoint-md: 50.5rem;
+
   /* Feedback: whatever is under the pointer answering a hover, press or focus. Never over 100ms. */
   --transition-duration-feedback: 100ms;
   --default-transition-duration: var(--transition-duration-feedback);
@@ -634,7 +637,7 @@
 }
 
 /* ---- Flyer colours. --p is the paper, --i its ink (4.5:1 or better on every pair). Same in both themes. ---- */
-[data-activity] { --p: #dfe6de; --i: #12211a; }
+[data-activity] { --p: #dfe6de; --i: #12211a; --bar: var(--p); }
 [data-activity='Food Bank'] { --p: #f4693b; }
 [data-activity='Tutoring'] { --p: #2f49d1; --i: #ffffff; }
 [data-activity='Environmental'] { --p: #1f7a48; --i: #ffffff; }
@@ -643,6 +646,11 @@
 [data-activity='Fundraising'] { --p: #f48fb1; }
 [data-activity='Event Support'] { --p: #86c5ea; }
 [data-activity='Health'] { --p: #0d6e74; --i: #ffffff; }
+
+/* A chart bar: the flyer's colour, lifted in dark mode where the three deep ones sank into their track (3:1 or better). */
+.dark [data-activity='Tutoring'] { --bar: #6079ee; }
+.dark [data-activity='Environmental'] { --bar: #329360; }
+.dark [data-activity='Health'] { --bar: #228f96; }
 
 /* .paper paints a surface in its flyer's colour and re-aims every token at it, so buttons and focus follow. */
 .paper {

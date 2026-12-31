@@ -11,7 +11,7 @@ import { usePageTitle } from '@/lib/hooks'
 import { motionMs } from '@/lib/motion'
 import { unsaved } from '@/lib/unsaved'
 import { cn, withViewTransition } from '@/lib/utils'
-import { toStamp } from '@shared/time'
+import { isFar, toStamp } from '@shared/time'
 import { timeWarning, topReason } from '@shared/recommendations'
 import { ACTIVITY_TYPES, type Activity, type ActivityType, type Recommendation } from '@shared/types'
 
@@ -31,11 +31,17 @@ const say = (o: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat('en-US', o)
   return (s: string): string => f.format(dayOf(s))
 }
+/** The same, with the year once the day is far off. */
+const sayFar = (o: Intl.DateTimeFormatOptions) => {
+  const near = say(o)
+  const far = say({ ...o, year: 'numeric' })
+  return (s: string): string => (isFar(s) ? far : near)(s)
+}
 export const weekday = say({ weekday: 'short' })
 export const weekdayLong = say({ weekday: 'long' })
-export const month = say({ month: 'short' })
-export const monthDay = say({ month: 'short', day: 'numeric' })
-export const longDay = say({ weekday: 'long', month: 'long', day: 'numeric' })
+export const month = sayFar({ month: 'short' })
+export const monthDay = sayFar({ month: 'short', day: 'numeric' })
+export const longDay = sayFar({ weekday: 'long', month: 'long', day: 'numeric' })
 
 /** "today", "tomorrow", "Saturday" within a week, then "Friday, Jan 8". For headlines. */
 export function dayWord(s: string): string {
@@ -52,6 +58,7 @@ export function weekName(sunday: string): string {
 }
 export function weekRange(sunday: string): string {
   const end = addDays(sunday, 6)
+  if (isFar(sunday)) return `${monthDay(sunday)} to ${monthDay(end)}`
   return `${monthDay(sunday)} to ${month(sunday) === month(end) ? dayOf(end).getDate() : monthDay(end)}`
 }
 /** Items grouped under a key, in the order they came. */
@@ -87,7 +94,7 @@ export function Masthead({
         </h1>
         {sub && <p className="mt-2.5 max-w-[60ch] text-base text-text-2">{sub}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 pb-0.5">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 pb-0.5 max-md:shrink">{actions}</div>}
     </header>
   )
 }
@@ -169,11 +176,11 @@ export function Row({ type, stamp, title, to, meta, children, fresh, name, class
 }): React.JSX.Element {
   return (
     <li
-      className={cn('relative flex items-center gap-4 px-5 py-4 max-lg:px-4', to && 'has-[[data-row-link]:hover]:bg-accent', fresh && 'flash-wash', className)}
+      className={cn('relative flex items-center gap-4 px-5 py-4 max-lg:px-4 max-md:flex-wrap max-md:gap-y-2', to && 'has-[[data-row-link]:hover]:bg-accent', fresh && 'flash-wash', className)}
       style={name ? { viewTransitionName: name } : undefined}
     >
       <DayTile stamp={stamp} type={type} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:basis-[calc(100%-5rem)]">
         <h3 className="font-semibold [overflow-wrap:anywhere]">
           {to ? (
             <Link
@@ -187,7 +194,7 @@ export function Row({ type, stamp, title, to, meta, children, fresh, name, class
         </h3>
         {meta && <div className="mt-0.5 text-sm text-text-2 tabular-nums [overflow-wrap:anywhere]">{meta}</div>}
       </div>
-      {children && <div className="relative flex shrink-0 items-center gap-2 text-sm">{children}</div>}
+      {children && <div className="relative flex shrink-0 items-center gap-2 text-sm max-md:w-full max-md:flex-wrap max-md:pl-19">{children}</div>}
     </li>
   )
 }
@@ -536,9 +543,9 @@ export function Flyer({
   )
 }
 
-/** Flyers side by side, always the same size: three across, two in a small window. */
+/** Flyers side by side, always the same size: three across, two in a small window, one when that window is also zoomed in. */
 export function Flyers({ children, className }: { children: ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn('grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5 lg:grid-cols-[repeat(3,minmax(0,1fr))]', className)}>{children}</div>
+  return <div className={cn('grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5 max-md:grid-cols-1 lg:grid-cols-[repeat(3,minmax(0,1fr))]', className)}>{children}</div>
 }
 
 /** The one reason a shift is suggested, then anything to check before saying yes. `lead` says it's a suggestion. */
@@ -639,7 +646,7 @@ function useArrows(keys: readonly string[], first?: string | null): {
 
 // ---------- Time ----------
 
-/** The calendar: seven columns, a hairline above each week, a large number for each day. Starts on any day. */
+/** The calendar: seven columns (four and three when zoomed in), a hairline above each week, a large number for each day. Starts on any day. */
 export function Board({
   start,
   weeks,
@@ -654,7 +661,7 @@ export function Board({
   return (
     <div className="space-y-4">
       {Array.from({ length: weeks }, (_, w) => (
-        <ol key={w} className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-x-1 border-t lg:gap-x-2">
+        <ol key={w} className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-x-1 border-t max-md:grid-cols-4 lg:gap-x-2">
           {Array.from({ length: 7 }, (_, i) => {
             const k = addDays(start, w * 7 + i)
             const first = dayOf(k).getDate() === 1 || (w === 0 && i === 0)
@@ -703,8 +710,8 @@ export function Ruler({
     <div
       {...bar}
       aria-label="Pick a day"
-      className="grid grid-cols-[repeat(var(--days),minmax(0,1fr))]"
-      style={{ '--days': days } as React.CSSProperties}
+      className="grid grid-cols-[repeat(var(--days),minmax(0,1fr))] max-md:grid-cols-[repeat(var(--fold),minmax(0,1fr))]"
+      style={{ '--days': days, '--fold': Math.min(days, 14) } as React.CSSProperties}
     >
       {shown.map((k, i) => {
         const d = dayOf(k)
@@ -753,7 +760,7 @@ export function TypeKey({
 }): React.JSX.Element {
   const { bar, stop } = useArrows(ACTIVITY_TYPES)
   return (
-    <div {...bar} aria-label="Type" className="flex justify-between gap-1 max-lg:grid max-lg:grid-cols-4 max-lg:gap-1.5">
+    <div {...bar} aria-label="Type" className="flex justify-between gap-1 max-lg:grid max-lg:grid-cols-4 max-lg:gap-1.5 max-md:grid-cols-2">
       {ACTIVITY_TYPES.map((t) => {
         const { Icon } = TYPE_STYLE[t]
         const sel = on.has(t)

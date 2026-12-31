@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { FormField } from '@/components/form'
 import { refreshNavCounts, useKeepFocus, useMutation, useQuery } from '@/lib/hooks'
-import { fmtCount, fmtDay, fmtHours, hoursText } from '@/lib/format'
+import { fmtCount, fmtDay, fmtHours, hoursText, whoIs } from '@/lib/format'
 import { motionMs } from '@/lib/motion'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -134,7 +134,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
     guard.moving()
     if (!instant && !still()) setLeaving(decision)
     await leaveTime(instant)
-    setLast({ id: top.id, name: top.volunteerName, hours: top.hours, decision, instant })
+    setLast({ id: top.id, name: whoIs(top.volunteerName, top.sameNameEmail), hours: top.hours, decision, instant })
     await waiting.reload()
     guard.settled()
     setDone((n) => n + 1) // after the reload, so the total never counts the checked card twice
@@ -148,7 +148,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
     if (!result) return
     if (!result.undoId) return waiting.reload()
     await finish('approved', instant)
-    approvalToast(`Approved ${hoursText(top.hours)} for ${top.volunteerName}`, result.undoId, () => {
+    approvalToast(`Approved ${hoursText(top.hours)} for ${whoIs(top.volunteerName, top.sameNameEmail)}`, result.undoId, () => {
       setDone((n) => Math.max(0, n - 1))
       setLast((entry) => entry?.id === top.id ? null : entry)
       setReason(null)
@@ -160,7 +160,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
     e.preventDefault()
     const instant = (e.nativeEvent as SubmitEvent).submitter?.matches(':focus-visible') ?? true
     if (!top || !(await review.run({ ids: [top.id], decision: 'rejected', note: reason ?? '' }))) return
-    toast(`Sent back to ${top.volunteerName}`, { description: 'They can see your reason and log the hours again.' })
+    toast(`Sent back to ${whoIs(top.volunteerName, top.sameNameEmail)}`, { description: 'They can see your reason and log the hours again.' })
     setReason(null)
     stack.current?.focus()
     await finish('sent back', instant)
@@ -252,6 +252,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
                     </span>
                   </p>
                   <h3 className="type-name mt-5 [overflow-wrap:anywhere]">{e.volunteerName}</h3>
+                  {e.sameNameEmail && <p className="mt-1 text-sm text-text-2 [overflow-wrap:anywhere]">{e.sameNameEmail}</p>}
                   {e.note && <ReviewNote note={e.note} />}
                 </article>
               )
@@ -266,7 +267,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
                 disabled={review.pending}
                 onClick={() => !leaving && setReason('')}
                 {...guard.buttons}
-                aria-label={`Send back ${top.volunteerName}’s hours`}
+                aria-label={`Send back the hours of ${whoIs(top.volunteerName, top.sameNameEmail)}`}
               >
                 Send back
               </Button>
@@ -275,7 +276,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
                 pending={review.pending}
                 onClick={(e) => void approve(e.detail === 0)} // detail 0: Enter or Space, so no flight
                 {...guard.buttons}
-                aria-label={`Approve ${hoursText(top.hours)} for ${top.volunteerName}`}
+                aria-label={`Approve ${hoursText(top.hours)} for ${whoIs(top.volunteerName, top.sameNameEmail)}`}
               >
                 Approve
               </Button>
@@ -326,7 +327,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
       <div role="status" aria-label="Just reviewed" className="min-h-8">
         {last && (
           <p key={last.id} className={cn('mt-2 flex items-baseline gap-2 text-sm', !last.instant && 'transition-[opacity,translate] duration-travel ease-snappy starting:-translate-y-1 starting:opacity-0')}>
-            <span className="min-w-0 flex-1 truncate font-semibold" title={last.name}>{last.name}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold" dir="auto" title={last.name}>{last.name}</span>
             <span className={cn('shrink-0 tabular-nums', last.decision === 'sent back' ? 'text-destructive' : 'text-text-2')}>
               {hoursText(last.hours)} {last.decision}
             </span>

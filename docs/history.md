@@ -2,6 +2,33 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Break test, judging panel and their fixes, 2026-12-30
+
+- **Asked for:** break the UI, have a fresh panel score it, then fix all of it and commit.
+- **Why likely matches first:** the critique wanted everyone listed, the judges complained that people who aren't free were "suggested". Both hold if the rest sit behind a button.
+- **Why taking back hours stops once they're checked:** a coordinator's decision, and any certificate from it, must not change afterwards without them. Reopen covers that.
+- **The critic after building** found, all fixed: Help didn't say which shifts were yours and got worse for coordinators; it missed weekends and "next Saturday"; some keywords caught too much; keyboard focus was lost after "Show everyone else"; people with one name were still mixed up in Reports and the approvals search.
+
+The parts it replaced in `handoff.md`:
+
+### State
+
+The redesign is committed as `06f2085` on `main`, **not pushed**. The work of 2026-12-29 below is **not committed**. Ask the user before committing or pushing.
+
+Checks, from `app/`, run on 2026-12-29 on that work:
+
+| Check | Result | Took |
+|---|---|---|
+| `npm run check` (types, 231 unit tests, lint) | passes | 12 s |
+| `npm run test:e2e` | 25 passed | 53 s |
+| `npm run test:qa` | 16 passed | 58 s |
+| `npm run test:breaks` | 0 breaks | 66 s |
+| `npm run test:gate` | passes: 0 findings in 180 states | 6 min |
+
+### Break test and judging panel, 2026-12-30
+
+Five fresh judges each scored the UI 8 out of 10 overall. The break test found 11 problems. **None are fixed yet; the user picks which.** Everything is in `docs/qa/break-ui-and-judges-2026-12-30.md`. Only test code changed: two more data modes ("Real people", "One of each") and `MODES` and `SIZES` for `test:breaks`, which also opens an upcoming shift, Add volunteer and the restore window now.
+
 ## The critique's 19 findings, three features and one word, 2026-12-29
 
 - **Asked for:** fix the critique's bugs, finding people and design problems; build a coordinator contact, adding volunteers by hand, and backup and restore; commit the redesign first.

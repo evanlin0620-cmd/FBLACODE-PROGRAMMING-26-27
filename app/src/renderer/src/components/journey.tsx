@@ -1,6 +1,6 @@
 /** How long until a shift ("in 6 days"), and hours drawn as tally marks. */
 import { Fragment, useEffect, useState } from 'react'
-import { fmtHours, tallyUnit } from '@/lib/format'
+import { fmtHours, hoursText, tallyUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { step } from '@/lib/motion'
 
@@ -121,7 +121,7 @@ export function TallyMarks({
     <div
       className="flex flex-wrap gap-x-3 gap-y-2"
       role="img"
-      aria-label={`Tally: ${fmtHours(approved)} hours approved, ${fmtHours(pending)} waiting, ${fmtHours(left)} to go${unit > 1 ? `. Each mark is ${unit} hours` : ''}`}
+      aria-label={`Tally: ${hoursText(approved)} approved, ${fmtHours(pending)} waiting, ${fmtHours(left)} to go${unit > 1 ? `. Each mark is ${unit} hours` : ''}`}
     >
       {groups.map((g, gi) => (
         <svg

@@ -8,6 +8,7 @@
  * Before comparing, words are cut to a base form ("cancelled" -> "cancel"), words that mean the same here are made
  * one (SAME), and a misspelled word becomes the closest word we know. No internet needed.
  */
+import { toStamp } from './time'
 import type { Role } from './types'
 
 export interface Faq {
@@ -53,6 +54,16 @@ export const FAQS: Faq[] = [
     answer:
       'Open Find a shift, choose a shift, and click Sign up, or pull its “Pull to sign up” tab down and let go. If the shift is full, you can click Join waitlist. Your shifts are then listed in My shifts, where you can also add them to your calendar.',
     keywords: ['signup', 'signup shift', 'sign shift', 'sign activity', 'shift', 'activity', 'find shift', 'find activity', 'available shift', 'want help', 'want volunteer', 'start volunteer', 'calendar', 'reserve', 'name down', 'take spot', 'take place', 'put name down', 'on list'],
+    roles: ['volunteer'],
+    link: '/activities'
+  },
+  {
+    id: 'shifts-on-day',
+    group: 'Shifts',
+    question: 'What shifts are on a certain day?',
+    answer:
+      'Ask about a day of the week, today or tomorrow in the question box above, like “What shifts are on Saturday?”, and its shifts are listed here. For any other date, open Find a shift and click a day in the row of dates.',
+    keywords: ['what shift weekday', 'which shift weekday', 'any shift weekday', 'shift weekday', 'activity weekday', 'open weekday', 'happen weekday', 'certain day', 'which day shift'],
     roles: ['volunteer'],
     link: '/activities'
   },
@@ -129,8 +140,8 @@ export const FAQS: Faq[] = [
     group: 'Hours and certificates',
     question: 'How many hours do I have now?',
     answer:
-      'Open My hours. Your total of approved hours is at the top. Hours marked Waiting are not in the total yet.',
-    keywords: ['how many hour', 'many hour', 'total', 'total hour', 'hour now', 'hour have', 'see hour', 'check hour', 'where hour', 'so far', 'hour far', 'altogether', 'graduate', 'reach goal', 'hour left'],
+      'Open My hours. Your total of approved hours is at the top, with your goal. Hours marked Waiting are not in the total yet. You can change your goal in My profile.',
+    keywords: ['how many hour', 'many hour', 'total', 'total hour', 'hour now', 'hour have', 'see hour', 'check hour', 'where hour', 'so far', 'hour far', 'altogether', 'graduate', 'reach goal', 'goal left', 'hour left', 'many hour left', 'more hour', 'many more hour', 'need hour', 'hour goal'],
     roles: ['volunteer'],
     link: '/hours'
   },
@@ -139,8 +150,28 @@ export const FAQS: Faq[] = [
     group: 'Hours and certificates',
     question: 'Why are my hours still pending?',
     answer:
-      'Your hours count after a coordinator approves them, and how long that takes is up to the coordinator. You get a notification when they decide. If the hours say Sent back, read the reason in My hours and send them again; if you sent a mistake, ask the coordinator to send it back to you. Hours that were approved can go back to waiting if the coordinator needs to check them again.',
-    keywords: ['pending', 'pending hour', 'approve', 'approve hour', 'wait approve', 'long approve', 'wait hour', 'why hour', 'missing', 'missing hour', 'missing total', 'reject', 'reject hour', 'not count', 'hour not', 'cannot see hour', 'mistake', 'mistake hour', 'wrong hour', 'change hour', 'still wait', 'why wait', 'still say', 'hour yet', 'hour take'],
+      'Your hours count after a coordinator approves them, and how long that takes is up to the coordinator. You get a notification when they decide. If the hours say Sent back, read the reason in My hours and send them again. Hours that were approved can go back to waiting if the coordinator needs to check them again.',
+    keywords: ['pending', 'pending hour', 'approve', 'approve hour', 'wait approve', 'long approve', 'wait hour', 'why hour', 'missing', 'missing hour', 'missing total', 'reject', 'reject hour', 'not count', 'hour not', 'cannot see hour', 'still wait', 'why wait', 'still say', 'hour yet', 'hour take'],
+    roles: ['volunteer'],
+    link: '/hours'
+  },
+  {
+    id: 'change-hours',
+    group: 'Hours and certificates',
+    question: 'How do I change or take back hours I sent?',
+    answer:
+      'Open My hours. While the hours say Waiting, click Change next to them: type the right number and click Save changes, or click Take back to remove them. Once a coordinator has approved them, ask the coordinator to reopen them.',
+    keywords: ['mistake', 'mistake hour', 'wrong hour', 'put wrong hour', 'change hour', 'take back', 'take back hour', 'cancel hour', 'delete hour', 'wrong number', 'too many hour', 'wrong shift hour'],
+    roles: ['volunteer'],
+    link: '/hours'
+  },
+  {
+    id: 'longer-hours',
+    group: 'Hours and certificates',
+    question: 'What if I worked longer or shorter than the shift?',
+    answer:
+      'If you left early, type the hours you really worked. If you stayed longer, you can still log only as many hours as the shift lasted, because nobody can approve more than that. Tell the coordinator in the Note box, so they can plan a longer shift next time.',
+    keywords: ['longer', 'work longer', 'longer shift', 'stay longer', 'stay late', 'extra hour', 'extra time', 'overtime', 'over time', 'shorter', 'left early', 'leave early', 'more than shift', 'work more', 'work less', 'late finish'],
     roles: ['volunteer'],
     link: '/hours'
   },
@@ -232,6 +263,16 @@ export const FAQS: Faq[] = [
     link: '/notifications'
   },
 
+  {
+    id: 'privacy',
+    group: 'Using Turnout',
+    question: 'Is my information private?',
+    answer:
+      'Turnout works without the internet, so what you type stays on this computer and is not sent anywhere. Coordinators can see your profile, shifts and hours. Other volunteers can’t: they only see how many people signed up, never names. Log out when you share the computer.',
+    keywords: ['private', 'privacy', 'data', 'my data', 'data private', 'information private', 'who see', 'who see my', 'other see', 'secure', 'data safe', 'information safe', 'share data', 'share information', 'internet', 'online'],
+    roles: ['volunteer']
+  },
+
   // Coordinators ("admin" in the code, always "coordinator" in Help)
   {
     id: 'getting-started',
@@ -250,6 +291,16 @@ export const FAQS: Faq[] = [
     answer:
       'Open Shifts and click New shift. Fill in the name, type, place, date, times and number of volunteers, then save it. To change a shift later, click its row in the list.',
     keywords: ['activity', 'create activity', 'change activity', 'shift', 'create shift', 'change shift', 'put activity', 'setup activity', 'publish', 'post', 'post activity', 'schedule', 'repeat', 'activity again', 'every week', 'hold activity'],
+    roles: ['admin'],
+    link: '/admin/activities'
+  },
+  {
+    id: 'shifts-on-day',
+    group: 'Shifts',
+    question: 'What shifts are on a certain day?',
+    answer:
+      'Ask about a day of the week, today or tomorrow in the question box above, like “What shifts are on Saturday?”, and its shifts are listed here. For any other date, open Shifts: it shows every day on a calendar.',
+    keywords: ['what shift weekday', 'which shift weekday', 'any shift weekday', 'happen weekday', 'certain day', 'which day shift'],
     roles: ['admin'],
     link: '/admin/activities'
   },
@@ -372,6 +423,15 @@ export const FAQS: Faq[] = [
     keywords: ['backup', 'save backup', 'create backup', 'backup everything', 'save data', 'save everything', 'copy data', 'usb', 'computer break', 'safe copy', 'lose data', 'export everything'],
     roles: ['admin'],
     link: '/admin/settings'
+  },
+  {
+    id: 'privacy',
+    group: 'Using Turnout',
+    question: 'Is our information private?',
+    answer:
+      'Turnout works without the internet: everything stays on this computer and is not sent anywhere. Only coordinators see people’s details; volunteers never see each other’s names. Passwords are stored scrambled, so nobody can read them. A backup or an exported report holds people’s details, so keep those files somewhere safe.',
+    keywords: ['private', 'privacy', 'data', 'data private', 'information private', 'who see', 'secure', 'security', 'data safe', 'information safe', 'internet', 'online', 'cloud'],
+    roles: ['admin']
   },
   {
     id: 'admin-restore',
@@ -587,6 +647,26 @@ function fixSpelling(word: string): string {
     if (n < fewest) [best, fewest] = [t, n]
   }
   return best
+}
+
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+/** The days a question names ("saturday", "tomorrow", "the weekend"), soonest first, each the next one with today included. All are "YYYY-MM-DD". */
+export function daysAsked(question: string, today: string): string[] {
+  const now = new Date(`${today}T00:00`).getDay()
+  const until = (day: number): number => (day - now + 7) % 7
+  const ahead = rawWords(question).map(fixSpelling).flatMap((w, i, all) => {
+    if (w === 'today' || w === 'tonight') return 0
+    if (w === 'tomorrow') return 1
+    if (w === 'weekend') return now === 0 ? 0 : [until(6), until(6) + 1]
+    const day = DAYS.indexOf(w)
+    // On a Saturday, "next Saturday" isn't today.
+    return day < 0 ? [] : until(day) || (all[i - 1] === 'next' ? 7 : 0)
+  })
+  return [...new Set(ahead)].sort((a, b) => a - b).map((n) => {
+    const d = new Date(`${today}T00:00`)
+    d.setDate(d.getDate() + n)
+    return toStamp(d).slice(0, 10)
+  })
 }
 
 /** About what one word that few topics use is worth. */

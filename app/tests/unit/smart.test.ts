@@ -220,7 +220,7 @@ describe('demo data and reports', () => {
   })
 
   it('stops CSV cells from running as spreadsheet formulas', () => {
-    const row = { volunteerName: '=HYPERLINK("http://x")', volunteerEmail: '@a', activityTitle: 'Plain', activityType: 'Health' as const, date: '2026-11-01', hours: 2 }
+    const row = { volunteerName: '=HYPERLINK("http://x")', volunteerEmail: '@a', sameNameEmail: '', activityTitle: 'Plain', activityType: 'Health' as const, date: '2026-11-01', hours: 2 }
     const line = reportToCsv({ ...hoursReport(ctxFor(DEMO_ADMIN.email, DEMO_ADMIN.password), {}), rows: [row] }).split('\r\n')[1]
     expect(line).toBe(`"'=HYPERLINK(""http://x"")","'@a","Plain","Health","2026-11-01","2"`)
   })

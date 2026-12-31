@@ -1,6 +1,8 @@
 /** Date and number formatting for display. Stored values stay "YYYY-MM-DDTHH:mm". */
-import { toStamp } from '@shared/time'
+import { isFar, toStamp } from '@shared/time'
 import type { Activity } from '@shared/types'
+
+export { fmtHours, hoursText } from '@shared/time'
 
 const asDate = (stamp: string): Date => new Date(stamp.length === 10 ? `${stamp}T00:00` : stamp)
 
@@ -8,13 +10,14 @@ const asDate = (stamp: string): Date => new Date(stamp.length === 10 ? `${stamp}
 // (a year of report entries) take seconds to draw.
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const DAY_YEAR = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short' })
 const MONTH_YEAR = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
-const HOURS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 const COUNT = new Intl.NumberFormat('en-US')
 
-export const fmtDay = (s: string): string => DAY.format(asDate(s))
+/** "Fri, Jan 8", with the year once it's far off. */
+export const fmtDay = (s: string): string => (isFar(s) ? DAY_YEAR : DAY).format(asDate(s))
 
 export const fmtDate = (s: string): string => DATE.format(asDate(s))
 
@@ -28,12 +31,6 @@ export const fmtMonth = (ym: string): string => MONTH.format(asDate(`${ym}-01`))
 export const fmtMonthYear = (ym: string): string => MONTH_YEAR.format(asDate(`${ym}-01`))
 
 export const fmtWhen = (s: string): string => `${fmtDate(s)}, ${fmtTime(s)}`
-
-/** 2 -> "2", 2.5 -> "2.5", 1284 -> "1,284" */
-export const fmtHours = (h: number): string => HOURS.format(h)
-
-/** "1 hour", "2.5 hours" */
-export const hoursText = (h: number): string => `${fmtHours(h)} ${h === 1 ? 'hour' : 'hours'}`
 
 /** 1284 -> "1,284" */
 export const fmtCount = (n: number): string => COUNT.format(n)
@@ -57,13 +54,16 @@ export function spotsLabel(
   return left === 1 ? 'Last spot' : `${fmtCount(left)} of ${fmtCount(capacity)} spots left`
 }
 
-export const initials = (name: string): string =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join('')
+/** A name for a message or a button, with the email when two people share the name. */
+export const whoIs = (name: string, sameNameEmail: string): string => (sameNameEmail ? `${name} (${sameNameEmail})` : name)
+
+const CHARACTERS = new Intl.Segmenter()
+/** The first letter of the first two words that have one: "🦊 Fox Hollis" is FH. A name with no letters gives its first character. */
+export const initials = (name: string): string => {
+  const words = name.split(/\s+/).filter(Boolean).map((w) => Array.from(CHARACTERS.segment(w), (c) => c.segment))
+  const letters = words.flatMap((w) => w.find((c) => /^\p{L}/u.test(c)) ?? [])
+  return (letters.length ? letters.slice(0, 2).join('') : (words[0]?.[0] ?? '')).toUpperCase()
+}
 
 /** Now as "YYYY-MM-DDTHH:mm" in local time, the same format the database stores. */
 export const nowStamp = (): string => toStamp(new Date())

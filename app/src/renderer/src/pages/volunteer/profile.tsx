@@ -55,7 +55,7 @@ function VolunteerCard({ profile, dash }: { profile: Profile; dash: VolunteerDas
   const earned = dash.approvedHours > 0
   return (
     <section aria-label="Your volunteer summary" className="mb-5">
-      <Panel className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-8 p-7 max-lg:gap-6 max-lg:p-6">
+      <Panel className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] max-md:grid-cols-1 items-center gap-8 p-7 max-lg:gap-6 max-lg:p-6">
         <div className="flex min-w-0 items-center gap-7 max-lg:gap-5">
           <span className="grid size-26 shrink-0 place-items-center rounded-full bg-background font-serif text-4xl text-text-2 ring-1 ring-input ring-offset-4 ring-offset-card max-lg:size-20 max-lg:text-3xl" aria-hidden>
             {initials(profile.fullName)}
@@ -73,7 +73,7 @@ function VolunteerCard({ profile, dash }: { profile: Profile; dash: VolunteerDas
         <div>
           <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
             <span className="text-4xl leading-none font-extrabold tabular-nums"><CountUp value={dash.approvedHours} format={fmtHours} /></span>
-            <span className="text-sm font-semibold">of {fmtHours(dash.hourGoal)} hours approved</span>
+            <span className="text-sm font-semibold">of {hoursText(dash.hourGoal)} approved</span>
           </p>
           <Meter value={Math.min(dash.approvedHours, dash.hourGoal)} max={dash.hourGoal} label="Approved hours toward your goal" />
           <p className="mt-3 text-sm text-text-2 tabular-nums">{hoursText(dash.pendingHours)} waiting for approval, {fmtCount(dash.upcoming.length)} upcoming</p>
@@ -100,7 +100,7 @@ const week = [1, 2, 3, 4, 5, 6, 0]
 
 function FreeTimes({ blocks }: { blocks: AvailabilityBlock[] }): React.JSX.Element {
   return (
-    <ul aria-label="Weekly free times" className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-2">
+    <ul aria-label="Weekly free times" className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-2 max-md:grid-cols-4">
       {week.map((day) => {
         const times = blocks.filter((b) => b.weekday === day && b.start && b.end > b.start)
           .sort((a, b) => a.start.localeCompare(b.start))

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { chunkCode, closedLabel, fmtCount, spotsLabel } from '../../src/renderer/src/lib/format'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { addVolunteerSchema } from '../../src/shared/schemas'
+import { pastStart } from '../../src/shared/time'
+import { chunkCode, closedLabel, fmtCount, fmtDay, initials, spotsLabel } from '../../src/renderer/src/lib/format'
 
 describe('spotsLabel', () => {
   it('counts open spots with separators', () => {
@@ -29,6 +31,42 @@ describe('closedLabel', () => {
     expect(shift('2020-01-01T09:00', '2020-01-01T12:00', 'cancelled')).toBe('Cancelled')
   })
 })
+
+it.each([
+  ['Maya Chen', 'MC'],
+  ['🦊 Fox Hollis', 'FH'],
+  ['Jo', 'J'],
+  ['Đặng Thị Ánh', 'ĐT'],
+  ['(Bob) O’Hara', 'BO'],
+  ['👩‍👩‍👧 42', '👩‍👩‍👧'],
+  ['', '']
+])('initials of “%s” are %s', (name, want) => expect(initials(name)).toBe(want))
+
+describe('dates', () => {
+  afterEach(() => vi.useRealTimers())
+  it('names the year only once a day is far off', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-30T09:00') })
+    expect(fmtDay('2027-01-08')).toBe('Fri, Jan 8')
+    expect(fmtDay('2028-01-08')).toBe('Sat, Jan 8, 2028')
+    expect(fmtDay('2025-12-30T09:00')).toBe('Tue, Dec 30, 2025')
+  })
+  it('says whether the day or only the time is too early', () => {
+    const now = '2026-12-30T09:00'
+    expect(pastStart('2026-12-29T18:00', now)).toMatch(/later date/)
+    expect(pastStart('2026-12-30T08:00', now)).toMatch(/time/)
+    expect(pastStart('2026-12-30T09:01', now)).toBeUndefined()
+  })
+})
+
+it.each([
+  ['(555) 123-4567', true],
+  ['555-0177 ext. 204', true],
+  ['+1 555 010 0177 x9', true],
+  ['12 ext. 34567', false],
+  ['555-0177 ext.', false],
+  ['call me', false]
+])('phone “%s” is accepted: %s', (phone, ok) =>
+  expect(addVolunteerSchema.safeParse({ fullName: 'Rosa Delgado', email: 'rosa@example.test', phone, password: 'Welcome12' }).success).toBe(ok))
 
 describe('chunkCode', () => {
   it('groups a typed or pasted certificate code in fours', () => {

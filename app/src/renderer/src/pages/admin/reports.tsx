@@ -38,7 +38,7 @@ const Entries = memo(function Entries({ rows, limit }: { rows: ReportRow[]; limi
           <TableHead className="pl-5">Date</TableHead>
           <TableHead>Volunteer</TableHead>
           <TableHead>Shift</TableHead>
-          <TableHead>Type</TableHead>
+          <TableHead className="max-md:hidden print:table-cell">Type</TableHead>
           <TableHead className="pr-5 text-right">Hours</TableHead>
         </TableRow>
       </TableHeader>
@@ -59,9 +59,15 @@ const Entries = memo(function Entries({ rows, limit }: { rows: ReportRow[]; limi
             {drawn.map((r, j) => (
               <TableRow key={j} className="print:break-inside-avoid">
                 <TableCell className="pl-5 whitespace-nowrap tabular-nums">{fmtDay(r.date)}</TableCell>
-                <TableCell className="whitespace-normal">{r.volunteerName}</TableCell>
-                <TableCell className="whitespace-normal">{r.activityTitle}</TableCell>
-                <TableCell className="whitespace-normal">{r.activityType}</TableCell>
+                <TableCell className="min-w-28 whitespace-normal max-md:min-w-20 [overflow-wrap:anywhere]">
+                  {r.volunteerName}
+                  {r.sameNameEmail && <span className="block text-text-2">{r.sameNameEmail}</span>}
+                </TableCell>
+                <TableCell className="min-w-28 whitespace-normal max-md:min-w-20 [overflow-wrap:anywhere]">
+                  {r.activityTitle}
+                  <span className="hidden text-text-2 max-md:block print:hidden">{r.activityType}</span>
+                </TableCell>
+                <TableCell className="whitespace-normal max-md:hidden print:table-cell">{r.activityType}</TableCell>
                 <TableCell className="pr-5 text-right font-semibold tabular-nums">{fmtHours(r.hours)}</TableCell>
               </TableRow>
             ))}
@@ -259,7 +265,7 @@ export function Reports(): React.JSX.Element {
           {/* Without the name, one person's report reads as the whole organization's. */}
           {r.filter.volunteerId && (
             <p className="mt-1 font-semibold">
-              Volunteer: {volunteers.data?.find((v) => v.userId === r.filter.volunteerId)?.fullName}
+              Volunteer: {volunteers.data?.filter((v) => v.userId === r.filter.volunteerId).map(volunteerLabel)}
             </p>
           )}
         </div>
@@ -286,7 +292,7 @@ export function Reports(): React.JSX.Element {
                   }
                 />
               ) : (
-                <Panel className="grid grid-cols-[minmax(11rem,auto)_minmax(0,1fr)] gap-x-6 p-6 lg:grid-cols-[minmax(15rem,auto)_minmax(0,1fr)] print:block">
+                <Panel className="grid grid-cols-[minmax(11rem,auto)_minmax(0,1fr)] max-md:grid-cols-1 gap-x-6 p-6 lg:grid-cols-[minmax(15rem,auto)_minmax(0,1fr)] print:block">
                   <p>
                     <span className="type-figure block text-[4.5rem] tabular-nums lg:text-[5rem]">
                       <span className="print:hidden"><CountUp value={d.totalHours} format={fmtHours} intro={intro} /></span>
@@ -325,7 +331,7 @@ export function Reports(): React.JSX.Element {
                     </p>
                     <div className="mt-1.5 h-2.5 rounded-full bg-track" aria-hidden>
                       <div
-                        className={cn('h-full origin-left rounded-full bg-[var(--p)]', intro && 'animate-grow print:animate-none')}
+                        className={cn('h-full origin-left rounded-full bg-[var(--bar)]', intro && 'animate-grow print:animate-none')}
                         style={{ width: `${(t.hours / r.totalHours) * 100}%`, animationDelay: intro ? `${step('meter', i)}ms` : undefined }}
                       />
                     </div>

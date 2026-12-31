@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeWorld } from './helpers'
 import { signUp } from '../../src/main/services/signups'
-import { approvedTotal, hoursForReview, logHours, reopenHours, reviewHours, undoApproval } from '../../src/main/services/hours'
+import { approvedTotal, changeHours, hoursForReview, loggableShifts, myHours, withdrawHours, logHours, reopenHours, reviewHours, undoApproval } from '../../src/main/services/hours'
 import { issueCertificate, verifyCertificate } from '../../src/main/services/reports'
 import { listAudit, markRead, myNotifications } from '../../src/main/services/log'
 import { setOrgName } from '../../src/main/services/settings'
@@ -32,6 +32,37 @@ describe('hour logging', () => {
     const log = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
     expect(log.status).toBe('pending')
     expect(approvedTotal(w.db, v.id)).toBe(0) // pending hours don't count
+  })
+
+  it('lets a volunteer change or take back their own hours until a coordinator checks them', () => {
+    const { w, id, v } = finishedShift()
+    const log = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
+    changeHours(w.as(v), { id: log.id, hours: 2.5, note: 'Left early' })
+    expect(myHours(w.as(v))[0]).toMatchObject({ hours: 2.5, note: 'Left early', status: 'pending' })
+    expect(fieldsOf(() => changeHours(w.as(v), { id: log.id, hours: 4, note: '' }))?.hours).toMatch(/at most 3/)
+    const other = w.volunteer()
+    expect(() => changeHours(w.as(other), { id: log.id, hours: 1, note: '' })).toThrow(/no longer here/)
+    expect(() => withdrawHours(w.as(other), log.id)).toThrow(/no longer here/)
+    expect(() => withdrawHours(w.as(w.admin), log.id)).toThrow()
+
+    withdrawHours(w.as(v), log.id)
+    expect(myHours(w.as(v))).toEqual([])
+    expect(loggableShifts(w.as(v)).map((s) => s.activityId)).toEqual([id])
+
+    const again = logHours(w.as(v), { activityId: id, hours: 3, note: '' })
+    reviewHours(w.as(w.admin), { ids: [again.id], decision: 'approved', note: '' })
+    expect(() => changeHours(w.as(v), { id: again.id, hours: 1, note: '' })).toThrow(/already checked/)
+    expect(() => withdrawHours(w.as(v), again.id)).toThrow(/already checked/)
+    expect(approvedTotal(w.db, v.id)).toBe(3)
+  })
+
+  it('gives the email only when two volunteers have the same name', () => {
+    const { w, id, v } = finishedShift()
+    logHours(w.as(v), { activityId: id, hours: 3, note: '' })
+    expect(hoursForReview(w.as(w.admin))[0]!.sameNameEmail).toBe('')
+    const twin = w.volunteer()
+    w.db.prepare('UPDATE users SET full_name = (SELECT upper(full_name) FROM users WHERE id = ?) WHERE id = ?').run(v.id, twin.id)
+    expect(hoursForReview(w.as(w.admin))[0]!.sameNameEmail).toBe(v.email)
   })
 
   it('rejects zero, negative, over-24 and non-quarter hours (format checks)', () => {

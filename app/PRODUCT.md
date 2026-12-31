@@ -18,7 +18,7 @@ Turnout helps a nonprofit recruit, schedule, and track volunteers in one place. 
 
 ## Positioning
 
-Shift matching that explains itself: each suggested shift says the strongest reason it fits (skills, availability or interests), and coordinators see a match score for each suggested volunteer. The waitlist fills open spots automatically. Every certificate has a code an admin can verify. The Help assistant answers typed questions offline.
+Shift matching that explains itself: each suggested shift says the strongest reason it fits (skills, availability or interests), and coordinators see how each suggested volunteer's free times, skills and interests fit. The waitlist fills open spots automatically. Every certificate has a code an admin can verify. The Help assistant answers typed questions offline.
 
 ## Operating Context
 

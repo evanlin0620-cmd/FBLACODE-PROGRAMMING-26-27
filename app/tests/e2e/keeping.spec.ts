@@ -64,3 +64,47 @@ test('a contact, a volunteer added by hand, and a backup that puts the old data 
     await app.close()
   }
 })
+
+test('hours sent by mistake are changed, then taken back, and Help knows the total and the shifts on a day', async () => {
+  const { app, page } = await launch()
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await enterAs(page, 'A volunteer')
+    await page.getByRole('link', { name: 'My hours', exact: true }).click()
+    const send = page.getByRole('button', { name: 'Send for approval' })
+    await expect(send).toBeVisible()
+    if (await page.getByRole('combobox', { name: 'Shift' }).textContent().then((s) => s?.includes('Pick'))) {
+      await page.getByRole('combobox', { name: 'Shift' }).click()
+      await page.getByRole('option').first().click()
+    }
+    const change = page.getByRole('button', { name: /^Change hours for/ })
+    const before = await change.count()
+    await send.click()
+    await expect(change).toHaveCount(before + 1)
+
+    await change.first().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('spinbutton', { name: 'Hours worked' }).fill('20')
+    await dialog.getByRole('button', { name: 'Save changes' }).click()
+    await expect(dialog.getByText(/so you can log at most/)).toBeVisible()
+    await dialog.getByRole('spinbutton', { name: 'Hours worked' }).fill('1.25')
+    await dialog.getByRole('button', { name: 'Save changes' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator('main li').filter({ hasText: '1.25' })).toHaveCount(1)
+
+    await change.first().click()
+    await dialog.getByRole('button', { name: 'Take back' }).click()
+    await expect(change).toHaveCount(before)
+    await expect(page.locator('main li').filter({ hasText: '1.25' })).toHaveCount(0)
+
+    await page.getByRole('link', { name: /^Help/ }).click()
+    await page.getByRole('textbox', { name: 'Ask a question' }).fill('How many hours do I have left')
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await expect(page.getByText(/You have .+ approved\. You need .+ more to reach your goal/)).toBeVisible()
+    await page.getByRole('textbox', { name: 'Ask a question' }).fill('What shifts are on Saturday')
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await expect(page.getByText(/on Saturday, |planned for Saturday, /)).toBeVisible()
+  } finally {
+    await app.close()
+  }
+})

@@ -4,21 +4,28 @@ What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what w
 
 ## State
 
-The redesign is committed as `06f2085` on `main`, **not pushed**. The work of 2026-12-29 below is **not committed**. Ask the user before committing or pushing.
+Everything is committed on `main`: the redesign (`06f2085`), the work of 2026-12-29 (`9d52e1b`), and the break-test fixes after it. **None of these is pushed**; ask the user first.
 
-Checks, from `app/`, run on 2026-12-29 on that work:
+Checks, from `app/`, run on 2026-12-30 on the final code:
 
 | Check | Result | Took |
 |---|---|---|
-| `npm run check` (types, 231 unit tests, lint) | passes | 12 s |
-| `npm run test:e2e` | 25 passed | 53 s |
-| `npm run test:qa` | 16 passed | 58 s |
-| `npm run test:breaks` | 0 breaks | 66 s |
-| `npm run test:gate` | passes: 0 findings in 180 states | 6 min |
+| `npm run check` (types, 273 unit tests, lint) | passes | 12 s |
+| `npm run test:e2e` | 26 passed | 54 s |
+| `npm run test:qa` | 16 passed | 59 s |
+| `npm run test:breaks` | 0 breaks, also with real people, one of each, and at 800x533, 730x487 and 667x444 | 78 s |
+| `npm run test:gate` | passes: 0 findings in 180 states | 5.5 min |
 
-## Break test and judging panel, 2026-12-30
+## Break test fixes, 2026-12-30
 
-Five fresh judges each scored the UI 8 out of 10 overall. The break test found 11 problems. **None are fixed yet; the user picks which.** Everything is in `docs/qa/break-ui-and-judges-2026-12-30.md`. Only test code changed: two more data modes ("Real people", "One of each") and `MODES` and `SIZES` for `test:breaks`, which also opens an upcoming shift, Add volunteer and the restore window now.
+All 11 breaks and the six main complaints in `docs/qa/break-ui-and-judges-2026-12-30.md` are fixed, along with what a fresh critic found afterwards. The smaller complaints there are not.
+
+- **Sent hours** can be changed or taken back by the volunteer in My hours until a coordinator checks them.
+- **Find people** lists people worth asking first (free for some of the shift, or with a skill it needs); "Show everyone else" adds the rest.
+- **Two volunteers with one name** show their emails wherever coordinators choose between them, in Reports and on the PDF. `SAME_NAME_EMAIL` in `main/db/index.ts` decides.
+- **Help** answers with the person's own data: their total hours, and the shifts on a day they name.
+- **144% zoom in the smallest window** (667x444) holds together: wide rows stack below 808px (`--breakpoint-md`).
+- **Dates 300 or more days away** show their year.
 
 ## Critique fixes and three new features, 2026-12-29
 

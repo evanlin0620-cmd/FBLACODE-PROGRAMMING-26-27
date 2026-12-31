@@ -17,7 +17,7 @@ import { WEEKDAYS, type Activity, type HourStatus, type SignupStatus } from '@sh
 import { Masthead, Page, Row, Rows, Section, Panel, nameSize } from '@/components/kit'
 
 /** Name, skills, shifts coming up, hours: the same four columns in the header and every row. */
-const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_5rem_5rem] items-center gap-x-4 px-5 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_8rem_8rem] min-[1200px]:gap-x-6'
+const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_5rem_5rem] items-center gap-x-4 px-5 max-md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem_4rem] max-md:gap-x-3 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_8rem_8rem] min-[1200px]:gap-x-6'
 
 const NOBODY = { fullName: '', email: '', phone: '', password: '' }
 
@@ -222,7 +222,7 @@ export function VolunteerDirectory(): React.JSX.Element {
                         )}
                         <span className="sr-only">{v.upcomingShifts === 1 ? ' shift' : ' shifts'} coming up</span>
                       </p>
-                      <p className="text-right text-2xl font-bold tracking-tight tabular-nums">
+                      <p className="text-right text-2xl font-bold tracking-tight max-md:text-lg tabular-nums">
                         {fmtHours(v.approvedHours)}
                         <span className="sr-only"> hours approved</span>
                       </p>
@@ -358,14 +358,14 @@ export function VolunteerRecord(): React.JSX.Element {
       </Masthead>
       <Loader query={q} skeleton="form">
         {({ profile, hours, signups, approvedHours }) => (
-          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-5">
+          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] max-md:grid-cols-1 items-start gap-5">
             <div className="min-w-0">
               <p className="flex items-end gap-3">
                 <span className="type-figure text-[5.5rem] tabular-nums">{fmtHours(approvedHours)}</span>
                 <span className="text-sm font-semibold">
-                  approved hours
+                  approved {approvedHours === 1 ? 'hour' : 'hours'}
                   <br />
-                  of a {fmtHours(profile.hourGoal)} hour goal
+                  of a {fmtHours(profile.hourGoal)}-hour goal
                 </span>
               </p>
               <div
@@ -435,7 +435,7 @@ export function VolunteerRecord(): React.JSX.Element {
                 ).map(([term, text]) => (
                   <div key={term}>
                     <dt className="text-text-2">{term}</dt>
-                    <dd className="text-base">{text}</dd>
+                    <dd className="text-base whitespace-pre-line">{text}</dd>
                   </div>
                 ))}
                 <div>

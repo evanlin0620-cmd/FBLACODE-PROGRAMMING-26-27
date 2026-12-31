@@ -38,12 +38,15 @@ const tabShift = async (): Promise<Shift> => {
   const href = await page.locator('main .flyer').filter({ has: page.locator('.pull-strip') }).first().locator('[data-flyer-link]').getAttribute('href')
   return shift(Number(/(\d+)$/.exec(href!)![1]))
 }
+/** Waits for the page's entrance to stop moving things. */
+const settled = async (): Promise<void> => {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity))
+}
 /** Takes hold of the first tab and moves it to each distance down in turn, still held. */
 const pull = async (...to: number[]): Promise<void> => {
   const tab = strip()
   await tab.scrollIntoViewIfNeeded()
-  // The page's entrance moves the tab: hold it once it's still.
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity))
+  await settled()
   const box = (await tab.locator('span').boundingBox())! // its label: the rest is tucked under the paper
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
   await page.mouse.move(x, y)
@@ -116,6 +119,10 @@ test('a click on the tab signs you up, and a double click does it once', async (
 
 test('the second half of a double click never cancels, and a cancel shows everywhere with an Undo that survives a page change', async () => {
   await page.locator('[data-nav="/activities"]').click()
+  // Home has Sign up buttons too: aim only once Find a shift is here and still.
+  await expect(page).toHaveTitle('Find a shift · Turnout')
+  await expect(page.locator('main .flyer').nth(5)).toBeVisible()
+  await settled()
   const button = page.getByRole('button', { name: /^Sign up for / }).first()
   const title = (await button.getAttribute('aria-label'))!.replace('Sign up for ', '')
   const box = (await button.boundingBox())!

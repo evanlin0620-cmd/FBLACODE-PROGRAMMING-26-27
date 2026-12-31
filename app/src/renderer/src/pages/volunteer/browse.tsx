@@ -83,7 +83,7 @@ function Browse(): React.JSX.Element {
             Show everything
           </Button>
         )}
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex gap-2 max-md:ml-0 max-md:flex-wrap">
           <Select value={when} onValueChange={(v) => { setWhen(v); setDay(null) }}>
             <SelectTrigger aria-label="Date" className="w-36 rounded-full px-4">
               <SelectValue />

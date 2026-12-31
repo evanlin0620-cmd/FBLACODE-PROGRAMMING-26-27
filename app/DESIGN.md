@@ -20,7 +20,7 @@ The rules that matter most:
 5. **Pair the pull-tab with a button.** The button serves keyboard and screen reader users.
 6. **Write every status in words.** Marks and colours can reinforce the words.
 
-Designed at 1280x800. 960x640 is the smallest window.
+Designed at 1280x800. 960x640 is the smallest window. Ctrl and + zooms to 144%, which leaves that window 667x444: below 808px (`max-md:`, so from 120% zoom) two-pane grids stack, rows put their buttons under the title, and the calendar folds to four days across.
 
 ## Which piece when
 
@@ -29,7 +29,7 @@ All from `components/kit.tsx` unless a file is named.
 | You need | Use | Notes |
 |---|---|---|
 | A page | `Page` > `Masthead` > content > `Section`s | `Masthead` sets the window title and holds the `h1` |
-| A shift someone might open or act on | `Flyer` inside `Flyers` | three across, two below 1024px |
+| A shift someone might open or act on | `Flyer` inside `Flyers` | three across, two below 1024px, one below 808px (the smallest window zoomed in) |
 | Sign-up on a flyer | `Flyer onJoin={reload}` | adds the button and the pull-tab together |
 | Another action on a flyer | `Flyer action={<Button size="sm">}` | one button |
 | A list where each line is about a shift | `Rows` > `Row` | date tile, title, `meta` line, then status words or buttons |
@@ -67,7 +67,7 @@ Use the Tailwind names (`bg-card`, `text-text-2`) so dark mode follows. The clip
 | `primary-foreground` | #ffffff, #10201a | ink on the main button |
 | `accent` | #ebe5d9, #2e2923 | hover |
 | `secondary`, `muted` | #e9e3d6 / #ebe6db, #2b2721 / #27231e | quiet fills |
-| `track`, `tally-open` | #dfd8cc / #b3a999, #494540 / #665f56 | empty bar, open tally |
+| `track`, `tally-open` | #dfd8cc / #b3a999, #38332d / #665f56 | empty bar, open tally |
 | `border` | rgb(60 45 25 / 0.14), rgb(255 240 220 / 0.12) | hairlines and dividers |
 | `input` | rgb(60 45 25 / 0.58), rgb(255 240 220 / 0.44) | field and outline button edges |
 | `field` | #fffefb, #161412 | inside a field |
@@ -114,6 +114,7 @@ Set `data-activity={activity.type}` for paper (`--p`) and ink (`--i`) in both th
 - Text on paper is always full ink. There is no quieter tone on a flyer: `text-2` and `muted-foreground` become the ink.
 - Allowed on flyers, date tiles, the colour key, and bars or dots that stand for a kind.
 - Some papers are pale against the page. In light mode Animal Care is 1.60:1 on the page and 1.26:1 on `track`. Label coloured bars with their name and value.
+- A chart bar on `track` uses `--bar`, not `--p`: the same colour, lifted in dark mode for Tutoring, Environmental and Health so each is at least 3:1 there.
 - Each kind also has a Lucide icon in `lib/activity-style.ts` (`TYPE_STYLE`). Say the kind in words too, on screen or as `sr-only`.
 
 ## Typography

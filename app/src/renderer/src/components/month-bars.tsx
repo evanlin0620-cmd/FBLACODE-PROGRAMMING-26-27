@@ -2,7 +2,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ChartTable } from '@/components/page'
 import { monthBars } from '@/lib/chart'
-import { fmtHours, fmtMonthYear, today } from '@/lib/format'
+import { fmtMonthYear, hoursText, today } from '@/lib/format'
 import { step } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +19,6 @@ export function MonthBars({
     <>
       <ChartTable
         caption="Approved hours by month"
-        unit="hours"
         rows={bars.map((b) => ({ label: `${fmtMonthYear(b.month)}${b.soFar ? ' so far' : ''}`, value: b.hours }))}
       />
       {/* Grows with its panel, so it ends level with the one beside it. */}
@@ -58,7 +57,7 @@ export function MonthBars({
             <Tooltip key={b.month}>
               <TooltipTrigger asChild>{column}</TooltipTrigger>
               <TooltipContent side="top">
-                {fmtMonthYear(b.month)}: {fmtHours(b.hours)} hours{b.soFar ? ' so far' : ''}
+                {fmtMonthYear(b.month)}: {hoursText(b.hours)}{b.soFar ? ' so far' : ''}
               </TooltipContent>
             </Tooltip>
           )

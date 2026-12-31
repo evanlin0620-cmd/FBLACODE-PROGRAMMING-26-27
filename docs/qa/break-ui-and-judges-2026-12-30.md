@@ -1,6 +1,6 @@
 # Break test and judging panel, 2026-12-30
 
-Report only: **nothing below is fixed yet.** File paths are under `app/src/renderer/src/`.
+**Fixed on 2026-12-30:** all 11 breaks, and complaints 1 to 5, 7, 8 and 12. The rest are open. The scores are from before the fixes. File paths are under `app/src/renderer/src/`.
 
 ## What broke
 
@@ -55,4 +55,4 @@ Asked for but new features: volunteers without an email address, choosing report
 
 ## Try it
 
-Stress build, from `app/` in PowerShell: `$env:SERVEHUB_DATA_DIR="$env:TEMP\turnout-try"; $env:VITE_STRESS_TEST='1'; npm run dev`. The switch at the bottom has Demo data, Worst case, Real people, One of each and Empty. Sweep the new ones with `MODES=people,one npm run test:breaks`; add `SIZES=667x444` for the zoom limit. Both fail until the breaks above are fixed.
+Stress build, from `app/` in PowerShell: `$env:SERVEHUB_DATA_DIR="$env:TEMP\turnout-try"; $env:VITE_STRESS_TEST='1'; npm run dev`. The switch at the bottom has Demo data, Worst case, Real people, One of each and Empty. Sweep the new ones with `MODES=people,one npm run test:breaks`; add `SIZES=667x444` for the zoom limit. Both pass since the fixes.

@@ -1,7 +1,9 @@
 /** Making a shift (the form beside its flyer) and running one (flyer beside the roster). */
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router'
 import { ArrowLeft, Check, ChevronDown, Send } from 'lucide-react'
+import { isFar, pastStart, weekdayOf } from '@shared/time'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,7 +27,7 @@ import { UnsavedChanges } from '@/components/unsaved'
 import { FormField, numberValue } from '@/components/form'
 import { LEAVE } from '@/lib/unsaved'
 import { useKeepFocus, useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
-import { closedLabel, fmtCount, fmtDay, fmtRange, fmtTime, nowStamp, spotsLabel } from '@/lib/format'
+import { closedLabel, fmtCount, fmtDate, fmtDay, fmtRange, fmtTime, nowStamp, spotsLabel, today, whoIs } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { activitySchema } from '@shared/schemas'
 import { fold } from '@shared/fold'
@@ -120,8 +122,12 @@ function ActivityForm({
     endAt:
       data.startAt && data.endAt && data.endAt <= data.startAt
         ? 'End time must be after the start time'
-        : undefined
+        : undefined,
+    // A shift already under way keeps its own start.
+    startAt: data.startAt && data.startAt !== activity?.startAt ? pastStart(data.startAt, nowStamp()) : undefined
   })
+  const startError = check.error('startAt')
+  const badDay = !d.date || d.date < today() // the day itself is the problem, not the time
   const set = <K extends keyof Draft>(k: K, v: Draft[K], field: string = k): void => {
     setD({ ...d, [k]: v })
     m.clearField(field)
@@ -221,7 +227,8 @@ function ActivityForm({
           </FormField>
           <div className="grid grid-cols-2 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="max-lg:col-span-2">
-            <FormField label="Date" error={!d.date && check.error('startAt') ? 'Pick a date' : undefined}>
+            <FormField label="Date" error={badDay && startError ? (d.date ? startError : 'Pick a date') : undefined}
+              hint={d.date && !badDay && isFar(d.date) ? `That’s ${fmtDate(d.date)}. Check the year.` : undefined}>
               {(p) => (
                 <Input
                   {...p}
@@ -233,7 +240,7 @@ function ActivityForm({
               )}
             </FormField>
             </div>
-            <FormField label="Start time" error={d.date ? check.error('startAt') : undefined}>
+            <FormField label="Start time" error={badDay ? undefined : startError}>
               {(p) => (
                 <Input
                   {...p}
@@ -430,12 +437,15 @@ function DangerZone({ activity, onChanged }: { activity: Activity; onChanged: ()
 const joinList = new Intl.ListFormat('en-US')
 const shortTime = (time: string): string => fmtTime(`2000-01-01T${time}`).replace(':00', '')
 
-function FreeTimes({ person }: { person: VolunteerSuggestion }): React.JSX.Element {
+/** The times they're free on the shift's own weekday, or else their first two, then how many more there are. */
+function FreeTimes({ person, day }: { person: VolunteerSuggestion; day: number }): React.JSX.Element {
   if (person.fit === 'full') return <strong className="font-semibold">Free for the whole shift</strong>
   if (person.fit === 'unknown') return <strong className="font-semibold">Hasn’t given free times</strong>
-  const times = person.availability.map((b) =>
-    `${WEEKDAYS[b.weekday]!.slice(0, 3)} ${shortTime(b.start)} to ${shortTime(b.end)}`
-  )
+  const sameDay = person.availability.filter((b) => b.weekday === day)
+  const near = sameDay.length ? sameDay : person.availability.slice(0, 2)
+  const more = person.availability.length - near.length
+  const times = near.map((b) => `${WEEKDAYS[b.weekday]!.slice(0, 3)} ${shortTime(b.start)} to ${shortTime(b.end)}`)
+  if (more) times.push(`${more} other ${more === 1 ? 'time' : 'times'}`)
   return (
     <>
       <strong className="font-semibold">{person.fit === 'partial' ? 'Free for part of the shift.' : 'Not usually free then.'}</strong>{' '}
@@ -451,7 +461,15 @@ function SuggestedVolunteers({ activity }: { activity: Activity }): React.JSX.El
   const [inviting, setInviting] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const term = fold(search.trim())
-  const page = useShowMore(q.data?.filter((v) => !term || fold(v.fullName).includes(term)), term, 5)
+  const [everyone, setEveryone] = useState(false)
+  // People worth asking come first: free for some of it, or with a skill it needs. The rest wait behind a button.
+  const [likely, others] = useMemo(() => {
+    const fits = (v: VolunteerSuggestion): boolean => v.fit === 'full' || v.fit === 'partial' || v.skills.length > 0
+    return [q.data?.filter(fits) ?? [], q.data?.filter((v) => !fits(v)) ?? []]
+  }, [q.data])
+  const all = [...likely, ...others]
+  const page = useShowMore(term ? all.filter((v) => fold(whoIs(v.fullName, v.sameNameEmail)).includes(term)) : everyone ? all : likely, term, 5)
+  const hidden = !term && !everyone ? others.length : 0
   const box = useRef<HTMLDivElement>(null)
   const state = useLocation().state as { findPeople?: boolean } | null
   const find = useNavigationType() === 'PUSH' && state?.findPeople
@@ -485,10 +503,15 @@ function SuggestedVolunteers({ activity }: { activity: Activity }): React.JSX.El
             <p className="text-base text-text-2">
               Nobody else can take this shift. Open <TextLink to="/admin/volunteers">Volunteers</TextLink> to add someone, then come back to invite them.
             </p>
-          ) : !page.total ? (
+          ) : term && !page.total ? (
             <p role="status" className="text-base text-text-2">No names match. <Button variant="outline" size="sm" onClick={() => setSearch('')}>Clear search</Button></p>
           ) : (
             <Panel>
+              {!page.total && (
+                <p className="px-5 pt-5 text-base text-text-2">
+                  Nobody has given free times that fit{activity.skills.length > 0 && ' or listed a skill it needs'}.
+                </p>
+              )}
               <ol className="divide-y">
                 {page.shown.map((v) => (
                   <li key={v.userId} className="flex items-center gap-5 px-5 py-4">
@@ -499,7 +522,8 @@ function SuggestedVolunteers({ activity }: { activity: Activity }): React.JSX.El
                       >
                         {v.fullName}
                       </Link>
-                      <p className="mt-1 text-sm"><FreeTimes person={v} /></p>
+                      {v.sameNameEmail && <p className="text-sm text-text-2">{v.sameNameEmail}</p>}
+                      <p className="mt-1 text-sm"><FreeTimes person={v} day={weekdayOf(activity.startAt)} /></p>
                       <p className="text-sm text-text-2">
                         {v.skills.length ? `Has ${joinList.format(v.skills)}.` : activity.skills.length ? 'No matching skills listed.' : 'No special skills needed.'}{' '}
                         {v.interested ? `Interested in ${activity.type}.` : `${activity.type} isn’t a listed interest.`}
@@ -516,13 +540,13 @@ function SuggestedVolunteers({ activity }: { activity: Activity }): React.JSX.El
                         disabled={invite.pending}
                         className="shrink-0"
                         pending={inviting === v.userId}
-                        aria-label={`Invite ${v.fullName}`}
+                        aria-label={`Invite ${whoIs(v.fullName, v.sameNameEmail)}`}
                         onClick={async () => {
                           setInviting(v.userId)
                           const result = await invite.run({ activityId, userId: v.userId })
                           setInviting(null)
                           if (result === undefined) return
-                          toast.success(`Invite sent to ${v.fullName}.`, {
+                          toast.success(`Invite sent to ${whoIs(v.fullName, v.sameNameEmail)}.`, {
                             description: 'They’ll see it in Notifications when they next sign in.'
                           })
                           q.reload()
@@ -535,6 +559,17 @@ function SuggestedVolunteers({ activity }: { activity: Activity }): React.JSX.El
                 ))}
               </ol>
               <ShowMore page={page} noun="volunteers" />
+              {hidden > 0 && page.shown.length === page.total && (
+                <div className={cn('px-5 py-4', page.total > 0 && 'border-t')}>
+                  <Button variant="outline" size="sm" onClick={() => {
+                    flushSync(() => { setEveryone(true); page.showMore() })
+                    // This button is gone now: go on to the first person it added, not to somebody's Invite.
+                    box.current?.querySelectorAll<HTMLElement>('ol a')[page.total]?.focus()
+                  }}>
+                    Show everyone else ({fmtCount(hidden)})
+                  </Button>
+                </div>
+              )}
             </Panel>
           )
         }
@@ -630,7 +665,7 @@ export function ManageActivity(): React.JSX.Element {
       <Loader query={both} skeleton="form">
         {({ a, s }) => (
           <>
-            <div className="grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-[15rem_minmax(0,1fr)] max-md:grid-cols-1 items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
               <ActivityFlyer a={a} />
               <Panel className={preview && 'animate-page'}>
                 <h2 className="type-section border-b px-5 py-4">Roster</h2>
@@ -674,7 +709,7 @@ export function ManageActivity(): React.JSX.Element {
                     <dt className="text-text-2">Location</dt>
                     <dd>{a.location}</dd>
                     <dt className="text-text-2">Description</dt>
-                    <dd>{a.description}</dd>
+                    <dd className="whitespace-pre-line">{a.description}</dd>
                   </dl>
                 </Panel>
               </Section>

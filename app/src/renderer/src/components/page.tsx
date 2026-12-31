@@ -17,7 +17,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { ApiError } from '@/lib/api'
 import { type Paged } from '@/lib/hooks'
-import { fmtCount } from '@/lib/format'
+import { fmtCount, hoursText } from '@/lib/format'
 
 /** Shows a skeleton while loading, a retry panel on error, otherwise the children. */
 export function Loader<T>({
@@ -45,7 +45,7 @@ export function LoadingSkeleton({ kind }: { kind: Shape }): React.JSX.Element {
   return (
     <div role="status" aria-label="Loading" className="animate-appear space-y-4">
       {kind === 'cards' && (
-        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5 max-md:grid-cols-1 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-80 rounded-flyer" />
           ))}
@@ -58,7 +58,7 @@ export function LoadingSkeleton({ kind }: { kind: Shape }): React.JSX.Element {
       {kind === 'home' && (
         <>
           <Skeleton className="mt-10 mb-8 h-11 w-96 rounded-2xl" />
-          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5">
+          <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 max-md:grid-cols-1">
             <Skeleton className="h-[26rem] rounded-flyer" />
             <Skeleton className="h-[26rem] rounded-flyer" />
           </div>
@@ -158,11 +158,10 @@ export function ShowMore<T>({
 /** The numbers behind a chart, for screen readers. The SVG chart itself is aria-hidden. */
 export function ChartTable({
   caption,
-  unit,
   rows
 }: {
   caption: string
-  unit: string
+  /** Hours. */
   rows: { label: string; value: number }[]
 }): React.JSX.Element {
   return (
@@ -175,7 +174,7 @@ export function ChartTable({
             <tr key={r.label}>
               <th scope="row">{r.label}</th>
               <td>
-                {r.value} {unit}
+                {hoursText(r.value)}
               </td>
             </tr>
           ))}

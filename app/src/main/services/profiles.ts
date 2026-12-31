@@ -2,7 +2,7 @@
  * Volunteer profiles (skills, availability, interests) and the admin's
  * volunteer directory.
  */
-import { all, contains, one, run, tx, type Db } from '../db'
+import { all, contains, one, run, SAME_NAME_EMAIL, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
 import { idSchema, inviteSchema, profileSchema, volunteerSearchSchema } from '@shared/schemas'
 import type {
@@ -177,9 +177,9 @@ export function suggestVolunteers(ctx: Ctx, id: unknown): VolunteerSuggestion[] 
   requireAdmin(ctx)
   const activity = getActivity(ctx, id)
   if (activity.status !== 'open' || activity.startAt <= ctx.now() || activity.confirmed >= activity.capacity) return []
-  const people = all<{ id: number; full_name: string; interests: string; invited: number }>(
+  const people = all<{ id: number; full_name: string; same_name_email: string; interests: string; invited: number }>(
     ctx.db,
-    `SELECT u.id, u.full_name, p.interests, EXISTS (SELECT 1 FROM invites i WHERE i.activity_id = ? AND i.user_id = u.id) AS invited
+    `SELECT u.id, u.full_name, ${SAME_NAME_EMAIL} AS same_name_email, p.interests, EXISTS (SELECT 1 FROM invites i WHERE i.activity_id = ? AND i.user_id = u.id) AS invited
      FROM users u JOIN volunteer_profiles p ON p.user_id = u.id
      WHERE u.role = 'volunteer' AND u.id NOT IN (
        SELECT s.user_id FROM signups s JOIN activities a ON a.id = s.activity_id
@@ -222,6 +222,7 @@ export function suggestVolunteers(ctx: Ctx, id: unknown): VolunteerSuggestion[] 
       const person: VolunteerSuggestion = {
         userId: p.id,
         fullName: p.full_name,
+        sameNameEmail: p.same_name_email,
         fit: shiftFit(activity, availability),
         availability,
         skills: matched.map((s) => s.name),

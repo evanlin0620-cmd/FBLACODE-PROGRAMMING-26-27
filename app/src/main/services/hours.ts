@@ -4,13 +4,13 @@
  * Format checks (more than 0, at most 24, quarter hours) are in logHoursSchema.
  * Meaning checks happen here: the volunteer must have been confirmed for the
  * shift, the shift must be over, they can't log more hours than the shift lasted,
- * and they can't log the same shift twice.
+ * and they can't log the same shift twice. Until a coordinator has checked an entry, its volunteer can change it or take it back.
  */
-import { all, one, run, tx, type Db } from '../db'
+import { all, one, run, SAME_NAME_EMAIL, tx, type Db } from '../db'
 import { AppError } from '@shared/errors'
-import { idSchema, logHoursSchema, reopenHoursSchema, reviewHoursSchema } from '@shared/schemas'
+import { changeHoursSchema, idSchema, logHoursSchema, reopenHoursSchema, reviewHoursSchema } from '@shared/schemas'
 import { UNDO_APPROVAL_MS, type ActivityType, type HourLog, type HourStatus, type LoggableShift } from '@shared/types'
-import { hoursBetween } from '@shared/time'
+import { hoursBetween, hoursText } from '@shared/time'
 import { type Ctx, parse, requireAdmin, requireVolunteer } from './context'
 import { audit, notify } from './log'
 
@@ -18,6 +18,7 @@ interface HourRow {
   id: number
   user_id: number
   full_name: string
+  same_name_email: string
   activity_id: number
   title: string
   type: ActivityType
@@ -31,7 +32,7 @@ interface HourRow {
 }
 
 const HOUR_SELECT = `
-  SELECT h.id, h.user_id, u.full_name, h.activity_id, a.title, a.type, a.start_at, a.end_at, h.hours, h.note,
+  SELECT h.id, h.user_id, u.full_name, ${SAME_NAME_EMAIL} AS same_name_email, h.activity_id, a.title, a.type, a.start_at, a.end_at, h.hours, h.note,
          h.status, h.review_note, h.reviewed_at
   FROM hour_logs h JOIN users u ON u.id = h.user_id JOIN activities a ON a.id = h.activity_id`
 
@@ -39,6 +40,7 @@ const toHourLog = (r: HourRow): HourLog => ({
   id: r.id,
   userId: r.user_id,
   volunteerName: r.full_name,
+  sameNameEmail: r.same_name_email,
   activityId: r.activity_id,
   activityTitle: r.title,
   activityType: r.type,
@@ -53,6 +55,13 @@ const toHourLog = (r: HourRow): HourLog => ({
 
 export function hourLogsFor(db: Db, userId: number): HourLog[] {
   return all<HourRow>(db, `${HOUR_SELECT} WHERE h.user_id = ? ORDER BY a.start_at DESC`, userId).map(toHourLog)
+}
+
+function requireWithinShift(hours: number, shiftLength: number): void {
+  if (hours > shiftLength)
+    throw new AppError('VALIDATION', 'That’s more hours than the shift lasted.', {
+      hours: `This shift was ${hoursText(shiftLength)} long, so you can log at most ${shiftLength}.`
+    })
 }
 
 export function logHours(ctx: Ctx, input: unknown): HourLog {
@@ -73,12 +82,7 @@ export function logHours(ctx: Ctx, input: unknown): HourLog {
   if (a.end_at > ctx.now()) {
     throw new AppError('VALIDATION', 'You can log hours after the shift ends.', { activityId: 'This shift hasn’t finished yet' })
   }
-  const shiftLength = hoursBetween(a.start_at, a.end_at)
-  if (data.hours > shiftLength) {
-    throw new AppError('VALIDATION', 'That’s more hours than the shift lasted.', {
-      hours: `This shift was ${shiftLength} hours long, so you can log at most ${shiftLength}.`
-    })
-  }
+  requireWithinShift(data.hours, hoursBetween(a.start_at, a.end_at))
   const existing = one<{ status: HourStatus }>(
     ctx.db,
     "SELECT status FROM hour_logs WHERE activity_id = ? AND user_id = ? AND status IN ('pending', 'approved')",
@@ -104,6 +108,30 @@ export function logHours(ctx: Ctx, input: unknown): HourLog {
   return toHourLog(one<HourRow>(ctx.db, `${HOUR_SELECT} WHERE h.id = ?`, id)!)
 }
 
+/** The volunteer's own entry, while nobody has checked it. */
+function myWaitingEntry(ctx: Ctx, id: number): HourRow {
+  const user = requireVolunteer(ctx)
+  const row = one<HourRow>(ctx.db, `${HOUR_SELECT} WHERE h.id = ? AND h.user_id = ?`, id, user.id)
+  if (!row) throw new AppError('NOT_FOUND', 'Those hours are no longer here.')
+  if (row.status !== 'pending') throw new AppError('CONFLICT', 'A coordinator has already checked these hours, so they can’t be changed.')
+  return row
+}
+
+export function changeHours(ctx: Ctx, input: unknown): void {
+  requireVolunteer(ctx)
+  const { id, hours, note } = parse(changeHoursSchema, input)
+  const row = myWaitingEntry(ctx, id)
+  requireWithinShift(hours, hoursBetween(row.start_at, row.end_at))
+  run(ctx.db, 'UPDATE hour_logs SET hours = ?, note = ? WHERE id = ?', hours, note, id)
+}
+
+/** Takes the entry back. The shift can then be logged again. */
+export function withdrawHours(ctx: Ctx, input: unknown): void {
+  requireVolunteer(ctx)
+  const { id } = myWaitingEntry(ctx, parse(idSchema, input))
+  run(ctx.db, 'DELETE FROM hour_logs WHERE id = ?', id)
+}
+
 export function myHours(ctx: Ctx): HourLog[] {
   const user = requireVolunteer(ctx)
   return hourLogsFor(ctx.db, user.id)
@@ -126,7 +154,7 @@ export function loggableShifts(ctx: Ctx): LoggableShift[] {
 export function hoursForReview(ctx: Ctx, status: unknown = 'pending'): HourLog[] {
   requireAdmin(ctx)
   const s = status === 'approved' || status === 'rejected' ? status : 'pending'
-  return all<HourRow>(ctx.db, `${HOUR_SELECT} WHERE h.status = ? ORDER BY h.created_at, h.id`, s).map(toHourLog)
+  return all<HourRow>(ctx.db, `${HOUR_SELECT} WHERE h.status = ? ORDER BY ${s === 'pending' ? 'h.created_at, h.id' : 'h.reviewed_at DESC, h.id DESC'}`, s).map(toHourLog)
 }
 
 // Keep only the exact notifications from a recent approval. Stored timestamps have
@@ -159,6 +187,7 @@ export function reviewHours(ctx: Ctx, input: unknown): { updated: number; undoId
         id
       )
       updated++
+      const was = row.hours === 1 ? 'was' : 'were'
       notify(
         ctx.db,
         ctx.now(),
@@ -166,11 +195,11 @@ export function reviewHours(ctx: Ctx, input: unknown): { updated: number; undoId
         r.decision === 'approved' ? 'hours_approved' : 'hours_rejected',
         r.decision === 'approved' ? `Hours approved: ${row.title}` : `Hours need changes: ${row.title}`,
         r.decision === 'approved'
-          ? `Hi ${row.full_name},\n\nYour ${row.hours} hours for “${row.title}” were approved. Thank you!`
-          : `Hi ${row.full_name},\n\nYour ${row.hours} hours for “${row.title}” weren’t approved.\nReason: ${r.note}\n\nYou can log them again with the right details.`
+          ? `Hi ${row.full_name},\n\nYour ${hoursText(row.hours)} for “${row.title}” ${was} approved. Thank you!`
+          : `Hi ${row.full_name},\n\nYour ${hoursText(row.hours)} for “${row.title}” ${was}n’t approved.\nReason: ${r.note}\n\nYou can log them again with the right details.`
       )
       if (r.decision === 'approved') entries.push({ id, notificationId: lastId(ctx.db) })
-      audit(ctx.db, ctx.now(), admin.id, r.decision === 'approved' ? 'approve_hours' : 'reject_hours', 'hour_log', id, `${row.full_name}: ${row.hours} ${row.hours === 1 ? 'hour' : 'hours'}, ${row.title}`)
+      audit(ctx.db, ctx.now(), admin.id, r.decision === 'approved' ? 'approve_hours' : 'reject_hours', 'hour_log', id, `${row.full_name}: ${hoursText(row.hours)}, ${row.title}`)
     }
   })
   if (!entries.length) return { updated }
@@ -200,7 +229,7 @@ export function undoApproval(ctx: Ctx, input: unknown): void {
       if (!row) throw conflict
       run(ctx.db, 'DELETE FROM notifications WHERE id = ?', notificationId)
       run(ctx.db, "UPDATE hour_logs SET status = 'pending', review_note = '', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?", id)
-      audit(ctx.db, ctx.now(), admin.id, 'reopen_hours', 'hour_log', id, `Approval undone for ${row.full_name}, ${row.hours} hours, ${row.title}`)
+      audit(ctx.db, ctx.now(), admin.id, 'reopen_hours', 'hour_log', id, `Approval undone for ${row.full_name}, ${hoursText(row.hours)}, ${row.title}`)
     }
   })
   recent.get(ctx.db)!.delete(undoId)
@@ -220,9 +249,9 @@ export function reopenHours(ctx: Ctx, input: unknown): void {
       row.user_id,
       'hours_reopened',
       `Hours being checked again: ${row.title}`,
-      `Hi ${row.full_name},\n\nYour ${row.hours} hours for “${row.title}” were approved, but a coordinator is checking them again. They don’t count until that’s done.\nReason: ${note}`
+      `Hi ${row.full_name},\n\nA coordinator is checking your ${hoursText(row.hours)} for “${row.title}” again. Until that’s done, they don’t count.\nReason: ${note}`
     )
-    audit(ctx.db, ctx.now(), admin.id, 'reopen_hours', 'hour_log', id, `${row.full_name}: ${row.hours} ${row.hours === 1 ? 'hour' : 'hours'}, ${row.title}. ${note}`)
+    audit(ctx.db, ctx.now(), admin.id, 'reopen_hours', 'hour_log', id, `${row.full_name}: ${hoursText(row.hours)}, ${row.title}. ${note}`)
   })
 }
 

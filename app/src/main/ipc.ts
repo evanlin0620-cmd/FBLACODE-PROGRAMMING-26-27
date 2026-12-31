@@ -104,6 +104,14 @@ const handlers: Handlers = {
   },
 
   'hours.log': (ctx, input) => hours.logHours(ctx, input),
+  'hours.change': (ctx, input) => {
+    hours.changeHours(ctx, input)
+    return null
+  },
+  'hours.withdraw': (ctx, id) => {
+    hours.withdrawHours(ctx, id)
+    return null
+  },
   'hours.mine': (ctx) => hours.myHours(ctx),
   'hours.loggable': (ctx) => hours.loggableShifts(ctx),
   'hours.forReview': (ctx, status) => hours.hoursForReview(ctx, status),

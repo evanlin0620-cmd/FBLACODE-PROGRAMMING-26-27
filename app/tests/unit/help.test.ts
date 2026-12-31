@@ -1,6 +1,6 @@
 /** The Help assistant: real questions from beginners, spelling mistakes, and questions it must not answer. */
 import { describe, expect, it } from 'vitest'
-import { answer, FAQS, search } from '../../src/shared/help'
+import { answer, daysAsked, FAQS, search } from '../../src/shared/help'
 import type { Role } from '../../src/shared/types'
 
 const ROLES: Role[] = ['volunteer', 'admin']
@@ -47,6 +47,17 @@ const VOLUNTEER: [question: string, id: string][] = [
   ['delete my account', 'create-account'],
   ['need my own login', 'create-account'],
   ['i am late', 'contact'],
+  // Asked by the judges of 2026-12-30
+  ['What shifts are on Saturday', 'shifts-on-day'],
+  ['any shifts tomorrow?', 'shifts-on-day'],
+  ['I worked longer than the shift', 'longer-hours'],
+  ['i stayed late, can i log extra hours', 'longer-hours'],
+  ['Is my data private', 'privacy'],
+  ['who can see my information', 'privacy'],
+  ['How many hours do I have left', 'hours-total'],
+  ['how many more hours do i need', 'hours-total'],
+  ['i put the wrong hours', 'change-hours'],
+  ['how do i take back my hours', 'change-hours'],
   // The links on the page itself
   ['cancel a shift', 'cancel-shift'],
   ['how does the waitlist work', 'waitlist'],
@@ -66,6 +77,10 @@ const COORDINATOR: [question: string, id: string][] = [
   ['how do i ad a new evnt', 'admin-create-activity'],
   ['The picnic was called off. How do I take it off the list?', 'admin-delete'],
   ['How do I export last month’s volunteer hours for our board meeting?', 'admin-report'],
+  ['what shifts are on saturday', 'shifts-on-day'],
+  ['is our data private', 'privacy'],
+  ['cancel the Saturday shift', 'admin-delete'],
+  ['edit a shift on Saturday', 'admin-create-activity'],
   // The links on the page itself
   ['find a Spanish translator', 'admin-find-volunteer'],
   ['why can’t I delete a shift', 'admin-delete'],
@@ -77,11 +92,27 @@ const COORDINATOR: [question: string, id: string][] = [
 const GUESSES: [role: Role, question: string, id: string][] = [
   ['volunteer', 'Can I reserve a place at the Saturday food pantry from here?', 'signup-shift'],
   ['volunteer', 'were do i put the ours i workd', 'log-hours'],
+  ['volunteer', 'how do I track my hours', 'log-hours'],
+  ['admin', 'how do I store a backup', 'admin-backup'],
   ['volunteer', 'Where is the Saturday cleanup, and how do I get there?', 'shift-details'],
   ['admin', 'Can I remove the coat drive I created from the activity list?', 'admin-delete'],
   ['admin', 'Where do I approve the time people submitted after yesterday’s cleanup?', 'admin-approve'],
   ['admin', 'montly hours spreadsheet', 'admin-report']
 ]
+
+describe('the day a question names', () => {
+  it.each([
+    ['What shifts are on Saturday', '2026-12-30', ['2027-01-02']],
+    ['anything on wednesday?', '2026-12-30', ['2026-12-30']], // a Wednesday
+    ['next wednesday', '2026-12-30', ['2027-01-06']],
+    ['shifts tomorrow', '2026-12-30', ['2026-12-31']],
+    ['shifts this weekend', '2026-12-30', ['2027-01-02', '2027-01-03']],
+    ['shifts this weekend', '2027-01-03', ['2027-01-03']], // a Sunday
+    ['sunday or saturday', '2026-12-30', ['2027-01-02', '2027-01-03']],
+    ['shifts on saterday', '2026-12-30', ['2027-01-02']],
+    ['what is a shift', '2026-12-30', []]
+  ])('%s, on %s -> %s', (q, today, days) => expect(daysAsked(q, today)).toEqual(days))
+})
 
 describe('help search', () => {
   it.each(VOLUNTEER)('volunteer: %s -> %s', (q, id) => {

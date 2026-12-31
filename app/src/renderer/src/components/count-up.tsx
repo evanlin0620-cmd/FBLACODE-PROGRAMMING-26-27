@@ -82,7 +82,8 @@ function RollChar({ char, up }: { char: string; up: boolean }): React.JSX.Elemen
     setCur(char)
   }
   return (
-    <span className="relative inline-block overflow-y-clip">
+    // Clipped only while a digit rolls: at rest it cut the tail off a comma.
+    <span className={old === null ? 'relative inline-block' : 'relative inline-block overflow-y-clip'}>
       {old !== null && (
         <span
           key={`out-${old}`}

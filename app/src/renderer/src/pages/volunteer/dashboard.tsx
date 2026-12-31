@@ -7,7 +7,7 @@ import { CalendarButton, SignupButton } from '@/components/activity'
 import { CountUp } from '@/components/count-up'
 import { TallyMarks, When } from '@/components/journey'
 import { useKeepFocus, useQuery, useWelcome } from '@/lib/hooks'
-import { fmtDay, fmtHours, fmtRange, today } from '@/lib/format'
+import { fmtDay, fmtHours, fmtRange, hoursText, today } from '@/lib/format'
 import { step } from '@/lib/motion'
 import { cn, entrance } from '@/lib/utils'
 import type { Activity, Recommendation, VolunteerDashboard as Data } from '@shared/types'
@@ -58,7 +58,7 @@ function HoursPanel({ d, intro }: { d: Data; intro: boolean }): React.JSX.Elemen
           <CountUp value={d.approvedHours} format={fmtHours} intro={intro} delay={step('meter', 0)} />
         </span>
         <span className="-mb-1 text-sm leading-tight font-semibold">
-          {d.approvedHours > d.hourGoal ? 'hours approved,' : `of ${fmtHours(d.hourGoal)} hours`}
+          {d.approvedHours > d.hourGoal ? 'hours approved,' : `of ${hoursText(d.hourGoal)}`}
           <br />
           {d.approvedHours > d.hourGoal ? `past your ${fmtHours(d.hourGoal)}` : 'approved'}
         </span>
@@ -153,7 +153,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                     : `You’re on the waitlist for ${dayWord(next.startAt)}`}
               </Masthead>
 
-              <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5">
+              <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] max-md:grid-cols-1 gap-5">
                 <div {...rise(0, 18)}>
                   {next ? (
                     <NextUp a={next} />
@@ -222,7 +222,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                       </div>
                     ))}
                     {picks.length < 3 && (
-                      <div {...row(8, 8, cn('flex min-w-0', picks.length === 1 ? 'lg:col-span-2' : 'max-lg:col-span-2'))}>
+                      <div {...row(8, 8, cn('flex min-w-0', picks.length === 1 ? 'lg:col-span-2' : 'max-lg:col-span-2 max-md:col-span-1'))}>
                         <Panel className="flex flex-1 flex-col items-start justify-center gap-2 p-7">
                           <p className="type-name">Looking for something else?</p>
                           <p className="max-w-[40ch] text-sm text-text-2">See every open shift, by day, type or skill.</p>

@@ -9,7 +9,7 @@
  */
 import { run, tx, type Db } from './index'
 import { hashPassword } from '../services/auth'
-import { prettyStamp, toStamp } from '@shared/time'
+import { hoursText, prettyStamp, toStamp } from '@shared/time'
 import { DEMO_ADMIN, DEMO_VOLUNTEER, EXAMPLE_ORGANIZATION } from '@shared/types'
 
 /** Every organization starts with these: skills can't be added in the app, and matching needs some to work with. */
@@ -164,7 +164,7 @@ export function seedDemo(db: Db, now: Date = new Date()): void {
               rejected ? `Hours need changes: ${a.title}` : `Hours approved: ${a.title}`,
               rejected
                 ? `Hi ${v.name},\n\nYour hours for “${a.title}” weren’t approved.\nReason: The sign-in sheet shows you left an hour early.`
-                : `Hi ${v.name},\n\nYour ${hours} hours for “${a.title}” were approved. Thank you!`,
+                : `Hi ${v.name},\n\nYour ${hoursText(hours)} for “${a.title}” ${hours === 1 ? 'was' : 'were'} approved. Thank you!`,
               stamp(a.day + 2, 10),
               stamp(a.day + 3, 8)
             )

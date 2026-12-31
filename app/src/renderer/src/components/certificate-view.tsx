@@ -5,7 +5,7 @@
  */
 import type { Certificate } from '@shared/types'
 import { BrandMark } from '@/components/brand-mark'
-import { fmtDate, fmtHours } from '@/lib/format'
+import { fmtDate, fmtHours, hoursText } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /**
@@ -52,7 +52,7 @@ export function CertificateView({ cert, className }: {
               <p className="mt-1 font-serif text-4xl text-balance">{cert.volunteerName}</p>
               <div className="mx-auto mt-4 h-px w-24 bg-[#1f1b16]/25" aria-hidden />
               <p className="mx-auto mt-4 max-w-[460px] text-base text-[#3d362e]">
-                completed <strong className="font-semibold text-[#1f1b16] tabular-nums">{fmtHours(cert.totalHours)} hours</strong> of approved volunteer
+                completed <strong className="font-semibold text-[#1f1b16] tabular-nums">{hoursText(cert.totalHours)}</strong> of approved volunteer
                 service with {cert.organization}.
               </p>
             </div>
@@ -106,7 +106,7 @@ export function CertificateView({ cert, className }: {
             {/* The seal: the approved total inside the Turnout mark's green. */}
             <div className="grid size-24 shrink-0 place-content-center rounded-full border-2 border-[#1d6a42] text-center text-[#1d6a42] outline outline-1 outline-offset-[3px] outline-[#1d6a42]/40">
               <span className="text-2xl leading-none font-medium tabular-nums">{fmtHours(cert.totalHours)}</span>
-              <span className="mt-0.5 text-2xs">hours served</span>
+              <span className="mt-0.5 text-2xs">{cert.totalHours === 1 ? 'hour' : 'hours'} served</span>
             </div>
           </div>
         </div>
