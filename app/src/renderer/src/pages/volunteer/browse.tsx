@@ -1,22 +1,27 @@
 /** Find a shift: the colour key as a filter, four weeks on one line, then every flyer in date order. */
-import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { Search, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState, Loader, ShowMore } from '@/components/page'
-import { useQuery, useShowMore } from '@/lib/hooks'
+import { useKept, useQuery, useShowMore } from '@/lib/hooks'
 import { today } from '@/lib/format'
 import { type ActivityType } from '@shared/types'
 import { Flyers, Masthead, Page, Flyer, Reasons, Ruler, addDays, longDay, TypeKey } from '@/components/kit'
 
+/** Pressing Find a shift again, already here, starts it afresh: that is a new history entry. */
 export function BrowseActivities(): React.JSX.Element {
-  const [q, setQ] = useState('')
-  const [when, setWhen] = useState('any')
-  const [sort, setSort] = useState('soonest')
-  const [skill, setSkill] = useState('any')
-  const [types, setTypes] = useState<ReadonlySet<ActivityType>>(new Set())
-  const [day, setDay] = useState<string | null>(null)
+  return <Browse key={useLocation().key} />
+}
+
+function Browse(): React.JSX.Element {
+  const [q, setQ] = useKept('q', '')
+  const [when, setWhen] = useKept('when', 'any')
+  const [sort, setSort] = useKept('sort', 'soonest')
+  const [skill, setSkill] = useKept('skill', 'any')
+  const [types, setTypes] = useKept<ReadonlySet<ActivityType>>('types', new Set())
+  const [day, setDay] = useKept<string | null>('day', null)
   const skills = useQuery('skills.list')
   const home = useQuery('dashboard.volunteer')
   const list = useQuery('activities.list', {
@@ -44,6 +49,8 @@ export function BrowseActivities(): React.JSX.Element {
     <Page>
       <Masthead
         title="Find a shift"
+        // The first flyers' buttons have to show without scrolling, even in the smallest window.
+        className="pt-8 pb-5 [@media(max-height:720px)]:pt-4 [@media(max-height:720px)]:pb-3"
         actions={
           <div role="search" className="relative w-72 max-lg:w-64">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" aria-hidden />
@@ -59,10 +66,10 @@ export function BrowseActivities(): React.JSX.Element {
         }
       />
       <TypeKey on={types} onChange={setTypes} />
-      <div className="mt-5 max-lg:mt-3">
+      <div className="mt-4 max-lg:mt-1.5">
         <Ruler days={when === '7' ? 8 : when === '30' ? 31 : 28} shifts={kinds} picked={day} onPick={setDay} />
       </div>
-      <div className="mt-5 mb-6 flex min-h-9 flex-wrap items-center gap-2 max-lg:mt-3 max-lg:mb-5">
+      <div className="mt-4 mb-5 flex min-h-9 flex-wrap items-center gap-2 max-lg:mt-1.5 max-lg:mb-3">
         <p className="mr-2 text-lg font-bold tracking-tight" aria-live="polite">
           {list.data && (
             <>
@@ -119,7 +126,7 @@ export function BrowseActivities(): React.JSX.Element {
               className="mt-6"
               icon={<SearchX />}
               title={filtered ? 'No shifts match' : 'No upcoming shifts'}
-              description={filtered ? 'Try another day, kind or search.' : 'Check back soon for new ones.'}
+              description={filtered ? 'Try another day, type or search.' : 'Check back soon for new ones.'}
               action={filtered ? <Button onClick={clear}>Show everything</Button> : undefined}
             />
           ) : (

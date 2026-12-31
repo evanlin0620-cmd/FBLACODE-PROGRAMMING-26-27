@@ -130,12 +130,13 @@ export function VolunteerDashboard(): React.JSX.Element {
     <Page>
       <Loader query={q} skeleton="home">
         {(d) => {
-          const next = d.upcoming.find((a) => a.mySignup === 'confirmed') ?? d.upcoming[0]
+          const upcoming = d.upcoming.filter((a) => a.mySignup !== 'cancelled')
+          const next = upcoming.find((a) => a.mySignup === 'confirmed') ?? upcoming[0]
           const mine = new Set(d.upcoming.map((a) => a.id))
           const recs = d.recommendations.filter((r) => !mine.has(r.activity.id))
           const end = addDays(today(), 14)
-          const onBoard = d.upcoming.some((a) => a.startAt < end) || recs.some((r) => r.activity.startAt < end)
-          const later = d.upcoming.filter((a) => a.startAt >= end).length
+          const onBoard = upcoming.some((a) => a.startAt < end) || recs.some((r) => r.activity.startAt < end)
+          const later = upcoming.filter((a) => a.startAt >= end).length
           // Once per login the page settles in under its headline: your next shift first, rising furthest, then hours, board, ideas.
           const rise = (i: number, px = 8): ReturnType<typeof entrance> => entrance(welcome, step('enter', i), px)
           const row = (i: number, px?: number, c?: string): ReturnType<typeof entrance> => {
@@ -182,7 +183,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                       <Board start={today()} weeks={2}>
                         {(day) => (
                           <>
-                            {d.upcoming
+                            {upcoming
                               .filter((a) => a.startAt.startsWith(day))
                               .map((a) => (
                                 <MiniFlyer key={a.id} a={a} note={standing(a)} to={`/activities/${a.id}`} onOpen={show(a)} />
@@ -224,7 +225,7 @@ export function VolunteerDashboard(): React.JSX.Element {
                       <div {...row(8, 8, cn('flex min-w-0', picks.length === 1 ? 'lg:col-span-2' : 'max-lg:col-span-2'))}>
                         <Panel className="flex flex-1 flex-col items-start justify-center gap-2 p-7">
                           <p className="type-name">Looking for something else?</p>
-                          <p className="max-w-[40ch] text-sm text-text-2">See every open shift, by day, kind of work or skill.</p>
+                          <p className="max-w-[40ch] text-sm text-text-2">See every open shift, by day, type or skill.</p>
                           <Button variant="outline" className="mt-3" asChild><Link to="/activities">Find a shift</Link></Button>
                         </Panel>
                       </div>

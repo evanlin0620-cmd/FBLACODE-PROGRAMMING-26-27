@@ -1,6 +1,6 @@
 # Redesign critique, 2026-12-29
 
-Eight fresh AI critics (Opus, Astra, Sonnet, Sol, Haiku) reviewed the uncommitted redesign from 72 pictures and the running app. Nothing here is fixed yet; the user picks. Scores: consistency 8, visual 7.5, judge 7, motion 7, accessibility 7, new volunteer 6.5, coordinator 6.
+Eight fresh AI critics (Opus, Astra, Sonnet, Sol, Haiku) reviewed the uncommitted redesign from 72 pictures and the running app. **All 19 are fixed, 2026-12-29** (18: apart from old saved messages, which keep their wording), and so are the first three new features; how is in `handoff.md`. The text below is as it was found. Scores: consistency 8, visual 7.5, judge 7, motion 7, accessibility 7, new volunteer 6.5, coordinator 6.
 
 "Checked" means the lead reproduced it in the app or its source. The rest rests on the critic's own evidence.
 

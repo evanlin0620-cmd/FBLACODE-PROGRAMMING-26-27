@@ -384,6 +384,12 @@
   }
 }
 
+/* Messages sit in the sidebar's foot (App.tsx), so they never cover what's on the page. An action goes under the words. */
+:root { --toast-width: 13.5rem; }
+@media (width < 64rem) { :root { --toast-width: 11.5rem; } }
+[data-sonner-toast][data-styled='true'] { flex-wrap: wrap; padding: 0.75rem; overflow-wrap: anywhere; }
+[data-sonner-toast] [data-content] { flex: 1 1 calc(100% - 2rem); min-width: 0; }
+
 /* Sonner changes height when a stack expands. Snap the geometry and keep dragging direct. */
 /* Toast buttons answer like the app's own: an instant hover, the 2px ring on keyboard focus (vendor styles give neither). */
 [data-sonner-toast] [data-button]:hover {
@@ -675,20 +681,11 @@
   --ring: #f3f8f3;
   --destructive: #ffb3a6;
 }
+/* Dark keeps it green, lifted off the page: a pale block glared. Ink and edges come from .slab. */
 .dark .slab {
-  --background: #e6f0e6;
-  --foreground: #10201a;
-  --card: #e6f0e6;
-  --text-2: #3f4d46;
-  --muted-foreground: #4b5952;
-  --primary: #10201a;
-  --primary-foreground: #e6f0e6;
-  --accent: #cfdccf;
-  --accent-foreground: #10201a;
-  --border: rgb(18 40 28 / 0.25);
-  --input: rgb(18 40 28 / 0.6);
-  --ring: #10201a;
-  --destructive: #a32116;
+  --background: #1f4735;
+  --card: #1f4735;
+  --accent: #2c5844;
 }
 
 /* ---- Shape. A flyer is rounded at the top and ends in round tabs; a panel is rounded all round. ---- */

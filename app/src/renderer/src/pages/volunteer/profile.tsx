@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { UnsavedChanges } from '@/components/unsaved'
-import { fmtCount, fmtHours, fmtTime, initials } from '@/lib/format'
+import { fmtCount, fmtHours, fmtTime, hoursText, initials } from '@/lib/format'
 import { useKeepFocus, useMutation, useQuery } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -76,7 +76,7 @@ function VolunteerCard({ profile, dash }: { profile: Profile; dash: VolunteerDas
             <span className="text-sm font-semibold">of {fmtHours(dash.hourGoal)} hours approved</span>
           </p>
           <Meter value={Math.min(dash.approvedHours, dash.hourGoal)} max={dash.hourGoal} label="Approved hours toward your goal" />
-          <p className="mt-3 text-sm text-text-2 tabular-nums">{fmtHours(dash.pendingHours)} h waiting for approval, {fmtCount(dash.upcoming.length)} upcoming</p>
+          <p className="mt-3 text-sm text-text-2 tabular-nums">{hoursText(dash.pendingHours)} waiting for approval, {fmtCount(dash.upcoming.length)} upcoming</p>
         </div>
       </Panel>
     </section>

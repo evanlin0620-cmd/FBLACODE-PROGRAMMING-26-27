@@ -7,6 +7,8 @@ import { dataMode, type DataMode } from './worst-case'
 const MODES: [DataMode, string][] = [
   ['demo', 'Demo data'],
   ['worst', 'Worst case'],
+  ['people', 'Real people'],
+  ['one', 'One of each'],
   ['empty', 'Empty']
 ]
 

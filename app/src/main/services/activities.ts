@@ -14,7 +14,7 @@ import { findClash, promoteFromWaitlist } from './signups'
 /** Same rule on create and on a time change: a shift can't be put in the past. */
 function requireFuture(ctx: Ctx, startAt: string): void {
   if (startAt <= ctx.now())
-    throw new AppError('VALIDATION', 'Activities must start in the future.', {
+    throw new AppError('VALIDATION', 'Shifts must start in the future.', {
       startAt: 'Pick a time in the future'
     })
 }
@@ -148,7 +148,7 @@ export function getActivity(ctx: Ctx, id: unknown): Activity {
   const activityId = parse(idSchema, id)
   const [activity] = loadActivities(ctx.db, user.id, 'a.id = ?', [activityId])
   if (!activity || (user.role === 'volunteer' && activity.status !== 'open')) {
-    throw new AppError('NOT_FOUND', 'That activity no longer exists.')
+    throw new AppError('NOT_FOUND', 'That shift no longer exists.')
   }
   return activity
 }
@@ -203,7 +203,7 @@ export function updateActivity(ctx: Ctx, id: unknown, input: unknown): Activity 
   const a = parse(activitySchema, input)
   const before = getActivity(ctx, activityId)
   if (before.endAt < ctx.now()) {
-    throw new AppError('CONFLICT', 'This activity already happened, so it can’t be edited.')
+    throw new AppError('CONFLICT', 'This shift already happened, so it can’t be edited.')
   }
   // Meaning check: you can't shrink a shift below the people already confirmed.
   if (a.capacity < before.confirmed) {
@@ -301,7 +301,7 @@ export function deleteActivity(ctx: Ctx, id: unknown): void {
   if (one(ctx.db, 'SELECT 1 FROM hour_logs WHERE activity_id = ?', activity.id)) {
     throw new AppError(
       'CONFLICT',
-      'Volunteers have logged hours for this activity, so it can’t be deleted. Cancel it instead.'
+      'Volunteers have logged hours for this shift, so it can’t be deleted. Cancel it instead.'
     )
   }
   tx(ctx.db, () => {

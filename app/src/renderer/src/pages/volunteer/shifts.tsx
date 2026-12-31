@@ -3,6 +3,7 @@ import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { CalendarDays } from 'lucide-react'
 import { CalendarButton, SignupButton } from '@/components/activity'
+import { ShiftContact } from '@/components/contact'
 import { EmptyState, Loader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { fmtCount, fmtRange } from '@/lib/format'
@@ -12,17 +13,20 @@ import { Group, Masthead, Page, Row, Rows, groupBy, standing, weekName, weekOf, 
 export function MyShifts(): React.JSX.Element {
   const q = useQuery('signups.mine')
   const count = q.data?.length
+  const booked = q.data?.filter((a) => a.mySignup === 'confirmed').length ?? 0
+  const waiting = q.data?.filter((a) => a.mySignup === 'waitlisted').length ?? 0
+  const shifts = (n: number): string => `${fmtCount(n)} ${n === 1 ? 'shift' : 'shifts'}`
   const list = useRef<HTMLDivElement>(null)
   useKeepFocus(list, q.loading, () => document.querySelector<HTMLElement>('#main h1'))
   return (
     <Page>
-      <Masthead title="My shifts" sub="You can cancel a sign-up or leave the waitlist before a shift starts." actions={count !== 0 && (
+      <Masthead title="My shifts" sub={`${booked && waiting ? `You’re also on the waitlist for ${fmtCount(waiting)} more. ` : ''}You can cancel a sign-up or leave the waitlist before a shift starts.`} actions={count !== 0 && (
         <>
           <Button variant="ghost" asChild><Link to="/hours">My hours</Link></Button>
           <Button asChild><Link to="/activities">Find more</Link></Button>
         </>
       )}>
-        {count ? `${fmtCount(count)} ${count === 1 ? 'shift' : 'shifts'} coming up` : 'My shifts'}
+        {booked ? `${shifts(booked)} coming up` : waiting ? `On the waitlist for ${shifts(waiting)}` : 'My shifts'}
       </Masthead>
       <Loader query={q} skeleton="table">
         {(all) => all.length === 0 ? (
@@ -41,13 +45,15 @@ export function MyShifts(): React.JSX.Element {
                     meta={<><p>{fmtRange(a.startAt, a.endAt)}</p><p>{a.location}</p></>}
                   >
                     <span className="mr-2 font-semibold">{standing(a)}</span>
-                    <CalendarButton activityId={a.id} />
+                    {a.mySignup !== 'cancelled' && <CalendarButton activityId={a.id} />}
                     <SignupButton activity={a} onChange={q.reload} size="sm" />
                   </Row>
                 ))}
               </Rows>
             </Group></div>
-          ))}</div>
+          ))}
+            {booked > 0 && <ShiftContact />}
+          </div>
         )}
       </Loader>
     </Page>

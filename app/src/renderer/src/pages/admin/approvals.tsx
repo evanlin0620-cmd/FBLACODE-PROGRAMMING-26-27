@@ -16,17 +16,19 @@ import { cn, withViewTransition } from '@/lib/utils'
 import { fold } from '@shared/fold'
 import type { HourLog, HourStatus } from '@shared/types'
 import { DateMark, FlyerPrint, Masthead, Page, Panel, Switch, groupBy } from '@/components/kit'
-import { Stamp, leaveTime, type Decision } from '@/components/review-stack'
+import { Stamp, approvalToast, leaveTime, useReviewGuard, type Decision } from '@/components/review-stack'
 
 /** What just happened to some rows: they fly off, the list closes the gap, and a message says it. */
-type Settle = (ids: number[], decision: Decision, said: string, instant: boolean) => Promise<void>
+type Settle = (ids: number[], decision: Decision, said: string, instant: boolean, undoId?: number) => Promise<void>
+type ReviewButtons = ReturnType<typeof useReviewGuard>['buttons']
 
 /**
  * One person's hours. Approve in place; sending back (or reopening an approved entry) opens the reason right under
  * the line it's about.
  */
-function HourSlip({ log, settle, selection, leaving }: {
+function HourSlip({ log, settle, selection, leaving, buttons }: {
   log: HourLog
+  buttons: ReviewButtons
   settle: Settle
   selection?: ReactNode
   /** Set while the row is on its way out. */
@@ -40,8 +42,8 @@ function HourSlip({ log, settle, selection, leaving }: {
   const reopening = log.status === 'approved'
   const m = reopening ? reopen : review
   const approve = async (instant: boolean): Promise<void> => {
-    if (await review.run({ ids: [log.id], decision: 'approved', note: '' }))
-      await settle([log.id], 'approved', `Approved ${hoursText(log.hours)} for ${log.volunteerName}`, instant)
+    const result = await review.run({ ids: [log.id], decision: 'approved', note: '' })
+    if (result) await settle([log.id], 'approved', `Approved ${hoursText(log.hours)} for ${log.volunteerName}`, instant, result.undoId)
   }
   const send = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
@@ -72,13 +74,14 @@ function HourSlip({ log, settle, selection, leaving }: {
       {leaving && <Stamp decision={leaving} className={leaving === 'approved' ? 'top-1/2 left-5 -translate-y-1/2' : 'top-1/2 right-5 -translate-y-1/2'} />}
       <div
         className={cn('px-5 py-4 transition-[transform,opacity] duration-leave', leaving && 'opacity-0 [transition-timing-function:var(--ease-snappy),var(--ease-glide)]')}
-        style={leaving && { transform: `translateX(${leaving === 'approved' ? 60 : -60}%)` }}
+        style={leaving && { transitionDelay: 'var(--pocket)', transform: `translateX(${leaving === 'approved' ? 60 : -60}%)` }}
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           {selection}
-          <p className="w-[6.25rem] shrink-0 text-3xl leading-none font-extrabold tracking-tight tabular-nums">
+          <p className="w-[8.25rem] shrink-0 text-3xl leading-none font-extrabold tracking-tight tabular-nums">
             {fmtHours(log.hours)}
-            <span className="ml-1 text-sm font-semibold tracking-normal">h</span>
+            <span className="ml-1 text-sm font-semibold tracking-normal">{log.hours === 1 ? 'hour' : 'hours'}</span>
+            <span className="block text-sm font-normal tracking-normal text-text-2">{fmtHours(log.shiftHours)}-hour shift</span>
           </p>
           <div className="min-w-0 flex-1 basis-36">
             <Link to={`/admin/volunteers/${log.userId}`} className="font-semibold [overflow-wrap:anywhere] hover:underline">
@@ -105,6 +108,7 @@ function HourSlip({ log, settle, selection, leaving }: {
                 <Button
                   size="sm"
                   pending={review.pending}
+                  {...buttons}
                   onClick={(e) => void approve(e.detail === 0)}
                   aria-label={`Approve ${log.volunteerName}, ${log.activityTitle}`}
                 >
@@ -161,8 +165,9 @@ function HourSlip({ log, settle, selection, leaving }: {
 }
 
 /** A shift's flyer beside the people who say they were there. */
-function ShiftLogs({ logs, settle, select, leaving, changed }: {
+function ShiftLogs({ logs, settle, select, leaving, changed, buttons }: {
   logs: HourLog[]
+  buttons: ReviewButtons
   settle: Settle
   select: (log: HourLog) => ReactNode
   leaving: (id: number) => Decision | undefined
@@ -194,11 +199,12 @@ function ShiftLogs({ logs, settle, select, leaving, changed }: {
             <Button
               className="mt-6 self-start"
               pending={review.pending}
+              {...buttons}
               onClick={async (e) => {
                 const instant = e.detail === 0
                 const ids = logs.map((l) => l.id)
-                if (!(await review.run({ ids, decision: 'approved', note: '' }))) return
-                await settle(ids, 'approved', `Approved ${hoursText(total)} for ${logs.length} people`, instant)
+                const result = await review.run({ ids, decision: 'approved', note: '' })
+                if (result) await settle(ids, 'approved', `Approved ${hoursText(total)} for ${logs.length} people`, instant, result.undoId)
               }}
             >
               Approve all {logs.length}
@@ -209,7 +215,7 @@ function ShiftLogs({ logs, settle, select, leaving, changed }: {
       <Panel className="flex min-w-0 flex-col justify-center">
         <ul className="divide-y">
           {logs.map((l) => (
-            <HourSlip key={l.id} log={l} settle={settle} selection={select(l)} leaving={leaving(l.id)} />
+            <HourSlip key={l.id} log={l} settle={settle} buttons={buttons} selection={select(l)} leaving={leaving(l.id)} />
           ))}
         </ul>
       </Panel>
@@ -237,6 +243,7 @@ export function Approvals(): React.JSX.Element {
   const [selected, setSelected] = useState<number[]>([])
   const [reason, setReason] = useState<string | null>(null)
   const bulk = useMutation('hours.review')
+  const guard = useReviewGuard()
   const ids = page.shown.map((l) => l.id)
   const picked = ids.filter((id) => selected.includes(id))
   const clearSelection = (): void => {
@@ -246,8 +253,8 @@ export function Approvals(): React.JSX.Element {
   }
   const [gone, setGone] = useState<{ ids: number[]; decision: Decision; shifts: number[] } | null>(null)
   // The rows fly off first (not for a keyboard press or reduced motion), then the ones below slide up into the gap.
-  const settle: Settle = async (ids, decision, said, instant) => {
-    toast(said)
+  const settle: Settle = async (ids, decision, said, instant, undoId) => {
+    guard.moving()
     const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-log]')]
     const at = rows().findIndex((r) => ids.includes(Number(r.dataset.log)))
     const shifts = (list.data ?? []).filter((l) => ids.includes(l.id)).map((l) => l.activityId)
@@ -255,6 +262,12 @@ export function Approvals(): React.JSX.Element {
     await leaveTime(instant)
     const refresh = async (): Promise<void> => {
       await list.reload()
+      guard.settled()
+      if (undoId) approvalToast(said, undoId, () => {
+        clearSelection()
+        void list.reload().then(guard.settled)
+      })
+      else if (decision === 'sent back') toast(said)
       setGone({ ids: [], decision, shifts })
       // The button just pressed left with its row: the keyboard moves on to the row that took its place, or the heading.
       requestAnimationFrame(() => {
@@ -270,9 +283,10 @@ export function Approvals(): React.JSX.Element {
   }
   const decide = async (decision: 'approved' | 'rejected', instant: boolean): Promise<void> => {
     if (!picked.length || bulk.pending) return
-    if (await bulk.run({ ids: picked, decision, note: reason ?? '' }) === undefined) return
+    const result = await bulk.run({ ids: picked, decision, note: reason ?? '' })
+    if (!result) return
     clearSelection()
-    await settle(picked, decision === 'approved' ? 'approved' : 'sent back', decision === 'approved' ? 'Selected hours approved.' : 'Selected hours sent back.', instant)
+    await settle(picked, decision === 'approved' ? 'approved' : 'sent back', decision === 'approved' ? 'Selected hours approved.' : 'Selected hours sent back.', instant, result.undoId)
   }
   const select = (l: HourLog): ReactNode => view === 'pending' && (
     <Checkbox
@@ -291,8 +305,8 @@ export function Approvals(): React.JSX.Element {
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" aria-hidden />
             <Input
               data-page-search
-              aria-label="Search by volunteer or activity"
-              placeholder="Volunteer or activity"
+              aria-label="Search by volunteer or shift"
+              placeholder="Volunteer or shift"
               className="h-10 rounded-full pr-4 pl-10"
               value={q}
               onChange={(e) => { clearSelection(); setQ(e.target.value) }}
@@ -321,7 +335,7 @@ export function Approvals(): React.JSX.Element {
         {picked.length > 0 && reason === null && (
           <div className="ml-auto flex items-center gap-2">
             <Button variant="outline" disabled={bulk.pending} onClick={() => setReason('')}>Send back selected</Button>
-            <Button pending={bulk.pending} onClick={(e) => void decide('approved', e.detail === 0)}>Approve {picked.length} selected</Button>
+            <Button pending={bulk.pending} {...guard.buttons} onClick={(e) => void decide('approved', e.detail === 0)}>Approve {picked.length} selected</Button>
           </div>
         )}
       </div>
@@ -359,7 +373,7 @@ export function Approvals(): React.JSX.Element {
             ) : (
               <div className="space-y-5" inert={bulk.pending || reason !== null}>
                 {groupBy(page.shown, (l) => `${l.activityId}`).map(([k, logs]) => (
-                  <ShiftLogs key={k} logs={logs} select={select} settle={settle} leaving={(id) => (gone?.ids.includes(id) ? gone.decision : undefined)} changed={!!gone?.shifts.includes(logs[0]!.activityId)} />
+                  <ShiftLogs key={k} logs={logs} buttons={guard.buttons} select={select} settle={settle} leaving={(id) => (gone?.ids.includes(id) ? gone.decision : undefined)} changed={!!gone?.shifts.includes(logs[0]!.activityId)} />
                 ))}
                 <ShowMore page={page} noun="entries" />
               </div>

@@ -240,7 +240,7 @@ export function reportToCsv(report: HoursReport): string {
     `"${String(v)
       .replace(/^[=+\-@\t\r]/, "'$&")
       .replace(/"/g, '""')}"`
-  const lines = [['Volunteer', 'Email', 'Activity', 'Type', 'Date', 'Hours'].map(esc).join(',')]
+  const lines = [['Volunteer', 'Email', 'Shift', 'Type', 'Date', 'Hours'].map(esc).join(',')]
   for (const r of report.rows)
     lines.push(
       [r.volunteerName, r.volunteerEmail, r.activityTitle, r.activityType, r.date, r.hours]

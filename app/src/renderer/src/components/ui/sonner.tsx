@@ -22,6 +22,7 @@ const Toaster = ({ theme = "light", ...props }: ToasterProps) => {
       }}
       style={
         {
+          "--width": "var(--toast-width)", // as wide as the sidebar allows (main.css)
           fontFamily: "inherit", // Sonner sets its own system font
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",

@@ -16,6 +16,7 @@ import {
 import { DEFAULT_ORGANIZATION, type SessionUser, type SetupStatus } from '@shared/types'
 import { toast } from 'sonner'
 import { flushCancels } from './hooks'
+import { clearLeaving } from './leaving'
 import { api } from './api'
 
 interface SessionValue {
@@ -87,6 +88,9 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
       }
     )
   }, [applyStatus])
+
+  const who = user?.id
+  useEffect(() => clearLeaving, [who]) // one person's cancels never mark the next one's shifts
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')

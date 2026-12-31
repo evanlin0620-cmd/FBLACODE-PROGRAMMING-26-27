@@ -1,6 +1,6 @@
 /** Making a shift (the form beside its flyer) and running one (flyer beside the roster). */
-import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router'
 import { ArrowLeft, Check, ChevronDown, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -20,16 +20,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
-import { Loader } from '@/components/page'
+import { Loader, ShowMore } from '@/components/page'
 import { UnsavedChanges } from '@/components/unsaved'
 import { FormField, numberValue } from '@/components/form'
 import { LEAVE } from '@/lib/unsaved'
-import { useLiveCheck, useMutation, useQuery } from '@/lib/hooks'
-import { closedLabel, fmtCount, fmtRange, nowStamp, spotsLabel } from '@/lib/format'
+import { useKeepFocus, useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
+import { closedLabel, fmtCount, fmtDay, fmtRange, fmtTime, nowStamp, spotsLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { activitySchema } from '@shared/schemas'
-import { ACTIVITY_TYPES, type Activity, type ActivityType, type RosterEntry, type Skill } from '@shared/types'
-import { DateMark, FlyerPrint, Masthead, Page, Flyer, Section, Panel, TearTabs, dayWord } from '@/components/kit'
+import { fold } from '@shared/fold'
+import { ACTIVITY_TYPES, WEEKDAYS, type Activity, type ActivityType, type RosterEntry, type Skill, type VolunteerSuggestion } from '@shared/types'
+import { DateMark, FlyerPrint, Masthead, Page, Flyer, Section, Panel, TearTabs, TextLink, dayWord, landing, useBack } from '@/components/kit'
 
 interface Draft {
   title: string
@@ -59,13 +60,13 @@ const toDraft = (a?: Activity): Draft => ({
 function Preview({ d }: { d: Draft }): React.JSX.Element {
   const capacity = Math.floor(Number(d.capacity))
   return (
-    <aside aria-label="Preview of the flyer" className="sticky top-6">
+    <aside aria-label="Preview of the shift" className="max-w-80 min-[1152px]:sticky min-[1152px]:top-6">
       {d.type && d.date && d.start && d.end && capacity >= 1 ? (
         <Flyer
           level="h2"
           a={{
             id: 0,
-            title: d.title.trim() || 'Your activity',
+            title: d.title.trim() || 'Your shift',
             type: d.type as ActivityType,
             startAt: `${d.date}T${d.start}`,
             endAt: `${d.date}T${d.end}`,
@@ -78,7 +79,7 @@ function Preview({ d }: { d: Draft }): React.JSX.Element {
         </Flyer>
       ) : (
         <p className="grid min-h-80 place-items-center rounded-2xl border-2 border-dashed border-input p-8 text-center text-base text-text-2">
-          Pick a type and a date to see your flyer here.
+          Pick a type and a date to see your shift here.
         </p>
       )}
       <p className="mt-3 text-sm text-text-2">This is what volunteers will see.</p>
@@ -145,13 +146,13 @@ function ActivityForm({
       className={
         activity
           ? 'max-w-[640px]'
-          : 'grid grid-cols-[minmax(0,1fr)_16rem] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]'
+          : 'grid grid-cols-1 items-start gap-5 max-[1152px]:max-w-[640px] min-[1152px]:grid-cols-[minmax(0,1fr)_20rem]'
       }
     >
       <UnsavedChanges when={JSON.stringify(d) !== JSON.stringify(saved)} />
       <Panel className="p-6">
         <FieldGroup className="gap-4">
-          <FormField label="Activity name" error={check.error('title')}>
+          <FormField label="Shift name" error={check.error('title')}>
             {(p) => (
               <Input
                 {...p}
@@ -189,7 +190,7 @@ function ActivityForm({
               )}
             </FormField>
             <FormField
-              label="Volunteer slots"
+              label="Spots for volunteers"
               error={check.error('capacity')}
               hint="When it’s full, new sign-ups join a waitlist."
             >
@@ -320,7 +321,7 @@ function ActivityForm({
           </div>
           <div className="mt-2 flex gap-2">
             <Button type="submit" pending={m.pending}>
-              {activity ? 'Save changes' : 'Create activity'}
+              {activity ? 'Save changes' : 'Create shift'}
             </Button>
             {!activity && (
               <Button type="button" variant="ghost" onClick={() => navigate('/admin/activities')}>
@@ -339,7 +340,7 @@ export function NewActivity(): React.JSX.Element {
   const skills = useQuery('skills.list')
   return (
     <Page>
-      <Masthead title="New activity" sub="Volunteers can sign up as soon as you create it." />
+      <Masthead title="New shift" sub="Volunteers can sign up as soon as you create it." />
       <Loader query={skills} skeleton="form">
         {(s) => <ActivityForm skills={s} />}
       </Loader>
@@ -349,9 +350,9 @@ export function NewActivity(): React.JSX.Element {
 
 function DangerZone({ activity, onChanged }: { activity: Activity; onChanged: () => void }): React.JSX.Element {
   const cancel = useMutation('activities.cancel', {
-    success: 'Activity cancelled. Everyone signed up was notified.'
+    success: 'Shift cancelled. Everyone signed up was notified.'
   })
-  const del = useMutation('activities.delete', { success: 'Activity deleted.' })
+  const del = useMutation('activities.delete', { success: 'Shift deleted.' })
   const navigate = useNavigate()
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -364,7 +365,7 @@ function DangerZone({ activity, onChanged }: { activity: Activity; onChanged: ()
         <AlertDialog open={confirmCancel} onOpenChange={(open) => !cancel.pending && setConfirmCancel(open)}>
           <AlertDialogTrigger asChild>
             <Button data-slot="button" variant="outline" disabled={activity.status === 'cancelled'}>
-              {activity.status === 'cancelled' ? 'Already cancelled' : 'Cancel activity'}
+              {activity.status === 'cancelled' ? 'Already cancelled' : 'Cancel shift'}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent aria-busy={cancel.pending}>
@@ -374,7 +375,7 @@ function DangerZone({ activity, onChanged }: { activity: Activity; onChanged: ()
                 {activity.confirmed + activity.waitlisted === 0
                   ? 'Nobody has signed up yet.'
                   : `${fmtCount(activity.confirmed + activity.waitlisted)} signed up. They’ll see it’s cancelled when they next sign in, so call anyone who needs to know sooner.`}{' '}
-                The activity stays in your records.
+                The shift stays in your records.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -388,7 +389,7 @@ function DangerZone({ activity, onChanged }: { activity: Activity; onChanged: ()
                   onChanged()
                 }}
               >
-                Cancel activity
+                Cancel shift
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -403,7 +404,7 @@ function DangerZone({ activity, onChanged }: { activity: Activity; onChanged: ()
             <AlertDialogHeader>
               <AlertDialogTitle>Delete {activity.title}?</AlertDialogTitle>
               <AlertDialogDescription>
-                This removes the activity and its sign-ups for good. It can’t be undone.
+                This removes the shift and its sign-ups for good. It can’t be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -426,35 +427,83 @@ function DangerZone({ activity, onChanged }: { activity: Activity; onChanged: ()
   )
 }
 
-/** While a shift has open spots: the best-matched volunteers who haven't signed up, with a one-click invite. */
-function SuggestedVolunteers({ activityId }: { activityId: number }): React.JSX.Element {
+const joinList = new Intl.ListFormat('en-US')
+const shortTime = (time: string): string => fmtTime(`2000-01-01T${time}`).replace(':00', '')
+
+function FreeTimes({ person }: { person: VolunteerSuggestion }): React.JSX.Element {
+  if (person.fit === 'full') return <strong className="font-semibold">Free for the whole shift</strong>
+  if (person.fit === 'unknown') return <strong className="font-semibold">Hasn’t given free times</strong>
+  const times = person.availability.map((b) =>
+    `${WEEKDAYS[b.weekday]!.slice(0, 3)} ${shortTime(b.start)} to ${shortTime(b.end)}`
+  )
+  return (
+    <>
+      <strong className="font-semibold">{person.fit === 'partial' ? 'Free for part of the shift.' : 'Not usually free then.'}</strong>{' '}
+      Usually free {joinList.format(times)}.
+    </>
+  )
+}
+
+function SuggestedVolunteers({ activity }: { activity: Activity }): React.JSX.Element {
+  const activityId = activity.id
   const q = useQuery('volunteers.suggest', activityId)
   const invite = useMutation('volunteers.invite')
   const [inviting, setInviting] = useState<number | null>(null)
+  const [search, setSearch] = useState('')
+  const term = fold(search.trim())
+  const page = useShowMore(q.data?.filter((v) => !term || fold(v.fullName).includes(term)), term, 5)
+  const box = useRef<HTMLDivElement>(null)
+  const state = useLocation().state as { findPeople?: boolean } | null
+  const find = useNavigationType() === 'PUSH' && state?.findPeople
+  useKeepFocus(box, invite.pending || q.loading)
+  useLayoutEffect(() => {
+    const heading = box.current?.querySelector('h2')
+    if (!find || !heading || document.activeElement?.closest('form')) return
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({ block: 'start' })
+  }, [find, activityId])
   return (
-    <Section title="Suggested volunteers" aside="Scored on skills, free times and interests">
+    <div ref={box} className="[&_h2]:scroll-mt-6">
+    <Section title="Suggested volunteers" aside={q.data?.length ? (
+      <Input
+        type="search"
+        data-page-search
+        aria-label="Search volunteers by name"
+        placeholder="Search by name"
+        className="h-10 w-64 rounded-full px-4"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+    ) : null}>
+      <p className="mb-4 text-sm text-text-2 tabular-nums [overflow-wrap:anywhere]">
+        <span className="font-semibold">{activity.title}</span>, {fmtDay(activity.startAt)}, {fmtRange(activity.startAt, activity.endAt)}
+      </p>
       <Loader query={q} skeleton="table">
         {(list) =>
           list.length === 0 ? (
-            <p className="text-base text-text-2">Nobody else is a 50% match or better right now.</p>
+            <p className="text-base text-text-2">
+              Nobody else can take this shift. Open <TextLink to="/admin/volunteers">Volunteers</TextLink> to add someone, then come back to invite them.
+            </p>
+          ) : !page.total ? (
+            <p role="status" className="text-base text-text-2">No names match. <Button variant="outline" size="sm" onClick={() => setSearch('')}>Clear search</Button></p>
           ) : (
             <Panel>
               <ol className="divide-y">
-                {list.map((v) => (
+                {page.shown.map((v) => (
                   <li key={v.userId} className="flex items-center gap-5 px-5 py-4">
-                    <p className="w-20 shrink-0 text-3xl leading-none font-bold tracking-tight tabular-nums">
-                      {v.score}
-                      <span className="text-sm font-semibold tracking-normal">%</span>
-                      <span className="sr-only"> match</span>
-                    </p>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <Link
                         to={`/admin/volunteers/${v.userId}`}
                         className="font-semibold [overflow-wrap:anywhere] hover:underline"
                       >
                         {v.fullName}
                       </Link>
-                      <p className="text-sm text-text-2 [overflow-wrap:anywhere]">{v.note}</p>
+                      <p className="mt-1 text-sm"><FreeTimes person={v} /></p>
+                      <p className="text-sm text-text-2">
+                        {v.skills.length ? `Has ${joinList.format(v.skills)}.` : activity.skills.length ? 'No matching skills listed.' : 'No special skills needed.'}{' '}
+                        {v.interested ? `Interested in ${activity.type}.` : `${activity.type} isn’t a listed interest.`}
+                      </p>
                     </div>
                     {v.invited ? (
                       <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold">
@@ -485,11 +534,13 @@ function SuggestedVolunteers({ activityId }: { activityId: number }): React.JSX.
                   </li>
                 ))}
               </ol>
+              <ShowMore page={page} noun="volunteers" />
             </Panel>
           )
         }
       </Loader>
     </Section>
+    </div>
   )
 }
 
@@ -507,7 +558,7 @@ function headline(a: Activity): string {
 function ActivityFlyer({ a }: { a: Activity }): React.JSX.Element {
   const closed = closedLabel(a)
   return (
-    <article data-activity={a.type} className="flyer min-w-0">
+    <article data-activity={a.type} className="flyer min-w-0" style={landing}>
       <div className="paper p-6 max-lg:p-5">
         <FlyerPrint type={a.type} />
         <DateMark stamp={a.startAt} size="clamp(4.5rem, 8vw, 6rem)" className="pt-1" />
@@ -533,11 +584,15 @@ function seat(a: Activity, p: RosterEntry): string {
 
 export function ManageActivity(): React.JSX.Element {
   const id = Number(useParams().id)
-  const activity = useQuery('activities.get', id)
+  const { created, preview } = (useLocation().state ?? {}) as { created?: boolean; preview?: Activity }
+  const fetched = useQuery('activities.get', id)
+  // Opened from a flyer: draw from its copy right away, then the fresh one.
+  const activity = { ...fetched, data: fetched.error ? undefined : (fetched.data ?? (preview?.id === id ? preview : undefined)) }
+  const back = useBack()
   const roster = useQuery('activities.roster', id)
   const skills = useQuery('skills.list')
   const both = {
-    data: activity.data && skills.data ? { a: activity.data, s: skills.data } : undefined,
+    data: activity.data && { a: activity.data, s: skills.data },
     error: activity.error ?? skills.error,
     loading: activity.loading,
     reload: activity.reload
@@ -546,27 +601,27 @@ export function ManageActivity(): React.JSX.Element {
     void activity.reload()
     void roster.reload()
   }
-  const created = (useLocation().state as { created?: boolean } | null)?.created
   const past = activity.data ? activity.data.endAt < nowStamp() : false
 
   return (
     <Page>
       <Masthead
-        title={activity.data?.title ?? 'Activity'}
+        title={activity.data?.title ?? 'Shift'}
+        className={preview && 'animate-page'}
         actions={
           <Button variant="outline" asChild>
-            <Link to="/admin/activities">
-              <ArrowLeft aria-hidden /> All activities
+            <Link to="/admin/activities" onClick={(e) => { if (!created && back(e.detail === 0)) e.preventDefault() }}>
+              <ArrowLeft aria-hidden /> {created ? 'All shifts' : 'Back'}
             </Link>
           </Button>
         }
       >
-        {activity.data ? headline(activity.data) : 'Activity'}
+        {activity.data ? headline(activity.data) : 'Shift'}
       </Masthead>
       {created && (
         <p role="status" className="mb-5 flex flex-wrap items-center gap-x-2 rounded-2xl bg-success-bg px-5 py-3 text-sm text-success-fg">
           <Check className="size-4 shrink-0" aria-hidden />
-          Activity created. Volunteers can sign up now.
+          Shift created. Volunteers can sign up now.
           <Link to="/admin/activities/new" className="font-semibold underline underline-offset-4">
             Create another
           </Link>
@@ -577,7 +632,7 @@ export function ManageActivity(): React.JSX.Element {
           <>
             <div className="grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
               <ActivityFlyer a={a} />
-              <Panel>
+              <Panel className={preview && 'animate-page'}>
                 <h2 className="type-section border-b px-5 py-4">Roster</h2>
                 <Loader query={roster} skeleton="table">
                   {(r) =>
@@ -607,11 +662,11 @@ export function ManageActivity(): React.JSX.Element {
               </Panel>
             </div>
             {a.status === 'open' && a.startAt > nowStamp() && a.confirmed < a.capacity && (
-              <SuggestedVolunteers activityId={a.id} />
+              <SuggestedVolunteers key={JSON.stringify([a.id, a.startAt, a.endAt, a.type, a.skills])} activity={a} />
             )}
             {past || a.status === 'cancelled' ? (
               <Section title="Details">
-                {past && <p className="mb-4 text-base text-text-2">This activity already happened, so it can’t be edited.</p>}
+                {past && <p className="mb-4 text-base text-text-2">This shift already happened, so it can’t be edited.</p>}
                 <Panel className="max-w-[640px] p-6">
                   <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-base [overflow-wrap:anywhere]">
                     <dt className="text-text-2">Type</dt>
@@ -625,7 +680,8 @@ export function ManageActivity(): React.JSX.Element {
               </Section>
             ) : (
               <Section title="Edit details">
-                <ActivityForm key={a.id + a.startAt + a.capacity} activity={a} skills={s} onSaved={reloadAll} />
+                {/* The form starts from the saved shift, never from the flyer's copy. */}
+                {s && fetched.data && <ActivityForm key={a.id + a.startAt + a.capacity} activity={a} skills={s} onSaved={reloadAll} />}
               </Section>
             )}
             {!past && <DangerZone activity={a} onChanged={reloadAll} />}

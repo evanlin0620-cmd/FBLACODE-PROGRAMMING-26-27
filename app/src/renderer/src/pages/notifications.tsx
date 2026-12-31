@@ -53,7 +53,7 @@ export function NotificationsPage(): React.JSX.Element {
     <Page>
       <Masthead
         title="Notifications"
-        sub="Every email Turnout would send you. It all stays on this computer."
+        sub="Every message Turnout has written to you. It all stays on this computer."
         actions={
           unread > 0 && (
             <Button
@@ -71,7 +71,7 @@ export function NotificationsPage(): React.JSX.Element {
           )
         }
       >
-        {unread > 0 ? `${unread} new ${unread === 1 ? 'email' : 'emails'}` : 'Notifications'}
+        {unread > 0 ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : 'Notifications'}
       </Masthead>
 
       <Loader query={q} skeleton="table">

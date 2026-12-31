@@ -3,7 +3,7 @@
  * Hour logs as a stack, checked one at a time. Approve throws the top card right, Send back asks why and throws it left, and the
  * cards behind rise during the flight. A keyboard press or reduced motion skips the flight.
  */
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -12,18 +12,65 @@ import { FormField } from '@/components/form'
 import { refreshNavCounts, useKeepFocus, useMutation, useQuery } from '@/lib/hooks'
 import { fmtCount, fmtDay, fmtHours, hoursText } from '@/lib/format'
 import { motionMs } from '@/lib/motion'
+import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { DayTile, Panel, TextLink } from '@/components/kit'
+import { UNDO_APPROVAL_MS } from '@shared/types'
 
 export type Decision = 'approved' | 'sent back'
 
 const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches
-/** Waits exactly as long as a thrown card or row takes to leave; not at all for a keyboard press or reduced motion. */
+/** Hold the stamp still before the throw. Keyboard and reduced motion skip both phases. */
 export const leaveTime = (instant: boolean): Promise<void> =>
-  instant || still() ? Promise.resolve() : new Promise((r) => setTimeout(r, motionMs('transition-duration-leave')))
+  instant || still() ? Promise.resolve() : new Promise((r) => setTimeout(r, motionMs('pocket') + motionMs('transition-duration-leave')))
 
 function noRepeat(e: KeyboardEvent<HTMLButtonElement>): void {
   if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
+}
+
+/** A second press can start over the old entry and finish over its replacement. Check both ends. */
+export function useReviewGuard(): {
+  moving: () => void
+  settled: () => void
+  buttons: Pick<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onKeyDown' | 'onPointerDown' | 'onClickCapture'>
+} {
+  const until = useRef(0)
+  const held = useRef(false)
+  return {
+    moving: () => { until.current = Infinity },
+    settled: () => { until.current = performance.now() + motionMs('count-up') },
+    buttons: {
+      onKeyDown: noRepeat,
+      onPointerDown: () => { held.current = performance.now() < until.current },
+      onClickCapture: (e: MouseEvent<HTMLButtonElement>) => {
+        if (e.detail > 0 && (held.current || performance.now() < until.current)) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }
+    }
+  }
+}
+
+export function approvalToast(message: string, undoId: number, refresh: () => void): void {
+  const id = toast(message, {
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        toast.promise(api('hours.undoApproval', undoId), {
+          loading: 'Undoing approval…',
+          success: () => {
+            refreshNavCounts()
+            refresh()
+            return 'Approval undone. The hours are waiting for review.'
+          },
+          error: (e: Error) => e.message
+        })
+      }
+    }
+  })
+  // Resting the pointer on a message keeps it open, but not past the time Undo works.
+  setTimeout(() => toast.dismiss(id), UNDO_APPROVAL_MS)
 }
 
 /** The word a thrown card or row carries off with it. */
@@ -70,6 +117,7 @@ function ReviewNote({ note }: { note: string }): React.JSX.Element {
 export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void }): React.JSX.Element {
   const waiting = useQuery('hours.forReview', 'pending')
   const review = useMutation('hours.review')
+  const guard = useReviewGuard()
   const [leaving, setLeaving] = useState<Decision | null>(null)
   const [reason, setReason] = useState<string | null>(null) // null: not sending anything back
   const [done, setDone] = useState(0)
@@ -83,10 +131,12 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
 
   const finish = async (decision: Decision, instant: boolean): Promise<void> => {
     if (!top) return
+    guard.moving()
     if (!instant && !still()) setLeaving(decision)
     await leaveTime(instant)
     setLast({ id: top.id, name: top.volunteerName, hours: top.hours, decision, instant })
     await waiting.reload()
+    guard.settled()
     setDone((n) => n + 1) // after the reload, so the total never counts the checked card twice
     setLeaving(null)
     onChange(instant)
@@ -94,12 +144,17 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
   }
   const approve = async (instant = false): Promise<void> => {
     if (!top || leaving) return
-    if (await review.run({ ids: [top.id], decision: 'approved', note: '' })) {
-      toast(`Approved ${hoursText(top.hours)} for ${top.volunteerName}`, {
-        description: 'To take it back, use Reopen under Hours to check.'
-      })
-      await finish('approved', instant)
-    }
+    const result = await review.run({ ids: [top.id], decision: 'approved', note: '' })
+    if (!result) return
+    if (!result.undoId) return waiting.reload()
+    await finish('approved', instant)
+    approvalToast(`Approved ${hoursText(top.hours)} for ${top.volunteerName}`, result.undoId, () => {
+      setDone((n) => Math.max(0, n - 1))
+      setLast((entry) => entry?.id === top.id ? null : entry)
+      setReason(null)
+      void waiting.reload().then(guard.settled)
+      onChange(true)
+    })
   }
   const sendBack = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
@@ -166,6 +221,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
                   inert={depth > 0}
                   style={{
                     zIndex: 10 - depth,
+                    transitionDelay: leaving ? 'var(--pocket)' : undefined,
                     transform: flying
                       ? `translate(${leaving === 'approved' ? 75 : -75}%, -24px) rotate(${leaving === 'approved' ? 12 : -12}deg)`
                       : `translateY(${slot * 10}px) scale(${1 - slot * 0.05})`,
@@ -188,9 +244,12 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
                       <p className="mt-0.5 text-sm text-text-2">{fmtDay(e.date)}</p>
                     </div>
                   </div>
-                  <p className="mt-auto flex items-end gap-2.5 pt-6">
-                    <span className="type-figure text-[5rem] tabular-nums">{fmtHours(e.hours)}</span>
-                    <span className="-mb-1 text-sm font-semibold">{e.hours === 1 ? 'hour' : 'hours'}</span>
+                  <p className="@container mt-auto flex flex-wrap items-end gap-2.5 pt-6">
+                    <span className="type-figure text-[min(5rem,35cqw)] tabular-nums">{fmtHours(e.hours)}</span>
+                    <span className="-mb-1 text-sm font-semibold">
+                      {e.hours === 1 ? 'hour' : 'hours'}
+                      <span className="block font-normal text-text-2 tabular-nums">{fmtHours(e.shiftHours)}-hour shift</span>
+                    </span>
                   </p>
                   <h3 className="type-name mt-5 [overflow-wrap:anywhere]">{e.volunteerName}</h3>
                   {e.note && <ReviewNote note={e.note} />}
@@ -204,19 +263,18 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
               <Button
                 variant="outline"
                 className="flex-1"
-                disabled={!!leaving || review.pending}
-                onClick={() => setReason('')}
-                onKeyDown={noRepeat}
+                disabled={review.pending}
+                onClick={() => !leaving && setReason('')}
+                {...guard.buttons}
                 aria-label={`Send back ${top.volunteerName}’s hours`}
               >
                 Send back
               </Button>
               <Button
                 className="flex-1"
-                disabled={!!leaving}
                 pending={review.pending}
                 onClick={(e) => void approve(e.detail === 0)} // detail 0: Enter or Space, so no flight
-                onKeyDown={noRepeat}
+                {...guard.buttons}
                 aria-label={`Approve ${hoursText(top.hours)} for ${top.volunteerName}`}
               >
                 Approve
@@ -270,7 +328,7 @@ export function ReviewStack({ onChange }: { onChange: (instant: boolean) => void
           <p key={last.id} className={cn('mt-2 flex items-baseline gap-2 text-sm', !last.instant && 'transition-[opacity,translate] duration-travel ease-snappy starting:-translate-y-1 starting:opacity-0')}>
             <span className="min-w-0 flex-1 truncate font-semibold" title={last.name}>{last.name}</span>
             <span className={cn('shrink-0 tabular-nums', last.decision === 'sent back' ? 'text-destructive' : 'text-text-2')}>
-              {fmtHours(last.hours)} h {last.decision}
+              {hoursText(last.hours)} {last.decision}
             </span>
           </p>
         )}

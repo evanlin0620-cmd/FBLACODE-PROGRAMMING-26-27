@@ -19,8 +19,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FieldGroup } from '@/components/ui/field'
 import { FormField } from '@/components/form'
+import { RestoreBackup } from '@/components/restore-backup'
 import { useLiveCheck, useMutation } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
+import { cn } from '@/lib/utils'
 import { setupSchema } from '@shared/schemas'
 import { DEMO_ADMIN, DEMO_VOLUNTEER } from '@shared/types'
 import { Door, Wall, useLanding } from './login'
@@ -104,7 +106,7 @@ export function WelcomePage(): React.JSX.Element {
     if (!u) return
     await refreshSetup()
     toast.success(`${form.orgName.trim()} is set up`, {
-      description: 'Add an activity. Volunteers join with “Create an account” on the sign-in screen.'
+      description: 'Add a shift, then add your volunteers. They can also choose “Create an account” on the sign-in screen.'
     })
     land(u)
   }
@@ -117,11 +119,11 @@ export function WelcomePage(): React.JSX.Element {
           <>
             Create the first coordinator account.{' '}
             <span className="font-medium text-warning">
-              This removes the example data, and any accounts and hours added to it.
+              This removes the example data and anything added to it.
             </span>
           </>
         ) : (
-          'Create the first coordinator account. Volunteers make their own accounts later.'
+          'Create the first coordinator account. You can add volunteers after that.'
         )}
       </p>
       <form onSubmit={submit} noValidate className="mt-7 [@media(max-height:720px)]:mt-4">
@@ -188,17 +190,18 @@ export function WelcomePage(): React.JSX.Element {
           </Button>
         </FieldGroup>
       </form>
-      {example && (
-        <p className="mt-6 text-sm [@media(max-height:720px)]:mt-3">
-          <TextLink to="/login">Back to sign in</TextLink>
-        </p>
-      )}
+      <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm [@media(max-height:720px)]:mt-3">
+        {/* The example's longer notice leaves no room for this line in a short window. */}
+        <span className={cn('text-text-2', example && '[@media(max-height:720px)]:hidden')}>Moving from another computer?</span>
+        <RestoreBackup size="sm" />
+        {example && <span className="ml-auto"><TextLink to="/login">Back to sign in</TextLink></span>}
+      </div>
       <AlertDialog open={confirming} onOpenChange={(open) => !create.pending && setConfirming(open)}>
         <AlertDialogContent aria-busy={create.pending}>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete the example data?</AlertDialogTitle>
             <AlertDialogDescription>
-              {`This deletes everything in ${org}: every account, activity and hour log, including any you added. ${form.orgName.trim()} starts empty. This can’t be undone.`}
+              {`This deletes everything in ${org}: every account, shift and hour log, including any you added. ${form.orgName.trim()} starts empty. This can’t be undone.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

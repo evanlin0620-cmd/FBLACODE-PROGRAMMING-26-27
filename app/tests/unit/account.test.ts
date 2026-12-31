@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { makeWorld } from './helpers'
 import { all, openDb } from '../../src/main/db'
 import { seedDemo } from '../../src/main/db/seed'
-import { login } from '../../src/main/services/auth'
+import { addVolunteer, login } from '../../src/main/services/auth'
 import { changePassword, resetVolunteerPassword, updateAccount } from '../../src/main/services/account'
 import { getActivity, loadActivities, roster } from '../../src/main/services/activities'
-import { myNotifications } from '../../src/main/services/log'
-import { searchVolunteers } from '../../src/main/services/profiles'
+import { listAudit, myNotifications } from '../../src/main/services/log'
+import { getVolunteer, searchVolunteers } from '../../src/main/services/profiles'
 import { signUp } from '../../src/main/services/signups'
+import { createOrganization, getContact, loadExample, setContact } from '../../src/main/services/settings'
 import { DEMO_ADMIN, DEMO_VOLUNTEER } from '../../src/shared/types'
 
 const NEXT = { password: 'Password2', confirmPassword: 'Password2' }
@@ -54,6 +55,41 @@ describe('my account', () => {
     expect(() => changePassword({ ...ctx, user: admin }, { currentPassword: DEMO_ADMIN.password, ...NEXT })).toThrow(/Try as/)
     expect(() => resetVolunteerPassword({ ...ctx, user: admin }, { userId: maria.id, password: 'Password2' })).toThrow(/Try as/)
   })
+})
+
+it('lets a coordinator add a volunteer, who gets the usual welcome and can sign in', () => {
+  const w = makeWorld()
+  const input = { fullName: 'Rosa Delgado', email: 'Rosa@test.test', phone: '(555) 555-0110', password: 'Welcome12' }
+  const added = addVolunteer(w.as(w.admin), input)
+  expect(login(w.as(null), { email: 'rosa@test.test', password: 'Welcome12' })).toEqual({ id: added.id, email: 'rosa@test.test', role: 'volunteer', fullName: 'Rosa Delgado' })
+  expect(getVolunteer(w.as(w.admin), added.id).profile.phone).toBe('(555) 555-0110')
+  expect(myNotifications(w.as(added)).map((n) => n.type)).toEqual(['welcome'])
+  const entry = listAudit(w.as(w.admin))[0]!
+  expect([entry.actorName, entry.action]).toEqual(['Admin Person', 'add_volunteer'])
+  expect(entry.detail).not.toContain('Welcome12')
+  expect(() => addVolunteer(w.as(w.admin), input)).toThrow(/already exists/)
+  expect(() => addVolunteer(w.as(w.admin), { ...input, email: 'b@test.test', phone: 'call me' })).toThrow(/highlighted/)
+})
+
+it('keeps one coordinator contact that anyone signed in can read', () => {
+  const w = makeWorld()
+  const a = w.as(w.admin)
+  const none = { name: '', phone: '', email: '' }
+  expect(getContact(a)).toEqual(none)
+  const dana = { name: 'Dana Whitfield', phone: '(555) 555-0142', email: 'dana@servehub.test' }
+  expect(setContact(a, dana)).toEqual(dana)
+  expect(getContact(w.as(w.volunteer()))).toEqual(dana)
+  expect(() => getContact(w.as(null))).toThrow(/log in/)
+  expect(() => setContact(a, { ...none, name: 'Dana Whitfield' })).toThrow(/highlighted/) // a name alone reaches nobody
+  expect(() => setContact(a, { ...none, email: 'dana' })).toThrow(/highlighted/)
+  expect(setContact(a, none)).toEqual(none)
+})
+
+it('never carries the example’s contact into a new organization', () => {
+  const ctx = { db: openDb(':memory:'), user: null, now: () => '2026-11-01T12:00' }
+  loadExample(ctx)
+  const user = createOrganization(ctx, { orgName: 'Eastside', fullName: 'Sam Rivera', email: 'sam@test.test', ...NEXT })
+  expect(getContact({ ...ctx, user })).toEqual({ name: '', phone: '', email: '' })
 })
 
 it('finds names with accents when they are typed without', () => {

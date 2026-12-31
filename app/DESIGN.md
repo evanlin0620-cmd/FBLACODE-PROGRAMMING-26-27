@@ -92,7 +92,7 @@ Panel fills are about 1.1:1 against the page. The hairline helps group content. 
 ### The green frame and the slab
 
 - `.green-frame` is the sidebar, and the left side of sign-in and setup (#143726, dark #0d2419). Nowhere else.
-- `.slab` is a block of green inside a page (#163a2a; in dark it turns pale, #e6f0e6). Today only the log-hours form on My hours is one, and only when there are hours to log.
+- `.slab` is a block of green inside a page (#163a2a; in dark a lifted green, #1f4735, with the same light ink). Today only the log-hours form on My hours is one, and only when there are hours to log.
 
 Both re-aim tokens for text, buttons, fields and focus. Put signed-out form errors on the task side. `ExampleTag` carries its own warning fill and ink.
 
@@ -172,7 +172,8 @@ A finished or cancelled shift gets no tabs, so it never looks open.
 `pull-tab.tsx`. `usePull` holds one sign-up, shared by the tab and `SignupButton`, so both do the same thing and only one request is ever sent.
 
 - The tab follows the pointer 1:1. After 52px it comes loose and says "Let go to sign up".
-- Only letting go of a loose tab signs you up. A tap, a short pull, pushing it back, a flick up, Escape, scrolling and a lost pointer all put it back. Nobody signs up by accident.
+- Letting go of a loose tab signs you up, and so does a click on it, which plays the same pull as the button. A short pull, pushing it back, a flick up, Escape, scrolling and a lost pointer all put it back.
+- The button that takes Sign up's place ignores the mouse for 700 ms, so a double click can't cancel. The same goes for Undo and the waitlist buttons.
 - A pointer click on the button plays the pull. On success the tab flies to My shifts and the Notifications count updates.
 - A full shift has no pull-tab, only Join waitlist. If someone takes the last spot mid-pull, the message says so before giving the waitlist place.
 
@@ -201,10 +202,10 @@ My profile leads with initials, name, email and a milestone. Laurels flank the m
 - Every field is a `FormField` with a visible label. A search box may use `aria-label`.
 - `useLiveCheck` runs the backend's own zod rules while people type. A field is judged once it is left with something in it, or after a submit. Its error clears the moment it is fixed. An empty field is never flagged on leaving it: the page would jump under the pointer.
 - A changed form asks before it is thrown away (`UnsavedChanges`).
-- Undo beats "are you sure?". Cancelling a sign-up waits five seconds with Undo. Deleting keeps its dialog, since it can't be taken back.
+- Undo beats "are you sure?". Cancelling a sign-up waits five seconds with Undo. Every screen says it's cancelled at once (`lib/leaving.ts`), and the message stays up when the page changes. Deleting keeps its dialog, since it can't be taken back.
 
 ### Certificate and brand mark
-- `CertificateDraft` shows the recipient and approved hours on fixed light paper with a dashed edge and “Preview, not valid”. It has blanks for the shifts and seal and stays off the printed page. With no approved hours, the button is Log hours instead. Creating it reveals `CertificateView` over the draft with the issue date, shifts, code and seal.
+- Before it’s created, `CertificateView` with no code is the preview: the same paper with the real shift rows, a dashed edge and “Preview, not valid”, kept off the printed page. Buttons and notes sit above the paper, never on it. With no approved hours there is no paper, only what’s missing and a Log hours button. Creating it reveals the real one over the preview with the issue date and code.
 - `BrandMark` is "Room for one more": four tally bars and a fifth stroke rising across them. The fifth is you. The masters are in `build/brand/`. Light on dark, the bars thin from 30 to 28, because they read heavier.
 
 ## Motion
@@ -255,7 +256,7 @@ Sequences use `step(name, i)` to add `--<name>-start` and `i` times `--<name>-ga
 | Hours change on the same tally | Changed approved or waiting marks redraw over the old strokes with `animate-tally`. A resized tally swaps in place |
 | A list changes after an action | `withViewTransition(q.reload)`, with a unique `name` on each `Row` |
 | A row was just added | `fresh` on `Row`: a wash that fades |
-| A flyer opens its page | `preview` on `Flyer`, or `useFlight()` |
+| A flyer opens its page | `preview` on `Flyer`, or `useFlight()`. `useBack()` flies it back |
 | Something is dragged | `Spring`, `rubberband`, `project` and `velocityTracker` in `lib/spring.ts`. It can be caught mid-flight and keeps its speed |
 | A press | `scale-[0.97]`, or `0.985` on a whole flyer, always with `motion-safe:not-focus-visible:active:` |
 | A send | `<Button pending>`: the button keeps its box and shrinks to a spinner |
@@ -277,7 +278,9 @@ Every animation and transition is off, view transitions included. Springs land a
 ## Accessibility and print
 
 - **Focus** is one opaque 2px outline in `ring`, 2px outside the control. It sits inside on list rows, flyers and menu items, so an edge never clips it. Never write `outline-none` without a replacement.
-- The shell scrolls a new page to the top and focuses its `h1` if focus is outside the content. `useKeepFocus` restores focus after a control disappears.
+- The shell scrolls a new page to the top and focuses its `h1` if focus is outside the content. Back (the button, Alt+Left, the mouse) returns to the same scroll and the link that was opened; `useKept` keeps a page's filters.
+- `Ruler` and `TypeKey` are one Tab stop each, with arrow keys inside.
+- Messages sit in the sidebar's foot, so they never cover a button on the page. `useKeepFocus` restores focus after a control disappears.
 - An accessible name starts with the visible label ("Sign up for Creek Cleanup"), so voice control finds it.
 - Cut-off text has a `title` or a page where it can be read in full.
 - **Print:** `data-print-hide` hides screen-only parts. Reports and certificates print in the light theme. Special number shapes are off on paper, because a PDF loses digits set with them.

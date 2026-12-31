@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { makeWorld, type World } from './helpers'
 import type { SessionUser } from '../../src/shared/types'
 import { run } from '../../src/main/db'
@@ -27,12 +27,12 @@ describe('fill-a-shift assist', () => {
     const { w, id, medic, medic2 } = setup()
     signUp(w.as(medic2), id)
     const s = suggestVolunteers(w.as(w.admin), id)
-    expect(s.map((x) => x.fullName)).toEqual(['Ana Medic']) // Ben is signed up; Cy lacks the skill (under 50%)
+    expect(s.map((x) => x.fullName)).toEqual(['Ana Medic', 'Cy Other']) // Ben is signed up. Cy can still help.
     expect(s[0]).toMatchObject({
       userId: medic.id,
-      score: 50,
       invited: false,
-      note: 'Uses their skill: First aid'
+      fit: 'unknown',
+      skills: ['First aid']
     })
   })
 
@@ -42,10 +42,39 @@ describe('fill-a-shift assist', () => {
     const [free, keen] = [w.volunteer('Ana Free'), w.volunteer('Ben Keen'), w.volunteer('Cy Plain')]
     run(w.db, "INSERT INTO availability (user_id, weekday, start_time, end_time) VALUES (?, 2, '08:00', '20:00')", free.id)
     run(w.db, `UPDATE volunteer_profiles SET interests = '["Food Bank"]' WHERE user_id = ?`, keen.id)
-    const notes = Object.fromEntries(suggestVolunteers(w.as(w.admin), id).map((s) => [s.fullName, s.note]))
-    expect(notes['Ana Free']).toBe('Fits their Tuesday availability')
-    expect(notes['Ben Keen']).toBe('Interested in Food Bank')
-    expect(notes['Cy Plain']).toBe('No special skills needed') // nothing else in their favour: never a reason against
+    const people = suggestVolunteers(w.as(w.admin), id)
+    expect(people[0]).toMatchObject({ fullName: 'Ana Free', fit: 'full' })
+    expect(people[1]).toMatchObject({ fullName: 'Ben Keen', fit: 'unknown', interested: true })
+    expect(people[2]).toMatchObject({ fullName: 'Cy Plain', fit: 'unknown', interested: false, skills: [] })
+  })
+
+  it('puts free time first and returns everyone, including partial, missing and nonmatching days', () => {
+    const { w, id, medic, medic2, other } = setup()
+    const add = (u: SessionUser, day: number, start: string, end: string): void => {
+      run(w.db, 'INSERT INTO availability (user_id, weekday, start_time, end_time) VALUES (?, ?, ?, ?)', u.id, day, start, end)
+    }
+    add(other, 2, '09:00', '10:00')
+    add(other, 2, '10:00', '12:00')
+    add(medic, 2, '11:00', '13:00')
+    add(medic2, 3, '16:00', '20:00')
+    add(medic2, 6, '08:00', '14:00')
+    for (let i = 0; i < 3; i++) w.volunteer()
+    const people = suggestVolunteers(w.as(w.admin), id)
+    expect(people.map((v) => v.fit)).toEqual(['full', 'partial', 'unknown', 'unknown', 'unknown', 'outside'])
+    expect(people[5]?.availability).toEqual([
+      { weekday: 3, start: '16:00', end: '20:00' },
+      { weekday: 6, start: '08:00', end: '14:00' }
+    ])
+    inviteVolunteer(w.as(w.admin), { activityId: id, userId: medic2.id })
+  })
+
+  it('favours a missing skill over one covered by a confirmed volunteer', () => {
+    const { w, id, medic2, other } = setup()
+    const skill = w.skill('Translator')
+    run(w.db, 'INSERT INTO activity_skills (activity_id, skill_id) VALUES (?, ?)', id, skill)
+    run(w.db, 'INSERT INTO volunteer_skills (user_id, skill_id) VALUES (?, ?)', other.id, skill)
+    signUp(w.as(medic2), id)
+    expect(suggestVolunteers(w.as(w.admin), id)[0]?.userId).toBe(other.id)
   })
 
   it('leaves out anyone whose own shift overlaps', () => {
@@ -54,6 +83,27 @@ describe('fill-a-shift assist', () => {
     signUp(w.as(busy), w.activity({ startAt: '2026-11-10T11:00', endAt: '2026-11-10T14:00' }))
     const id = w.activity() // the same day, 9 to 12
     expect(suggestVolunteers(w.as(w.admin), id).map((s) => s.userId)).toEqual([free.id])
+    expect(() => inviteVolunteer(w.as(w.admin), { activityId: id, userId: busy.id })).toThrow(/another shift/)
+  })
+
+  it('loads two thousand candidates with a fixed number of queries', () => {
+    const w = makeWorld()
+    const id = w.activity()
+    w.db.exec(`
+      WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+      INSERT INTO users (email, password_hash, role, full_name, created_at)
+      SELECT i || '@test.test', '', 'volunteer', 'Volunteer ' || i, '2026-01-01T09:00' FROM n;
+      INSERT INTO volunteer_profiles (user_id) SELECT id FROM users WHERE role = 'volunteer';
+      INSERT INTO availability (user_id, weekday, start_time, end_time)
+      SELECT user_id, 2, '08:00', '20:00' FROM volunteer_profiles;
+    `)
+    const queries = vi.spyOn(w.db, 'prepare')
+    try {
+      expect(suggestVolunteers(w.as(w.admin), id)).toHaveLength(2000)
+      expect(queries.mock.calls.length).toBeLessThan(10)
+    } finally {
+      queries.mockRestore()
+    }
   })
 
   it('invites once, notifies the volunteer, and refuses repeat, full, cancelled and non-admin invites', () => {

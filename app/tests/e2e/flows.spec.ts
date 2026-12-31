@@ -107,10 +107,13 @@ test('volunteer and admin flows', async () => {
   await shot(page, '05-activity-detail-waitlist')
   // Undo instead of a confirm dialog: leaving waits for Undo, and Undo keeps the place in line
   await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
+  // A button that just took another's place ignores the mouse for 700 ms, so a double click can't undo itself
+  await page.waitForTimeout(800)
   await page.getByRole('button', { name: 'Undo: keep Website Refresh Sprint' }).click()
   await expect(page.getByText('You’re still on the waitlist')).toBeVisible()
   await expect(page.getByRole('main').getByText('#1 on the waitlist')).toBeVisible()
   // Closing the message sends the cancel for real
+  await page.waitForTimeout(800)
   await page.getByRole('button', { name: 'Leave waitlist for Website Refresh Sprint' }).click()
   // Close this message, not the "still on the waitlist" one, nor the first leave message still animating out
   await page
@@ -188,6 +191,20 @@ test('volunteer and admin flows', async () => {
   // Reduced motion has no animations to end, so the badge must swap its digit, not leave the old one on top ("32").
   await expect(approvalsNav.locator('.animate-roll-out')).toHaveCount(0)
   await expect(page.getByText('1 of 3 done')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByText('0 of 3 done')).toBeVisible()
+  await page.getByRole('group', { name: 'Hour logs to check' }).press('ArrowRight')
+  await expect(approvalsNav).toContainText('2 waiting')
+
+  await page.getByRole('link', { name: /^Find people for/ }).first().click()
+  const suggested = page.getByRole('heading', { name: 'Suggested volunteers' })
+  await expect(suggested).toBeFocused()
+  await expect(suggested).toBeInViewport()
+  const people = page.getByLabel('Search volunteers by name')
+  await people.fill('zz%_')
+  await expect(page.getByText(/No names match/)).toBeVisible()
+  await people.clear()
+  await expect(page.getByRole('button', { name: /^Invite / }).first()).toBeVisible()
 
   await page.getByRole('link', { name: 'Hours to check' }).click()
   await expect(page.getByRole('heading', { level: 1, name: '2 hour logs to check' })).toBeVisible()
@@ -201,16 +218,21 @@ test('volunteer and admin flows', async () => {
   await page.getByRole('checkbox', { name: 'Select all' }).click()
   await page.getByRole('button', { name: /Approve \d+ selected/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'All hours are checked' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.locator('[data-log]')).toHaveCount(2)
+  await page.getByRole('checkbox', { name: 'Select all' }).click()
+  await page.getByRole('button', { name: 'Approve 2 selected' }).press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'All hours are checked' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Activities' }).click()
+  await page.getByRole('link', { name: 'Shifts', exact: true }).click()
   await shot(page, '15-admin-activities')
-  await page.getByRole('link', { name: 'New activity' }).click()
-  await page.getByRole('button', { name: 'Create activity' }).click()
+  await page.getByRole('link', { name: 'New shift' }).click()
+  await page.getByRole('button', { name: 'Create shift' }).click()
   await expect(page.getByText('Enter at least 3 characters')).toBeVisible()
   await shot(page, '16-new-activity-errors')
 
   // Fill-a-shift: an upcoming shift with open spots suggests matched volunteers to invite
-  await page.getByRole('link', { name: 'Activities' }).click()
+  await page.getByRole('link', { name: 'Shifts', exact: true }).click()
   await page.getByRole('main').getByRole('link', { name: /Creek Cleanup/ }).last().click()
   await expect(page.getByRole('heading', { name: 'Suggested volunteers' })).toBeVisible()
   await page
@@ -221,10 +243,10 @@ test('volunteer and admin flows', async () => {
   await shot(page, '16b-suggested-volunteers')
 
   // A confirm that does real work stays open with its spinner, then closes once it's done
-  await page.getByRole('button', { name: 'Cancel activity' }).click()
+  await page.getByRole('button', { name: 'Cancel shift' }).click()
   const confirm = page.getByRole('alertdialog')
-  await confirm.getByRole('button', { name: 'Cancel activity' }).click()
-  await expect(page.getByText('Activity cancelled. Everyone signed up was notified.')).toBeVisible()
+  await confirm.getByRole('button', { name: 'Cancel shift' }).click()
+  await expect(page.getByText('Shift cancelled. Everyone signed up was notified.')).toBeVisible()
   await expect(confirm).toBeHidden()
   await expect(page.getByRole('button', { name: 'Already cancelled' })).toBeDisabled()
 
@@ -239,7 +261,7 @@ test('volunteer and admin flows', async () => {
   await page.getByRole('link', { name: 'Reports' }).click()
   await expect(page.getByText('All entries')).toBeVisible()
   await shot(page, '19-reports')
-  await menu(page, 'Email outbox')
+  await menu(page, 'Sent messages')
   await expect(page.getByText(/^You’re invited: Creek Cleanup/).first()).toBeVisible()
   await shot(page, '20-outbox')
   await menu(page, 'Audit log')

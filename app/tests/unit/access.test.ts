@@ -12,7 +12,8 @@ import * as reports from '../../src/main/services/reports'
 import * as log from '../../src/main/services/log'
 import * as signups from '../../src/main/services/signups'
 import * as settings from '../../src/main/services/settings'
-import { createAdmin, login, signup } from '../../src/main/services/auth'
+import * as backup from '../../src/main/services/backup'
+import { addVolunteer, createAdmin, login, signup } from '../../src/main/services/auth'
 
 describe('role-based access', () => {
   it('blocks volunteers from every admin action', () => {
@@ -40,6 +41,11 @@ describe('role-based access', () => {
       ['outbox', () => log.outbox(v)],
       ['listAudit', () => log.listAudit(v)],
       ['setOrgName', () => settings.setOrgName(v, { name: 'Hijacked' })],
+      ['setContact', () => settings.setContact(v, { name: '', phone: '', email: '' })],
+      ['backupName', () => backup.backupName(v)],
+      ['saveBackup', () => backup.saveBackup(v, 'x.turnout')],
+      ['readBackup', () => backup.readBackup(v, 'x.turnout')],
+      ['addVolunteer', () => addVolunteer(v, { fullName: 'Sneaky', email: 'x@y.test', phone: '', password: 'Password1' })],
       [
         'createAdmin',
         () => createAdmin(v, { fullName: 'Sneaky', email: 'x@y.test', password: 'Password1' })

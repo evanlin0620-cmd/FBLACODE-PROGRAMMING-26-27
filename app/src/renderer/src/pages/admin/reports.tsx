@@ -17,7 +17,7 @@ import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
 import { step } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { chunkCode, fmtCount, fmtDate, fmtDay, fmtHours, fmtMonthYear, today } from '@/lib/format'
+import { chunkCode, fmtCount, fmtDate, fmtDay, fmtHours, fmtMonthYear, hoursText, today } from '@/lib/format'
 import { fold } from '@shared/fold'
 import { ACTIVITY_TYPES, type ActivityType, type ReportFilter, type ReportRow } from '@shared/types'
 import { Masthead, Page, Section, Panel, groupBy } from '@/components/kit'
@@ -37,7 +37,7 @@ const Entries = memo(function Entries({ rows, limit }: { rows: ReportRow[]; limi
         <TableRow>
           <TableHead className="pl-5">Date</TableHead>
           <TableHead>Volunteer</TableHead>
-          <TableHead>Activity</TableHead>
+          <TableHead>Shift</TableHead>
           <TableHead>Type</TableHead>
           <TableHead className="pr-5 text-right">Hours</TableHead>
         </TableRow>
@@ -52,7 +52,7 @@ const Entries = memo(function Entries({ rows, limit }: { rows: ReportRow[]; limi
               <th scope="colgroup" colSpan={5} className="border-b px-5 pt-6 pb-2 text-left text-base font-bold">
                 {fmtMonthYear(ym)}
                 <span className="ml-3 text-sm font-normal text-text-2 tabular-nums">
-                  {fmtCount(all.length)} {all.length === 1 ? 'entry' : 'entries'}, {fmtHours(all.reduce((n, r) => n + r.hours, 0))} h
+                  {fmtCount(all.length)} {all.length === 1 ? 'entry' : 'entries'}, {hoursText(all.reduce((n, r) => n + r.hours, 0))}
                 </span>
               </th>
             </TableRow>
@@ -197,7 +197,7 @@ export function Reports(): React.JSX.Element {
         <FormField label="To" error={rangeError}>
           {(p) => <Input {...p} type="date" className="h-10 rounded-full px-4" value={to} onChange={(e) => setTo(e.target.value)} />}
         </FormField>
-        <FormField label="Activity type">
+        <FormField label="Type">
           {(p) => (
             <Select value={type} onValueChange={setType}>
               <SelectTrigger id={p.id} className="h-10! rounded-full px-4 w-full">
@@ -320,7 +320,7 @@ export function Reports(): React.JSX.Element {
                     <p className="flex justify-between gap-3 text-sm">
                       <span className="font-semibold">{t.type}</span>
                       <span className="tabular-nums">
-                        {fmtHours(t.hours)} h, {Math.round((t.hours / r.totalHours) * 100)}%
+                        {hoursText(t.hours)}, {Math.round((t.hours / r.totalHours) * 100)}%
                       </span>
                     </p>
                     <div className="mt-1.5 h-2.5 rounded-full bg-track" aria-hidden>

@@ -31,7 +31,7 @@ import { EmptyState, Loader, ShowMore } from '@/components/page'
 import { TallyMarks } from '@/components/journey'
 import { useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
-import { fmtDay, fmtHours, fmtRange, tallyUnit } from '@/lib/format'
+import { fmtDay, fmtRange, hoursText, tallyUnit } from '@/lib/format'
 import { cn, withViewTransition } from '@/lib/utils'
 import { rankByPicks } from '@shared/recommendations'
 import { signupSchema } from '@shared/schemas'
@@ -257,7 +257,7 @@ export function SignupPage(): React.JSX.Element {
     account: picked ? (full ? 'Save your place in line' : 'Save your spot') : 'Create your account'
   }
   const descriptions = {
-    pick: 'Every flyer is an open shift. We’ll save your pick when you create your account.',
+    pick: 'These are the open shifts. We’ll save your pick when you create your account.',
     plan: full
       ? 'If a spot opens, you move up automatically and we let you know.'
       : 'You’ll get a reminder when you sign in during the week before your shift.',
@@ -384,19 +384,25 @@ export function SignupPage(): React.JSX.Element {
                         <button
                           key={day}
                           type="button"
-                          disabled={!daysIn.includes(day)}
                           // Named by its visible "Mon": an aria-label of "Monday" wouldn't contain the text people see (WCAG 2.5.3).
                           aria-pressed={days.includes(day)}
                           onClick={() => setDays((d) => flip(d, day))}
                           className={cn(
-                            'h-9 min-w-14 rounded-full px-3 text-xs font-semibold transition-transform duration-feedback ease-snappy disabled:opacity-40 motion-safe:not-focus-visible:active:scale-[0.97]',
+                            'h-9 min-w-14 rounded-full px-3 text-xs font-semibold transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
                             days.includes(day) ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-accent'
                           )}
                         >
                           {WEEKDAYS[day]!.slice(0, 3)}
+                          {daysIn.includes(day) && (
+                            <>
+                              <span className="ml-1.5 inline-block size-1.5 rounded-full bg-current align-middle" aria-hidden />
+                              <span className="sr-only">, has open shifts</span>
+                            </>
+                          )}
                         </button>
                       ))}
                     </div>
+                    <p className="text-xs text-text-2" aria-hidden>Dot: has open shifts</p>
                     {types.size + days.length > 0 && (
                       <Button
                         variant="ghost"
@@ -440,6 +446,7 @@ export function SignupPage(): React.JSX.Element {
                                   </Button>
                                 }
                               >
+                                <p className="line-clamp-2 [overflow-wrap:anywhere]">{shift.description}</p>
                                 {match && (
                                   <p className="flex items-center gap-1">
                                     <Check size={16} strokeWidth={1.75} aria-hidden /> Matches your picks
@@ -518,7 +525,7 @@ export function SignupPage(): React.JSX.Element {
                     checked={goal === g}
                     onChange={() => setGoal(g)}
                   />
-                  <span className="block text-3xl leading-none font-extrabold tracking-tight tabular-nums">{g} h</span>
+                  <span className="block text-3xl leading-none font-extrabold tracking-tight tabular-nums">{g} hours</span>
                   <span className="mt-2 block text-sm">
                     About {shifts} {hours ? '' : 'three-hour '}
                     {shifts === 1 ? 'shift' : 'shifts'}
@@ -533,7 +540,7 @@ export function SignupPage(): React.JSX.Element {
             <TallyMarks approved={0} pending={full ? 0 : hours} goal={goal} intro={false} />
             <p className="mt-2 text-sm text-text-2">
               {picked && !full
-                ? `This shift counts for ${fmtHours(hours)} h once approved. You’ll have ${fmtHours(Math.max(0, goal - hours))} h left to reach your goal.`
+                ? `This shift counts for ${hoursText(hours)} once approved. You’ll have ${hoursText(Math.max(0, goal - hours))} left to reach your goal.`
                 : `Each mark is ${tallyUnit(goal) === 1 ? 'an hour' : `${tallyUnit(goal)} hours`} you’ve given. ${goal} to go.`}
             </p>
           </div>

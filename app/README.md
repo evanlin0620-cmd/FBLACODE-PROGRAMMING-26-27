@@ -2,7 +2,7 @@
 
 Turnout is a volunteer management app for nonprofits, built for the FBLA Coding & Programming event (2026-27 topic: *Serving the Community: Nonprofit Volunteer Management*).
 
-Volunteers find shifts, sign up (or join a waitlist), log their hours, and download a service certificate. Coordinators create activities, approve hours, find volunteers by skill, and report on community impact. It's a Windows desktop app that runs fully offline and keeps its data in a local SQLite database.
+Volunteers find shifts, sign up (or join a waitlist), log their hours, and download a service certificate. Coordinators create shifts, approve hours, find volunteers by skill, and report on community impact. It's a Windows desktop app that runs fully offline and keeps its data in a local SQLite database.
 
 ## Run it
 
@@ -35,7 +35,7 @@ The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@
 |---|---|
 | Volunteer profiles: contact info, skills, availability, interests | My profile (`pages/volunteer/profile.tsx`, `services/profiles.ts`) |
 | Track completed hours | My hours, plus the dashboard's hour tally toward a personal goal and a reminder of finished shifts still owed hours |
-| Admin can create, update, and delete activities | Activities (`pages/admin/activities.tsx`, `services/activities.ts`). Delete is refused once hours are logged; cancel instead. |
+| Admin can create, update, and delete activities | Shifts (`pages/admin/activities.tsx`, `services/activities.ts`). Delete is refused once hours are logged; cancel instead. |
 | Volunteers browse and sign up for shifts | Find a shift, then Sign up |
 | Log hours; admin approves or rejects | My hours and Hours to check (bulk approve; rejecting, or reopening an approval, requires a reason) |
 | Community Service certificate | My hours → Get my certificate (saved as a PDF, with a verification code) |
@@ -44,13 +44,13 @@ The other demo volunteers (jordan@, aisha@, ethan@, sofia@, liam@, grace@, noah@
 | Data saved when the app closes | SQLite file in the user's app-data folder (`src/main/db`) |
 | Secure login and role-based access | Salted scrypt password hashes. Every backend call checks the role (`services/context.ts`). People change their own password in My account; a coordinator can reset a volunteer's. |
 | Validation and no crashes | zod rules check format; services check meaning (see below). Errors show under the field or as a message, never a crash. |
-| Bonus: email simulator | Every confirmation, waitlist move, and approval goes to Notifications. Admins see all of them in Email outbox. |
+| Bonus: email simulator | Every confirmation, waitlist move, and approval goes to Notifications. Admins see all of them in Sent messages. |
 | Bonus: data visualization | Charts on the coordinator home and in Reports |
 | Bonus: waitlist | A full shift puts new sign-ups on a waitlist. When someone cancels, the first person moves up automatically and is notified. |
 
 Extras for the rating sheet:
-- **Intelligent features:** "Suggested for you" scores each shift out of 100 (skills 50, availability 30, interests 20) and shows the strongest reason. Coordinators see the score when they look for volunteers. The Help assistant answers typed questions offline (`src/shared/help.ts`).
-- **Customizable reports:** filter by date range, activity type, and volunteer, then export to CSV or PDF.
+- **Intelligent features:** "Suggested for you" scores each shift out of 100 (skills 50, availability 30, interests 20) and shows the strongest reason. When coordinators look for volunteers, they see who is free then, their skills and interest. The Help assistant answers typed questions offline (`src/shared/help.ts`).
+- **Customizable reports:** filter by date range, type, and volunteer, then export to CSV or PDF.
 - **Audit log:** records who approved, edited, or cancelled what.
 - **Accessibility:** every input has a label, errors are announced to screen readers, focus rings are visible, it works by keyboard (`/` jumps to search, `?` opens Help), dark mode is available, and nothing relies on color alone.
 
@@ -58,7 +58,7 @@ Extras for the rating sheet:
 
 - You can't sign up twice, and you can't hold two shifts that overlap in time.
 - Hours must be more than 0, in quarter hours, no more than the shift's length, and logged only after a shift you were confirmed for has ended. You can't log the same shift twice.
-- An activity must end after it starts, on the same day, and in the future. Its capacity can't drop below the number of people already confirmed.
+- A shift must end after it starts, on the same day, and in the future. Its capacity can't drop below the number of people already confirmed.
 - Two availability blocks on the same day can't overlap.
 
 ## How it's built

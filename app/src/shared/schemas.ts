@@ -29,6 +29,12 @@ const password = z
   .regex(/[A-Za-z]/, 'Include at least one letter')
   .regex(/\d/, 'Include at least one number')
 
+/** Optional: '' is fine. */
+const phone = z
+  .string()
+  .trim()
+  .refine((p) => p === '' || (/^\+?[\d\s().-]{7,20}$/.test(p) && p.replace(/\D/g, '').length >= 7), 'Enter a phone number like (555) 123-4567')
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, 'Enter your password')
@@ -52,6 +58,7 @@ export const signupSchema = z
   })
 
 export const createAdminSchema = z.object({ fullName, email, password })
+export const addVolunteerSchema = z.object({ fullName, email, phone, password })
 
 const currentPassword = z.string().min(1, 'Enter your current password')
 export const accountSchema = z.object({ fullName, email, currentPassword })
@@ -61,6 +68,14 @@ export const changePasswordSchema = z
 export const resetPasswordSchema = z.object({ userId: z.number().int().positive(), password })
 
 export const orgNameSchema = z.object({ name })
+/** Who volunteers call when they are late. Every part can be empty, but a name alone reaches nobody. */
+export const contactSchema = z
+  .object({
+    name: z.string().trim().max(80, 'Keep it under 80 characters').refine((n) => n.length !== 1, 'Enter a full name'),
+    phone,
+    email: z.string().trim().toLowerCase().max(254, 'Keep it under 254 characters').refine((e) => e === '' || z.email().safeParse(e).success, 'Enter a valid email, like name@example.com')
+  })
+  .refine((c) => !c.name || c.phone || c.email, { message: 'Add a phone number or an email, so people can reach them', path: ['phone'] })
 
 /** First-run setup: the nonprofit's name and its first coordinator. */
 export const setupSchema = z
@@ -78,10 +93,7 @@ export const availabilitySchema = z
 export const profileSchema = z
   .object({
     fullName,
-    phone: z
-      .string()
-      .trim()
-      .refine((p) => p === '' || /^\+?[\d\s().-]{7,20}$/.test(p), 'Enter a phone number like (555) 123-4567'),
+    phone,
     bio: z.string().trim().max(500, 'Keep your bio under 500 characters'),
     interests: z.array(z.enum(ACTIVITY_TYPES)).max(ACTIVITY_TYPES.length),
     skillIds: z.array(z.number().int().positive()).max(30, 'Pick up to 30 skills'),
@@ -102,8 +114,8 @@ export const profileSchema = z
 export const activitySchema = z
   .object({
     title: z.string().trim().min(3, 'Enter at least 3 characters').max(100, 'Keep it under 100 characters'),
-    type: z.enum(ACTIVITY_TYPES, 'Pick an activity type'),
-    description: z.string().trim().min(10, 'Describe the activity in at least 10 characters').max(2000),
+    type: z.enum(ACTIVITY_TYPES, 'Pick a type'),
+    description: z.string().trim().min(10, 'Describe the shift in at least 10 characters').max(2000),
     location: z.string().trim().min(3, 'Enter a location').max(200),
     startAt: z.string().regex(STAMP, 'Pick a start date and time'),
     endAt: z.string().regex(STAMP, 'Pick an end date and time'),
@@ -126,7 +138,7 @@ export const activityFilterSchema = z.object({
 })
 
 export const logHoursSchema = z.object({
-  activityId: z.number().int().positive('Pick the activity you worked'),
+  activityId: z.number().int().positive('Pick the shift you worked'),
   hours: z
     .number('Enter the number of hours')
     .positive('Hours must be more than 0')
@@ -178,6 +190,7 @@ export const certificateCodeSchema = z
 export type LoginInput = z.infer<typeof loginSchema>
 export type SignupInput = z.infer<typeof signupSchema>
 export type CreateAdminInput = z.infer<typeof createAdminSchema>
+export type AddVolunteerInput = z.infer<typeof addVolunteerSchema>
 export type AccountInput = z.infer<typeof accountSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>

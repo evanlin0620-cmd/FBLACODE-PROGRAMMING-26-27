@@ -1,12 +1,11 @@
 /** Activities: five weeks of calendar that you page through, or the same shifts as a list. */
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, ArrowRight, CalendarDays, Search, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { EmptyState, Loader, ShowMore } from '@/components/page'
-import { useQuery, useShowMore } from '@/lib/hooks'
+import { useKept, useQuery, useShowMore } from '@/lib/hooks'
 import { fmtRange, nowStamp, today, spotsLabel } from '@/lib/format'
 import type { Activity } from '@shared/types'
 import { Board, Group, Masthead, MiniFlyer, Page, Row, Rows, Switch, TearTabs, addDays, groupBy, monthDay, weekName, weekOf, weekRange } from '@/components/kit'
@@ -39,10 +38,10 @@ function Line({ a }: { a: Activity }): React.JSX.Element {
 }
 
 export function AdminActivities(): React.JSX.Element {
-  const [view, setView] = useState<'calendar' | 'list'>('calendar')
-  const [q, setQ] = useState('')
-  const [past, setPast] = useState(false)
-  const [start, setStart] = useState(() => weekOf(today()))
+  const [view, setView] = useKept<'calendar' | 'list'>('view', 'calendar')
+  const [q, setQ] = useKept('q', '')
+  const [past, setPast] = useKept('past', false)
+  const [start, setStart] = useKept('start', weekOf(today()))
   const list = useQuery('activities.list', { q: q.trim() || undefined, includePast: true })
   const listing = view === 'list' || q.trim() !== '' // a search can match any month, so it answers as a list
   const rows = (list.data ?? []).filter((a) => past || q.trim() || a.endAt >= nowStamp())
@@ -51,10 +50,10 @@ export function AdminActivities(): React.JSX.Element {
   return (
     <Page>
       <Masthead
-        title="Activities"
+        title="Shifts"
         actions={
           <Button size="lg" asChild>
-            <Link to="/admin/activities/new">New activity</Link>
+            <Link to="/admin/activities/new">New shift</Link>
           </Button>
         }
       />
@@ -75,7 +74,7 @@ export function AdminActivities(): React.JSX.Element {
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" aria-hidden />
           <Input
             data-page-search
-            aria-label="Search activities"
+            aria-label="Search shifts"
             placeholder="Name or place"
             className="h-10 rounded-full pr-4 pl-10"
             value={q}
@@ -85,7 +84,7 @@ export function AdminActivities(): React.JSX.Element {
         {listing ? (
           !q.trim() && (
             <label className="ml-auto flex items-center gap-2 text-sm">
-              <Checkbox checked={past} onCheckedChange={(c) => setPast(!!c)} /> Show past activities
+              <Checkbox checked={past} onCheckedChange={(c) => setPast(!!c)} /> Show past shifts
             </label>
           )
         ) : (
@@ -112,9 +111,9 @@ export function AdminActivities(): React.JSX.Element {
           shifts.length === 0 && !q.trim() ? (
             <EmptyState
               icon={<CalendarDays />}
-              title="No activities yet"
+              title="No shifts yet"
               description="Add one so volunteers can sign up."
-              action={<Button asChild><Link to="/admin/activities/new">New activity</Link></Button>}
+              action={<Button asChild><Link to="/admin/activities/new">New shift</Link></Button>}
             />
           ) : !listing ? (
             <Board start={start} weeks={WEEKS}>
@@ -128,6 +127,7 @@ export function AdminActivities(): React.JSX.Element {
                       look={state(a) ? 'past' : 'solid'}
                       note={state(a)}
                       to={`/admin/activities/${a.id}`}
+                      preview={a}
                     />
                   ))
               }
@@ -135,7 +135,7 @@ export function AdminActivities(): React.JSX.Element {
           ) : rows.length === 0 ? (
             <EmptyState
               icon={<SearchX />}
-              title={q ? 'No activities match' : 'Nothing coming up'}
+              title={q ? 'No shifts match' : 'Nothing coming up'}
               description={q ? 'Try a different search.' : 'Add one so volunteers can sign up.'}
             />
           ) : (
@@ -149,7 +149,7 @@ export function AdminActivities(): React.JSX.Element {
                   </Rows>
                 </Group>
               ))}
-              <ShowMore page={page} noun="activities" className="mt-6" />
+              <ShowMore page={page} noun="shifts" className="mt-6" />
             </>
           )
         }

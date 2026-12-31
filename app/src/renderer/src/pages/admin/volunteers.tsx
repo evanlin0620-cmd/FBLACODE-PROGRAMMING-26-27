@@ -9,18 +9,128 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { EmptyState, Loader, ShowMore } from '@/components/page'
 import { FormField } from '@/components/form'
-import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
+import { useLiveCheck, useMutation, useQuery, useSettled, useShowMore } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 import { closedLabel, fmtCount, fmtDate, fmtHours, fmtRange, initials } from '@/lib/format'
+import { addVolunteerSchema } from '@shared/schemas'
 import { WEEKDAYS, type Activity, type HourStatus, type SignupStatus } from '@shared/types'
 import { Masthead, Page, Row, Rows, Section, Panel, nameSize } from '@/components/kit'
 
 /** Name, skills, shifts coming up, hours: the same four columns in the header and every row. */
 const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_5rem_5rem] items-center gap-x-4 px-5 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_8rem_8rem] min-[1200px]:gap-x-6'
 
+const NOBODY = { fullName: '', email: '', phone: '', password: '' }
+
+/** For someone who can't make their own account: the coordinator makes it, then reads out how to sign in. */
+function AddVolunteer({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: () => void }): React.JSX.Element {
+  const add = useMutation('volunteers.add')
+  const [form, setForm] = useState(NOBODY)
+  /** The email they sign in with, once the account exists. */
+  const [added, setAdded] = useState<string | null>(null)
+  const check = useLiveCheck(addVolunteerSchema, form, add.fieldErrors)
+  const settled = useSettled(added ? 'done' : 'form') // Done lands where Add volunteer was
+  const field = (k: keyof typeof NOBODY): React.ComponentProps<typeof Input> => ({
+    autoComplete: 'off',
+    value: form[k],
+    onBlur: check.touch(k),
+    onChange: (e) => {
+      setForm({ ...form, [k]: e.target.value })
+      add.clearField(k)
+    }
+  })
+  const submit = async (e: FormEvent): Promise<void> => {
+    e.preventDefault()
+    check.touchAll()
+    const user = await add.run(form)
+    if (!user) return
+    setAdded(user.email)
+    onAdded()
+  }
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && !add.pending && onClose()}>
+      <DialogContent
+        aria-busy={add.pending}
+        showCloseButton={!add.pending}
+        // A stray click outside must not drop what was typed, or the password nobody has read yet.
+        onInteractOutside={(e) => Object.values(form).some(Boolean) && e.preventDefault()}
+      >
+        {added ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="[overflow-wrap:anywhere]">{form.fullName.trim()} is added</DialogTitle>
+              <DialogDescription>
+                Tell them how to sign in on this computer. The password isn’t shown again.
+              </DialogDescription>
+            </DialogHeader>
+            <dl className="space-y-3 text-sm [overflow-wrap:anywhere]">
+              <div>
+                <dt className="text-text-2">Email</dt>
+                <dd className="text-lg font-semibold">{added}</dd>
+              </div>
+              <div>
+                <dt className="text-text-2">Temporary password</dt>
+                <dd className="font-mono text-lg font-semibold">{form.password}</dd>
+              </div>
+            </dl>
+            <p className="text-sm text-text-2">
+              Next, they choose their own password in My account, and add their skills and free times in My profile, so you can match them to shifts.
+            </p>
+            <DialogFooter {...settled}>
+              <Button autoFocus onClick={onClose}>Done</Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Add a volunteer</DialogTitle>
+              <DialogDescription>This makes their account. You tell them the password.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={submit} noValidate className="space-y-4">
+              <FormField label="Full name" error={check.error('fullName')}>
+                {(p) => <Input {...p} autoFocus {...field('fullName')} />}
+              </FormField>
+              {/* Side by side, so the form with every error still fits a 640px window. */}
+              <div className="grid grid-cols-2 items-start gap-3">
+                <FormField label="Email" error={check.error('email')}>
+                  {(p) => <Input {...p} type="email" {...field('email')} />}
+                </FormField>
+                <FormField label="Phone (optional)" error={check.error('phone')}>
+                  {(p) => <Input {...p} type="tel" {...field('phone')} />}
+                </FormField>
+              </div>
+              <FormField
+                label="Temporary password"
+                error={check.error('password')}
+                hint="At least 8 characters, with a letter and a number."
+              >
+                {/* Shown as typed: the coordinator has to read it out. */}
+                {(p) => <Input {...p} spellCheck={false} {...field('password')} />}
+              </FormField>
+              <DialogFooter className="mt-6">
+                <Button type="button" variant="outline" disabled={add.pending} onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button type="submit" pending={add.pending}>
+                  Add volunteer
+                </Button>
+              </DialogFooter>
+            </form>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function VolunteerDirectory(): React.JSX.Element {
   const [q, setQ] = useState('')
   const [skill, setSkill] = useState('any')
+  const [adding, setAdding] = useState(false)
+  const [round, setRound] = useState(0) // a fresh form each time the dialog opens
+  const startAdding = (): void => {
+    setRound((r) => r + 1)
+    setAdding(true)
+  }
   const skills = useQuery('skills.list')
   const list = useQuery('volunteers.search', {
     q: q.trim() || undefined,
@@ -34,8 +144,9 @@ export function VolunteerDirectory(): React.JSX.Element {
     <Page>
       <Masthead
         title="Volunteers"
-        sub="Volunteers join with “Create an account” on the sign-in screen."
+        sub="Add someone yourself, or they can choose “Create an account” on the sign-in screen."
         actions={
+          <>
           <div role="search" className="flex flex-wrap gap-2">
             <div className="relative w-56 max-lg:w-44">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" aria-hidden />
@@ -62,6 +173,10 @@ export function VolunteerDirectory(): React.JSX.Element {
               </SelectContent>
             </Select>
           </div>
+          <Button onClick={startAdding}>
+            <UserPlus aria-hidden /> Add volunteer
+          </Button>
+          </>
         }
       >
         {list.data && !filtered && n > 0 ? `${fmtCount(n)} ${n === 1 ? 'volunteer' : 'volunteers'}` : 'Volunteers'}
@@ -72,7 +187,7 @@ export function VolunteerDirectory(): React.JSX.Element {
             <EmptyState
               icon={<UserPlus />}
               title="No volunteers yet"
-              description="Volunteers make their own accounts. Log out, then have each person choose “Create an account” on this computer’s sign-in screen. They show up here right away."
+              description="Add each person yourself with Add volunteer. Or log out and let them choose “Create an account” on this computer’s sign-in screen. They show up here right away."
             />
           ) : rows.length === 0 ? (
             <EmptyState icon={<UserX />} title="No volunteers match" description="Try another name or skill." />
@@ -120,6 +235,7 @@ export function VolunteerDirectory(): React.JSX.Element {
           )
         }
       </Loader>
+      <AddVolunteer key={round} open={adding} onClose={() => setAdding(false)} onAdded={() => void list.reload()} />
     </Page>
   )
 }

@@ -13,7 +13,7 @@ import type {
   VolunteerSuggestion,
   VolunteerSummary
 } from '@shared/types'
-import { MIN_MATCH, scoreActivity, topReason } from '@shared/recommendations'
+import { shiftFit } from '@shared/recommendations'
 import { prettyStamp } from '@shared/time'
 import { type Ctx, parse, requireAdmin, requireUser, requireVolunteer } from './context'
 import { checkSkillsExist, getActivity, loadActivities } from './activities'
@@ -172,37 +172,67 @@ export function getVolunteer(ctx: Ctx, id: unknown): VolunteerDetail {
   }
 }
 
-/**
- * Fill-a-shift assist: the best-matched volunteers for an activity who aren't signed up yet, scored with the same
- * rules volunteers see on their own recommendations (skills, availability, interest). Top five at a 50% match or better.
- */
+/** Everyone who could accept. Keep the overlap test in step with findClash, including waitlists. */
 export function suggestVolunteers(ctx: Ctx, id: unknown): VolunteerSuggestion[] {
   requireAdmin(ctx)
   const activity = getActivity(ctx, id)
-  const people = all<{ id: number; full_name: string; invited: number }>(
+  if (activity.status !== 'open' || activity.startAt <= ctx.now() || activity.confirmed >= activity.capacity) return []
+  const people = all<{ id: number; full_name: string; interests: string; invited: number }>(
     ctx.db,
-    `SELECT u.id, u.full_name, EXISTS (SELECT 1 FROM invites i WHERE i.activity_id = ? AND i.user_id = u.id) AS invited
-     FROM users u WHERE u.role = 'volunteer' AND u.id NOT IN
-       (SELECT user_id FROM signups WHERE activity_id = ? AND status IN ('confirmed', 'waitlisted'))`,
+    `SELECT u.id, u.full_name, p.interests, EXISTS (SELECT 1 FROM invites i WHERE i.activity_id = ? AND i.user_id = u.id) AS invited
+     FROM users u JOIN volunteer_profiles p ON p.user_id = u.id
+     WHERE u.role = 'volunteer' AND u.id NOT IN (
+       SELECT s.user_id FROM signups s JOIN activities a ON a.id = s.activity_id
+       WHERE s.status IN ('confirmed', 'waitlisted') AND a.status = 'open'
+         AND a.start_at < ? AND ? < a.end_at)`,
     activity.id,
-    activity.id
+    activity.endAt,
+    activity.startAt
   )
+  const blocks = new Map<number, Profile['availability']>()
+  for (const { userId, weekday, start, end } of all<Profile['availability'][number] & { userId: number }>(
+    ctx.db,
+    'SELECT user_id AS userId, weekday, start_time AS start, end_time AS "end" FROM availability ORDER BY user_id, weekday, start_time'
+  )) {
+    const times = blocks.get(userId) ?? []
+    times.push({ weekday, start, end })
+    blocks.set(userId, times)
+  }
+  const covered = new Set<number>()
+  const skills = new Map<number, number[]>()
+  for (const { user_id, skill_id, confirmed } of all<{ user_id: number; skill_id: number; confirmed: number }>(
+    ctx.db,
+    `SELECT v.user_id, v.skill_id, s.id IS NOT NULL AS confirmed
+     FROM activity_skills a JOIN volunteer_skills v ON v.skill_id = a.skill_id
+     LEFT JOIN signups s ON s.activity_id = a.activity_id AND s.user_id = v.user_id AND s.status = 'confirmed'
+     WHERE a.activity_id = ?`,
+    activity.id
+  )) {
+    if (confirmed) covered.add(skill_id)
+    const ids = skills.get(user_id) ?? []
+    ids.push(skill_id)
+    skills.set(user_id, ids)
+  }
+  const order = { full: 0, partial: 1, unknown: 2, outside: 3 }
   return people
-    .filter((p) => !findClash(ctx.db, p.id, activity.id, activity.startAt, activity.endAt)) // they couldn't accept
     .map((p) => {
-      const r = scoreActivity(activity, loadProfile(ctx.db, p.id))
-      return {
+      const availability = blocks.get(p.id) ?? []
+      const matched = activity.skills.filter((s) => skills.get(p.id)?.includes(s.id))
+      const interested = (JSON.parse(p.interests) as ActivityType[]).includes(activity.type)
+      const person: VolunteerSuggestion = {
         userId: p.id,
         fullName: p.full_name,
-        score: r.score,
-        // The notes speak to the volunteer; a coordinator reads them about someone else.
-        note: topReason(r).replace('You’re interested', 'Interested').replace(/\byour\b/, 'their'),
+        fit: shiftFit(activity, availability),
+        availability,
+        skills: matched.map((s) => s.name),
+        interested,
         invited: p.invited === 1
       }
+      const points = matched.reduce((n, s) => n + (covered.has(s.id) ? 1 : 2), Number(interested))
+      return { person, points }
     })
-    .filter((s) => s.score >= MIN_MATCH)
-    .sort((a, b) => b.score - a.score || a.fullName.localeCompare(b.fullName))
-    .slice(0, 5)
+    .sort((a, b) => order[a.person.fit] - order[b.person.fit] || b.points - a.points || a.person.fullName.localeCompare(b.person.fullName))
+    .map(({ person }) => person)
 }
 
 /** Sends one suggested volunteer a personal invite to an upcoming shift that still has open spots. */
@@ -235,6 +265,9 @@ export function inviteVolunteer(ctx: Ctx, input: unknown): void {
     )
   ) {
     throw new AppError('CONFLICT', `${v.full_name} is already signed up for this shift.`)
+  }
+  if (findClash(ctx.db, userId, activityId, activity.startAt, activity.endAt)) {
+    throw new AppError('CONFLICT', `${v.full_name} has another shift at that time.`)
   }
   if (
     one(ctx.db, 'SELECT 1 FROM invites WHERE activity_id = ? AND user_id = ?', activityId, userId)

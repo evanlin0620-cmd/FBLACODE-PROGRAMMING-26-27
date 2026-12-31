@@ -91,9 +91,9 @@ export function AdminHome(): React.JSX.Element {
                   sub={need.length > 0 && 'Under half full or missing a skill. The most urgent are here.'}
                   actions={
                     <>
-                      {s.needsPeople.length > need.length && <span className="px-3 text-sm"><TextLink to="/admin/activities">See all activities</TextLink></span>}
+                      {s.needsPeople.length > need.length && <span className="px-3 text-sm"><TextLink to="/admin/activities">See all shifts</TextLink></span>}
                       <Button size="lg" variant={s.pendingApprovals ? 'outline' : 'default'} asChild>
-                        <Link to="/admin/activities/new">New activity</Link>
+                        <Link to="/admin/activities/new">New shift</Link>
                       </Button>
                     </>
                   }
@@ -110,11 +110,12 @@ export function AdminHome(): React.JSX.Element {
                     <Flyer
                       a={n}
                       to={`/admin/activities/${n.id}`}
+                      preview={all.data?.find((a) => a.id === n.id)}
                       level="h2"
                       className="flex-1"
                       action={
                         <Button size="sm" asChild>
-                          <Link to={`/admin/activities/${n.id}`} aria-label={`Find people for ${n.title}`}>Find people</Link>
+                          <Link to={`/admin/activities/${n.id}`} state={{ findPeople: true }} aria-label={`Find people for ${n.title}`}>Find people</Link>
                         </Button>
                       }
                     >
@@ -124,7 +125,7 @@ export function AdminHome(): React.JSX.Element {
                 ))}
                 {need.length === 0 && (
                   <Panel className="col-span-2 flex flex-col items-start justify-center p-8">
-                    <p className="type-name">{s.upcomingActivities === 0 ? 'Add an activity to get started' : 'Nothing needs you here'}</p>
+                    <p className="type-name">{s.upcomingActivities === 0 ? 'Add a shift to get started' : 'Nothing needs you here'}</p>
                     <p className="mt-2 max-w-[44ch] text-sm text-text-2">
                       {s.upcomingActivities === 0
                         ? 'It shows up here until enough people join.'
@@ -173,7 +174,7 @@ export function AdminHome(): React.JSX.Element {
                       {(day) =>
                         fortnight
                           .filter((a) => a.startAt.startsWith(day))
-                          .map((a) => <MiniFlyer key={a.id} a={a} to={`/admin/activities/${a.id}`} />)
+                          .map((a) => <MiniFlyer key={a.id} a={a} to={`/admin/activities/${a.id}`} preview={a} />)
                       }
                     </Board>
                   )}
@@ -182,7 +183,7 @@ export function AdminHome(): React.JSX.Element {
 
               <Section title="Hours given" aside={<TextLink to="/admin/reports">Make a report</TextLink>}>
                 {s.totalApprovedHours === 0 ? (
-                  <p className="text-base text-text-2">Approved hours show up here by month and by kind of activity.</p>
+                  <p className="text-base text-text-2">Approved hours show up here by month and by type.</p>
                 ) : (
                   <div ref={watch} className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-5">
                     <div className="flex min-w-0">
@@ -210,8 +211,8 @@ export function AdminHome(): React.JSX.Element {
                             setBreakdown(value)
                           }}
                           options={[
-                            { key: 'activity', label: 'Top activities' },
-                            { key: 'type', label: 'By kind' }
+                            { key: 'activity', label: 'Top shifts' },
+                            { key: 'type', label: 'By type' }
                           ]}
                         />
                         <p className="mt-4 mb-5 text-sm text-text-2">
@@ -219,9 +220,9 @@ export function AdminHome(): React.JSX.Element {
                           {figure(s.volunteerCount, fmtCount, 1)} {s.volunteerCount === 1 ? 'volunteer' : 'volunteers'}
                         </p>
                         {breakdown === 'type' ? (
-                          <HourBars caption="Approved hours by kind of activity" intro={false} rows={[...s.hoursByType].sort((a, b) => b.hours - a.hours).map((r) => ({ label: r.type, type: r.type, hours: r.hours }))} />
+                          <HourBars caption="Approved hours by type" intro={false} rows={[...s.hoursByType].sort((a, b) => b.hours - a.hours).map((r) => ({ label: r.type, type: r.type, hours: r.hours }))} />
                         ) : (
-                          <div key={String(wait)} className={held}><HourBars caption="Approved hours by activity" intro={introBars && seen} rows={s.topActivities.map((a) => ({ label: a.title, type: a.type, hours: a.hours }))} /></div>
+                          <div key={String(wait)} className={held}><HourBars caption="Approved hours by shift" intro={introBars && seen} rows={s.topActivities.map((a) => ({ label: a.title, type: a.type, hours: a.hours }))} /></div>
                         )}
                       </Panel>
                     </div>

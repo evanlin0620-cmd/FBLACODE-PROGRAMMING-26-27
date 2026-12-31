@@ -19,10 +19,12 @@ import {
 } from '@/components/ui/alert-dialog'
 import { EmptyState, Loader, ShowMore } from '@/components/page'
 import { FormField } from '@/components/form'
-import { useMutation, useQuery, useShowMore } from '@/lib/hooks'
+import { RestoreBackup } from '@/components/restore-backup'
+import { useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
 import { useSession } from '@/lib/session'
 import { fmtDate, fmtTime, fmtWhen, today } from '@/lib/format'
-import { RECENT_LIMIT } from '@shared/types'
+import { contactSchema } from '@shared/schemas'
+import { RECENT_LIMIT, type Contact } from '@shared/types'
 import { Group, Masthead, Page, Panel, groupBy, longDay } from '@/components/kit'
 
 // ---------- Day by day: outbox and audit ----------
@@ -79,14 +81,14 @@ export function Outbox(): React.JSX.Element {
   return (
     <Page>
       <Masthead
-        title="Email outbox"
+        title="Sent messages"
         sub="Every message Turnout has written, as volunteers read it in Notifications. Nothing is emailed."
       />
       <div className="relative mb-8 max-w-sm" role="search">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" aria-hidden />
         <Input
           data-page-search
-          aria-label="Search emails"
+          aria-label="Search messages"
           className="h-10 rounded-full pr-4 pl-10"
           placeholder="Recipient or subject"
           value={q}
@@ -98,8 +100,8 @@ export function Outbox(): React.JSX.Element {
           rows.length === 0 ? (
             <EmptyState
               icon={<MailX />}
-              title="No emails found"
-              description="Emails appear here when volunteers sign up or hours are reviewed."
+              title="No messages found"
+              description="Messages appear here when volunteers sign up or hours are reviewed."
             />
           ) : (
             <>
@@ -122,7 +124,7 @@ export function Outbox(): React.JSX.Element {
                           <dd>Turnout &lt;no-reply@turnout.test&gt;</dd>
                           <dt>To</dt>
                           <dd>{n.recipientEmail}</dd>
-                          <dt>Sent</dt>
+                          <dt>Date</dt>
                           <dd>{fmtWhen(n.createdAt)}</dd>
                         </dl>
                         <p className="mt-4 max-w-[65ch] text-base leading-relaxed whitespace-pre-line">{n.body}</p>
@@ -131,10 +133,10 @@ export function Outbox(): React.JSX.Element {
                   </li>
                 )}
               </Days>
-              <ShowMore page={page} noun="emails" />
+              <ShowMore page={page} noun="messages" />
               {rows.length >= RECENT_LIMIT && (
                 <p className="mt-4 text-sm text-text-2">
-                  Showing the newest {RECENT_LIMIT}. Search by recipient or subject to find older emails.
+                  Showing the newest {RECENT_LIMIT}. Search by recipient or subject to find older messages.
                 </p>
               )}
             </>
@@ -150,15 +152,19 @@ const ACTION_LABELS: Record<string, string> = {
   approve_hours: 'Approved hours',
   reject_hours: 'Sent back hours',
   reopen_hours: 'Reopened hours',
-  create: 'Created activity',
-  update: 'Edited activity',
-  cancel: 'Cancelled activity',
-  delete: 'Deleted activity',
+  create: 'Created shift',
+  update: 'Edited shift',
+  cancel: 'Cancelled shift',
+  delete: 'Deleted shift',
   issue_certificate: 'Issued certificate',
   create_admin: 'Added coordinator',
   update_account: 'Changed own account',
   change_password: 'Changed own password',
   reset_password: 'Reset password',
+  add_volunteer: 'Added volunteer',
+  update_contact: 'Changed coordinator contact',
+  save_backup: 'Saved a backup',
+  restore_backup: 'Restored a backup',
   signup: 'Signed up',
   seed: 'Loaded demo data'
 }
@@ -171,7 +177,7 @@ export function AuditLog(): React.JSX.Element {
       <Loader query={list} skeleton="table">
         {(rows) =>
           rows.length === 0 ? (
-            <EmptyState icon={<History />} title="No activity yet" description="Changes made in Turnout will be recorded here." />
+            <EmptyState icon={<History />} title="Nothing recorded yet" description="Changes made in Turnout will be recorded here." />
           ) : (
             <>
               <Days rows={rows} stamp={(r) => r.at}>
@@ -253,6 +259,94 @@ function OrgName(): React.JSX.Element {
   )
 }
 
+/** Who volunteers reach when they're late or can't come: shown to them beside their shifts and in Help. */
+function ContactForm({ initial }: { initial: Contact }): React.JSX.Element {
+  const [saved, setSaved] = useState(initial)
+  const [form, setForm] = useState(initial)
+  const save = useMutation('org.setContact', { success: 'Contact saved.' })
+  const check = useLiveCheck(contactSchema, { ...form }, save.fieldErrors)
+  const field = (k: keyof Contact): React.ComponentProps<typeof Input> => ({
+    value: form[k],
+    onBlur: check.touch(k),
+    onChange: (e) => {
+      setForm({ ...form, [k]: e.target.value })
+      save.clearField(k)
+      if (k !== 'phone') save.clearField('phone') // "a name needs a phone or an email" sits there
+    }
+  })
+  return (
+    <form
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault()
+        check.touchAll()
+        const next = await save.run(form)
+        if (!next) return
+        setSaved(next)
+        setForm(next)
+      }}
+    >
+      <FieldGroup className="gap-4">
+        <FormField label="Name" error={check.error('name')}>
+          {(p) => <Input {...p} {...field('name')} />}
+        </FormField>
+        <div className="grid grid-cols-2 items-start gap-3">
+          <FormField label="Phone" error={check.error('phone')}>
+            {(p) => <Input {...p} type="tel" {...field('phone')} />}
+          </FormField>
+          <FormField label="Email" error={check.error('email')}>
+            {(p) => <Input {...p} type="email" {...field('email')} />}
+          </FormField>
+        </div>
+        <Button
+          type="submit"
+          variant="outline"
+          className="w-fit"
+          pending={save.pending}
+          disabled={(Object.keys(form) as (keyof Contact)[]).every((k) => form[k].trim() === saved[k])}
+        >
+          Save contact
+        </Button>
+      </FieldGroup>
+    </form>
+  )
+}
+
+function ContactTopic(): React.JSX.Element {
+  const contact = useQuery('org.contact')
+  return (
+    <Topic title="Coordinator contact" about="Who volunteers reach if they’re late or can’t come. Every volunteer can see it. Leave it empty to show nothing.">
+      <Loader query={contact} skeleton="form">
+        {(c) => <ContactForm initial={c} />}
+      </Loader>
+    </Topic>
+  )
+}
+
+function Backup(): React.JSX.Element {
+  const save = useMutation('backup.save')
+  return (
+    <Topic
+      title="Backup"
+      about="One file with everything in Turnout. Restore it if this computer breaks, or to move to a new one. It holds everyone’s names, emails, phone numbers and hours, so keep it somewhere safe and private."
+    >
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          pending={save.pending}
+          onClick={async () => {
+            const file = await save.run(undefined)
+            if (file?.saved) toast.success('Backup saved.', { description: file.path })
+          }}
+        >
+          Save a backup
+        </Button>
+        <RestoreBackup />
+      </div>
+    </Topic>
+  )
+}
+
 export function Settings(): React.JSX.Element {
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
   const create = useMutation('auth.createAdmin', { success: 'Coordinator account created.' })
@@ -275,7 +369,8 @@ export function Settings(): React.JSX.Element {
       <Masthead title="Settings" />
       <div className="flex max-w-[680px] flex-col gap-5">
       <OrgName />
-      <Topic title="Add a coordinator" about="Coordinators can manage activities, approve hours, and see every volunteer.">
+      <ContactTopic />
+      <Topic title="Add a coordinator" about="Coordinators can manage shifts, approve hours, and see every volunteer.">
         <form onSubmit={submit} noValidate>
           <FieldGroup className="gap-4">
             <FormField label="Full name" error={create.fieldErrors.fullName}>
@@ -299,12 +394,13 @@ export function Settings(): React.JSX.Element {
           </FieldGroup>
         </form>
       </Topic>
+      <Backup />
       {/* Only the example organization can be reset; a real nonprofit's data is never replaced. */}
       {example && (
         <section className="mt-9 px-6">
           <h2 className="type-name">Example data</h2>
           <p className="mt-1 mb-4 text-sm text-text-2">
-            Put back the example organization, its volunteers, and activities. Use this before a presentation.
+            Put back the example organization, its volunteers, and shifts. Use this before a presentation.
           </p>
           <AlertDialog open={confirmReset} onOpenChange={(open) => !reset.pending && setConfirmReset(open)}>
             <AlertDialogTrigger asChild>
@@ -314,7 +410,7 @@ export function Settings(): React.JSX.Element {
               <AlertDialogHeader>
                 <AlertDialogTitle>Reset all data?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This deletes every account, activity, and hour log, then loads the demo data again. You’ll be logged out.
+                  This deletes every account, shift, and hour log, then loads the demo data again. You’ll be logged out.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

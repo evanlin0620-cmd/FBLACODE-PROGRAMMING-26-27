@@ -35,7 +35,7 @@ export function signUp(ctx: Ctx, id: unknown, planned: unknown = ''): { status: 
   return tx(ctx.db, () => {
     const a = one<ActivityTimes>(ctx.db, 'SELECT * FROM activities WHERE id = ?', activityId)
     if (!a || a.status !== 'open')
-      throw new AppError('NOT_FOUND', 'That activity is no longer available.')
+      throw new AppError('NOT_FOUND', 'That shift is no longer available.')
     if (a.start_at <= ctx.now())
       throw new AppError('CONFLICT', 'This shift has already started, so sign-ups are closed.')
 

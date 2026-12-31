@@ -12,7 +12,7 @@ import { CountUp } from '@/components/count-up'
 import { TallyMarks } from '@/components/journey'
 import { FormField, numberValue } from '@/components/form'
 import { useKeepFocus, useLiveCheck, useMutation, useQuery, useShowMore } from '@/lib/hooks'
-import { fmtDay, fmtHours, fmtMonthYear } from '@/lib/format'
+import { fmtDay, fmtHours, fmtMonthYear, hoursText } from '@/lib/format'
 import { cn, withViewTransition } from '@/lib/utils'
 import { logHoursSchema } from '@shared/schemas'
 import type { HourLog, LoggableShift } from '@shared/types'
@@ -34,7 +34,7 @@ function LogHoursForm({ shifts, initialShift, onLogged }: {
   const input = { activityId: Number(activityId) || 0, hours: numberValue(hours), note }
   const check = useLiveCheck(logHoursSchema, input, log.fieldErrors, {
     hours: picked && input.hours > picked.maxHours
-      ? `This shift was ${picked.maxHours} hours long, so you can log at most ${picked.maxHours}.`
+      ? `This shift was ${hoursText(picked.maxHours)} long, so you can log at most ${picked.maxHours}.`
       : undefined
   })
 
@@ -53,7 +53,7 @@ function LogHoursForm({ shifts, initialShift, onLogged }: {
   }
 
   const receipt = sent && <p role="status" className="text-sm [overflow-wrap:anywhere]">
-    Sent {fmtHours(sent.hours)} h for {sent.title}. It counts once a coordinator approves it.
+    Sent {hoursText(sent.hours)} for {sent.title}. It counts once a coordinator approves it.
   </p>
 
   if (shifts.length === 0) {
@@ -93,7 +93,7 @@ function LogHoursForm({ shifts, initialShift, onLogged }: {
           </FormField>
           </div>
           <FormField label="Hours worked" error={check.error('hours')} hint={
-            picked ? `This shift was ${picked.maxHours} hours. Use quarter hours, like 2.5.` : 'Use quarter hours, like 2.5.'
+            picked ? `This shift was ${hoursText(picked.maxHours)}. Use quarter hours, like 2.5.` : 'Use quarter hours, like 2.5.'
           }>
             {(p) => (
               <Input {...p} type="number" inputMode="decimal" min={0.25} max={picked?.maxHours ?? 24} step={0.25}
@@ -153,7 +153,7 @@ export function MyHours(): React.JSX.Element {
                   <TallyMarks approved={approved} pending={pending} goal={goal} intro={false} />
                 </div>
               )}
-              {pending > 0 && <p key={pending} className={cn('pt-4 text-sm text-text-2', fresh !== null && 'animate-tick')}>{fmtHours(pending)} h waiting for a coordinator.</p>}
+              {pending > 0 && <p key={pending} className={cn('pt-4 text-sm text-text-2', fresh !== null && 'animate-tick')}>{hoursText(pending)} waiting for a coordinator.</p>}
             </>
           )}
         </Panel>
@@ -178,7 +178,7 @@ export function MyHours(): React.JSX.Element {
                       <Row key={h.id} type={h.activityType} stamp={h.date} title={h.activityTitle} name={`log-${h.id}`} fresh={h.id === fresh}
                         meta={h.status === 'rejected' && h.reviewNote && <span className="text-destructive">Reason: {h.reviewNote}</span>}
                       >
-                        <p className="w-20 text-right tabular-nums"><span className="text-2xl font-semibold">{fmtHours(h.hours)}</span> <span className="text-text-2">h</span></p>
+                        <p className="w-24 text-right tabular-nums"><span className="text-2xl font-semibold">{fmtHours(h.hours)}</span> <span className="text-text-2">{h.hours === 1 ? 'hour' : 'hours'}</span></p>
                         <p className="w-20 text-right font-semibold">{status[h.status]}</p>
                       </Row>
                     ))}

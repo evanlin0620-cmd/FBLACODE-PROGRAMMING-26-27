@@ -203,7 +203,8 @@ router.subscribe(({ location }) => {
 
 function ThemedToaster(): React.JSX.Element {
   const { theme } = useSession()
-  return <Toaster theme={theme} position="bottom-right" closeButton />
+  // Over the sidebar's empty foot: bottom right they covered the buttons on the flyers.
+  return <Toaster theme={theme} position="bottom-left" offset={{ left: '0.75rem', bottom: '6.75rem' }} closeButton />
 }
 
 export default function App(): React.JSX.Element {

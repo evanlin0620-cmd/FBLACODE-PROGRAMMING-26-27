@@ -76,11 +76,23 @@ describe('recommendation score', () => {
     expect(recommend([activity()], strong)).toHaveLength(1)
   })
 
-  it('never recommends on skill points alone: a shift that needs none gives them to everyone', () => {
+  it('offers an opening without claiming a personal match for a new volunteer', () => {
     const anyone = activity({ skills: [] })
     expect(scoreActivity(anyone, profile()).score).toBe(50)
-    expect(recommend([anyone], profile())).toEqual([])
+    expect(topReason(recommend([anyone], profile())[0]!)).toBe('Coming up with an open spot')
     expect(recommend([anyone], profile({ interests: ['Health'] }))).toHaveLength(1)
+  })
+
+  it('prefers openings within free times and never pads a good match with fallback shifts', () => {
+    const p = profile({ availability: [{ weekday: 6, start: '08:00', end: '13:00' }] })
+    const early = activity({ id: 2, startAt: '2026-11-13T09:00', endAt: '2026-11-13T12:00' })
+    const options = [early, activity({ id: 3, confirmed: 5 }), activity({ id: 4, mySignup: 'confirmed' }), activity()]
+    const picks = recommend(options, p)
+    expect(picks.map((r) => r.activity.id)).toEqual([1])
+    expect(topReason(picks[0]!)).toBe('Open spot during your free time')
+    const strong = recommend([activity({ skills: [] }), early], p)
+    expect(strong).toHaveLength(1)
+    expect(topReason(strong[0]!)).toBe('Fits your Saturday availability')
   })
 
   it('moves full activities down', () => {
@@ -203,7 +215,7 @@ describe('demo data and reports', () => {
     expect(food.totalHours).toBeLessThan(all.totalHours)
     expect(() => hoursReport(admin, { from: '2026-11-01', to: '2026-10-01' })).toThrow(/fix the highlighted/)
     const csv = reportToCsv(food).split('\r\n')
-    expect(csv[0]).toBe('"Volunteer","Email","Activity","Type","Date","Hours"')
+    expect(csv[0]).toBe('"Volunteer","Email","Shift","Type","Date","Hours"')
     expect(csv).toHaveLength(food.rows.length + 2)
   })
 

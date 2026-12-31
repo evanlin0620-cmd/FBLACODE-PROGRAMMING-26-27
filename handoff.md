@@ -1,20 +1,39 @@
-# Turnout handoff (updated 2026-12-28)
+# Turnout handoff (updated 2026-12-30)
 
 What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
 
 ## State
 
-The redesign below and the tests for it are **not committed**: nothing since `2eeaa6f` is. Ask the user before committing. `prototypes/ui-2026-12-27/shots` is 54 MB of screenshots; leave it out of the commit or shrink it first.
+The redesign is committed as `06f2085` on `main`, **not pushed**. The work of 2026-12-29 below is **not committed**. Ask the user before committing or pushing.
 
-Checks, from `app/`, run on 2026-12-28 on the redesign:
+Checks, from `app/`, run on 2026-12-29 on that work:
 
 | Check | Result | Took |
 |---|---|---|
-| `npm run check` (types, 200 unit tests, lint) | passes | 12 s |
-| `npm run test:e2e` | 20 passed | 40 s |
-| `npm run test:qa` | 16 passed | 63 s |
-| `npm run test:breaks` | 0 breaks | 72 s |
+| `npm run check` (types, 231 unit tests, lint) | passes | 12 s |
+| `npm run test:e2e` | 25 passed | 53 s |
+| `npm run test:qa` | 16 passed | 58 s |
+| `npm run test:breaks` | 0 breaks | 66 s |
 | `npm run test:gate` | passes: 0 findings in 180 states | 6 min |
+
+## Break test and judging panel, 2026-12-30
+
+Five fresh judges each scored the UI 8 out of 10 overall. The break test found 11 problems. **None are fixed yet; the user picks which.** Everything is in `docs/qa/break-ui-and-judges-2026-12-30.md`. Only test code changed: two more data modes ("Real people", "One of each") and `MODES` and `SIZES` for `test:breaks`, which also opens an upcoming shift, Add volunteer and the restore window now.
+
+## Critique fixes and three new features, 2026-12-29
+
+The 19 findings in `docs/qa/redesign-critique-2026-12-29.md` are fixed, and the three features the critics missed most are built. A fresh critic then found 9 more problems; those are fixed too.
+
+- **Finding people:** a shift lists everyone who could take it, free people first, with their usual free times in words. No percentage. Anyone listed can be invited; people busy then are refused.
+- **Coordinator contact** (Settings): shown to volunteers on My shifts and on a shift they're in. Nothing shows until it's filled in.
+- **Adding volunteers by hand** (Volunteers → Add volunteer): the coordinator picks a temporary password and reads it out. It isn't shown again.
+- **Backup and restore** (Settings, and restore on first-run setup): one `.turnout` file with everything in it, **not encrypted**. A restore checks the file, keeps a copy of what it replaces in `userData/backups`, and changes everything or nothing. Only the backup's sign-ins work afterwards; the dialog names them. **When you add a table or column, raise `SCHEMA_VERSION` and add new tables to `DATA_TABLES`.**
+- **Undo:** an approval can be undone from its message for 15 s. A cancel's Undo survives changing page. Signing up for a shift at the same time sends the waiting cancel first.
+- **Back** returns to the same search, filters, month and scroll, and the flyer flies back, for volunteers and coordinators.
+- **The tab** also signs you up with a click. A button that has just replaced another ignores the mouse for 0.7 s.
+- **Words:** people read "shift" everywhere; code, routes and the database still say `activity`. Email outbox is "Sent messages". Messages saved earlier keep their old wording.
+
+Known: if someone restores a backup whose passwords nobody knows, the app can't open the safety copy by itself; the file has to be restored on a fresh install.
 
 ## The design: "Settled" on warm paper, 2026-12-28
 
@@ -29,11 +48,9 @@ Prototype E (Settled) with G's pull-a-tab sign-up is the whole app: green sideba
 - **Prototypes:** `npm run prototype` is gone. The code is archived in `prototypes/ui-2026-12-27/source/`; `app/out-proto-all` is a ready build of it (ignored by git).
 - **Still describing an older look:** `docs/inside-turnout.html`, `app/.21st/design.json`, `app/.impeccable/`. Don't trust their colours or screens.
 
-**Critique, 2026-12-29:** eight fresh critics reviewed this design. Ranked findings, none fixed yet, are in `docs/qa/redesign-critique-2026-12-29.md`; the user is choosing.
+Known: a single 40-letter surname still splits on a certificate.
 
-Known: Back from a shift page returns to the top of Find a shift, not to where you were. A message at the bottom right can cover part of a flyer for a few seconds. A single 40-letter surname still splits on a certificate.
-
-Ideas not built: Back keeps your place and filters, and the flyer flies back to it; the flyer picked at sign-up flies into Home; Undo on the waitlist message; a "needs people" filter in Activities; Sign up visible without scrolling at 960×640.
+Ideas not built: old and new values in the audit log; encrypted backups; opening the safety copy from the sign-in screen; the flyer picked at sign-up flies into Home; a "needs people" filter in Shifts.
 
 ## Sign-up and design pass, 2026-12-25
 
@@ -81,7 +98,6 @@ The agent rules and guides were checked against the app and corrected; the list 
 - After a change to printing, run `pdftotext file.pdf -` on a saved PDF: numbers and "a" once went missing from the copied text.
 - `mojo ... rejected by interface blink.mojom.WidgetHost` in a break sweep. Seen twice, both times while Help loaded in a full sweep, never in 9 runs of Help alone, with the page correct. It's a Chromium log line, so the harness prints it and doesn't fail. Look again if it shows up on another page.
 - Certificates issued before `9b31e74` have no saved names and show today's.
-- `scoreActivity` notes speak to the volunteer. `suggestVolunteers` rewrites them into the third person, and `fill-shift.test.ts` pins that wording.
 
 ## Not checked
 

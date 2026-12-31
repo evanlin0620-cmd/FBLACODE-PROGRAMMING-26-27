@@ -6,11 +6,11 @@
 import { one, run, tx, type Db } from '../db'
 import { addStarterSkills, clearData, seedDemo } from '../db/seed'
 import { AppError } from '@shared/errors'
-import { DEFAULT_ORGANIZATION, DEMO_ADMIN, EXAMPLE_ORGANIZATION, type SessionUser, type SetupStatus } from '@shared/types'
-import { orgNameSchema, setupSchema } from '@shared/schemas'
+import { DEFAULT_ORGANIZATION, DEMO_ADMIN, EXAMPLE_ORGANIZATION, type Contact, type SessionUser, type SetupStatus } from '@shared/types'
+import { contactSchema, orgNameSchema, setupSchema } from '@shared/schemas'
 import { audit } from './log'
 import { hashPassword } from './auth'
-import { parse, requireAdmin, type Ctx } from './context'
+import { parse, requireAdmin, requireUser, type Ctx } from './context'
 
 const get = (db: Db, key: string): string | undefined => one<{ value: string }>(db, 'SELECT value FROM settings WHERE key = ?', key)?.value
 
@@ -31,9 +31,26 @@ export function setOrgName(ctx: Ctx, input: unknown): string {
   return name
 }
 
+/** Who volunteers reach when they are late or can't come. Anyone signed in can read it; empty until someone fills it in. */
+export function getContact(ctx: Ctx): Contact {
+  requireUser(ctx)
+  const part = (key: string): string => get(ctx.db, `contact_${key}`) ?? ''
+  return { name: part('name'), phone: part('phone'), email: part('email') }
+}
+
+export function setContact(ctx: Ctx, input: unknown): Contact {
+  const admin = requireAdmin(ctx)
+  const contact = parse(contactSchema, input)
+  tx(ctx.db, () => {
+    for (const [key, value] of Object.entries(contact)) putSetting(ctx.db, `contact_${key}`, value)
+    audit(ctx.db, ctx.now(), admin.id, 'update_contact', 'settings', null, Object.values(contact).filter(Boolean).join(', ') || 'Removed')
+  })
+  return contact
+}
+
 export const isExample = (db: Db): boolean => get(db, 'example_data') === '1'
 
-const hasUsers = (db: Db): boolean => one(db, 'SELECT 1 AS x FROM users LIMIT 1') !== undefined
+export const hasUsers = (db: Db): boolean => one(db, 'SELECT 1 AS x FROM users LIMIT 1') !== undefined
 
 /** Public: whether this install still needs setting up, and whether it holds the example organization. */
 export function setupStatus(ctx: Ctx): SetupStatus {

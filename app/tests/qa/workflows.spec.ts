@@ -136,13 +136,13 @@ test('W7 approvals: select all only takes the rows on screen; a search never lea
   // A search hides most of the selection: the bulk action must only ever count what's visible.
   const rows = page.locator('[data-log]')
   const first = await rows.first().getByRole('link').innerText()
-  await page.getByLabel('Search by volunteer or activity').fill(first)
+  await page.getByLabel('Search by volunteer or shift').fill(first)
   await expect.poll(() => rows.count()).toBeLessThan(100) // the narrowed list has drawn
   await shot('w7-narrowed')
-  await page.getByLabel('Search by volunteer or activity').fill('zz-no-such-entry')
+  await page.getByLabel('Search by volunteer or shift').fill('zz-no-such-entry')
   await expect(page.getByText('Nobody matches')).toBeVisible() // not “Nothing waiting” while entries wait
   await page.getByRole('button', { name: 'Clear search' }).click()
-  await page.getByLabel('Search by volunteer or activity').fill(first)
+  await page.getByLabel('Search by volunteer or shift').fill(first)
   await expect.poll(() => rows.count()).toBeLessThan(100)
   // A search drops the old selection, so nothing out of sight can be approved; Select all takes what's left on screen.
   await expect(page.getByRole('button', { name: /^Approve \d+ selected$/ })).toHaveCount(0)
@@ -153,7 +153,7 @@ test('W7 approvals: select all only takes the rows on screen; a search never lea
   await expect(page.getByRole('button', { name: `Approve ${visible} selected` })).toBeVisible()
   expect(visible).toBe(await rows.count())
   await page.getByRole('button', { name: `Approve ${visible} selected` }).click()
-  await page.getByLabel('Search by volunteer or activity').fill('')
+  await page.getByLabel('Search by volunteer or shift').fill('')
   await expect(
     page.getByText(
       new RegExp(`^Showing 100 of ${(waiting - visible).toLocaleString('en-US')} entries$`)
@@ -185,10 +185,10 @@ test('W8 directory: unicode and apostrophe searches; long names fit at 960', asy
 })
 
 test('W9 activities: the long title fits; capacity cannot drop below confirmed', async () => {
-  await page.getByRole('link', { name: 'Activities' }).click()
+  await page.getByRole('link', { name: 'Shifts', exact: true }).click()
   await page.getByRole('button', { name: 'List', exact: true }).click()
   await page.getByRole('checkbox', { name: /past/i }).click()
-  await page.getByLabel('Search activities').fill('Appreciation Breakfast')
+  await page.getByLabel('Search shifts').fill('Appreciation Breakfast')
   await page.getByRole('main').getByRole('link', { name: /Appreciation Breakfast/ }).click()
   await expect(page.getByRole('heading', { name: 'Roster' })).toBeVisible()
   expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBe(0)
@@ -201,7 +201,7 @@ test('W9 activities: the long title fits; capacity cannot drop below confirmed',
   }[]
   const busy = list.find((a) => a.confirmed >= 2)!
   await go(`/admin/activities/${busy.id}`)
-  await page.getByLabel('Volunteer slots').fill('1')
+  await page.getByLabel('Spots for volunteers').fill('1')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(
     page.getByText(
@@ -209,7 +209,7 @@ test('W9 activities: the long title fits; capacity cannot drop below confirmed',
     )
   ).toBeVisible()
   await shot('w9-capacity')
-  await page.getByLabel('Volunteer slots').fill(String(busy.capacity)) // or W10 is asked about unsaved changes
+  await page.getByLabel('Spots for volunteers').fill(String(busy.capacity)) // or W10 is asked about unsaved changes
 })
 
 test('W10 reports: the volunteer filter opens fast; Save as PDF prints every entry', async () => {

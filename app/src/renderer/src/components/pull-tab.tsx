@@ -2,12 +2,13 @@
 /**
  * Pulling a tab off a flyer to sign up.
  * The tab is a strip tucked under the flyer. It follows the pointer 1:1; once its hidden part is out (REACH) it comes
- * loose in your hand. Only letting go of a loose tab signs you up: a tap, a short pull, pushing it back, Escape, a lost
- * pointer and a flick upwards all put it back. The Sign up button plays the same pull by itself.
+ * loose in your hand. Letting go of a loose tab signs you up; a short pull, pushing it back, Escape, a lost pointer and
+ * a flick upwards all put it back. A click on it, and the Sign up button, play the same pull by themselves.
  */
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { refreshNavCounts, useMutation } from '@/lib/hooks'
+import { leaveClashing, setLeaving } from '@/lib/leaving'
 import { motionMs } from '@/lib/motion'
 import { withViewTransition } from '@/lib/utils'
 import { Spring, rubberband, velocityTracker } from '@/lib/spring'
@@ -52,8 +53,9 @@ export function usePull(a: Activity, onChange: () => Promise<unknown>): Pull {
     const s = strip.current
     const hadRoom = a.confirmed < a.capacity
     // The request leaves at once; the pull runs beside it, never in front of it.
-    const [r] = await Promise.all([m.run({ activityId: a.id }), byHand ? undefined : s?.out()])
+    const [r] = await Promise.all([leaveClashing(a).then((ok) => (ok ? m.run({ activityId: a.id }) : undefined)), byHand ? undefined : s?.out()])
     if (!r) return s?.back()
+    setLeaving(a.id, undefined) // signed up again after a cancel
     if (r.status === 'confirmed') {
       toast.success(`You’re signed up for ${a.title}.`, { description: 'A confirmation is in your notifications.' })
       void s?.pocket().then(refreshNavCounts) // the count in the menu rolls as the tab arrives
@@ -78,7 +80,7 @@ export function PullTab({ pull, height, emerges }: {
 }): React.JSX.Element {
   const [stage, setStage] = useState<'rest' | 'pulling' | 'loose'>('rest')
   const el = useRef<HTMLSpanElement>(null)
-  const at = useRef({ pointer: -1, x0: 0, y0: 0, from: 0, pulled: 0, busy: false, stage: 'rest', vel: velocityTracker() })
+  const at = useRef({ pointer: -1, x0: 0, y0: 0, from: 0, pulled: 0, moved: 0, busy: false, stage: 'rest', vel: velocityTracker() })
   const springs = useRef<{ x: Spring; y: Spring; loose: Spring } | null>(null)
   /** How loose, 0 to 100: once off, the tab follows sideways too and tips a little in the hand. */
   const off = useRef(0)
@@ -195,7 +197,6 @@ export function PullTab({ pull, height, emerges }: {
     const d = at.current
     if (d.pointer === -1) return
     d.pointer = -1
-    const s = springs.current!
     const v = d.vel.get()
     // Loose, not flicked away, and pulled in this grab: catching a tab on its way back and letting go isn't a yes.
     if (keep && d.stage === 'loose' && d.pulled >= 12 && v > -400) {
@@ -203,9 +204,9 @@ export function PullTab({ pull, height, emerges }: {
       void pull.join(true)
       return
     }
-    // A tap: the tab bobs, to show it's something to pull.
-    if (keep && s.y.x < 3 && Math.abs(s.x.x) < 3) s.y.to(0, { velocity: 260, damping: 0.6, response: 0.3 })
-    else home(0, v)
+    home(0, v)
+    // A click on a tab at rest pulls it, the way the button does.
+    if (keep && d.from < 3 && d.moved < 4) void pull.join()
     draw()
   }
   const endRef = useRef(end)
@@ -248,6 +249,7 @@ export function PullTab({ pull, height, emerges }: {
           d.y0 = e.clientY - s.y.x
           d.from = s.y.x
           d.pulled = 0
+          d.moved = 0
           s.x.stop()
           s.y.stop()
           d.vel.reset()
@@ -260,6 +262,7 @@ export function PullTab({ pull, height, emerges }: {
           const y = e.clientY - d.y0
           d.vel.add(y)
           d.pulled = Math.max(d.pulled, y - d.from)
+          d.moved = Math.max(d.moved, Math.abs(y - d.from), Math.abs(e.clientX - d.x0))
           springs.current!.x.set(e.clientX - d.x0)
           springs.current!.y.set(y < 0 ? -rubberband(-y, height) : y)
         }}

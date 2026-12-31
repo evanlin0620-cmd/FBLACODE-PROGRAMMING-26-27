@@ -7,11 +7,12 @@
  * friendly messages; anything unexpected is logged and the UI gets a generic one.
  * Role checks happen inside each service, so this file can't forget one.
  */
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { ApiMap, ApiName } from '@shared/api'
 import { AppError } from '@shared/errors'
-import type { Result, SessionUser } from '@shared/types'
+import type { BackupSummary, Result, SessionUser } from '@shared/types'
 import { toStamp } from '@shared/time'
 import type { Db } from './db'
 import { seedDemo } from './db/seed'
@@ -21,6 +22,7 @@ import { requireAdmin } from './services/context'
 import * as account from './services/account'
 import * as activities from './services/activities'
 import * as auth from './services/auth'
+import * as backup from './services/backup'
 import * as hours from './services/hours'
 import * as log from './services/log'
 import * as profiles from './services/profiles'
@@ -32,6 +34,11 @@ type Handlers = { [K in ApiName]: (ctx: Ctx, input: ApiMap[K]['in']) => ApiMap[K
 
 /** The one logged-in user for this window. Kept in the main process, where the UI can't edit it. */
 let session: SessionUser | null = null
+
+/** The backup file picked last, waiting for a yes. Kept here so the UI can't name a file to open. */
+let picked: { path: string; summary: BackupSummary } | null = null
+/** Where a restore keeps what it replaced. */
+const copiesDir = (): string => join(app.getPath('userData'), 'backups')
 
 async function saveFile(defaultName: string, filters: Electron.FileFilter[], write: (path: string) => void | Promise<void>): Promise<{ saved: boolean; path?: string }> {
   const win = BrowserWindow.getFocusedWindow()
@@ -101,6 +108,10 @@ const handlers: Handlers = {
   'hours.loggable': (ctx) => hours.loggableShifts(ctx),
   'hours.forReview': (ctx, status) => hours.hoursForReview(ctx, status),
   'hours.review': (ctx, input) => hours.reviewHours(ctx, input),
+  'hours.undoApproval': (ctx, input) => {
+    hours.undoApproval(ctx, input)
+    return null
+  },
   'hours.reopen': (ctx, input) => {
     hours.reopenHours(ctx, input)
     return null
@@ -119,6 +130,7 @@ const handlers: Handlers = {
     profiles.inviteVolunteer(ctx, input)
     return null
   },
+  'volunteers.add': (ctx, input) => auth.addVolunteer(ctx, input),
   'volunteers.resetPassword': (ctx, input) => {
     account.resetVolunteerPassword(ctx, input)
     return null
@@ -167,6 +179,32 @@ const handlers: Handlers = {
 
   'org.get': (ctx) => settings.orgName(ctx),
   'org.update': (ctx, input) => settings.setOrgName(ctx, input),
+  'org.contact': (ctx) => settings.getContact(ctx),
+  'org.setContact': (ctx, input) => settings.setContact(ctx, input),
+
+  'backup.save': (ctx) => {
+    const name = backup.backupName(ctx) // runs the admin check before the dialog opens
+    return saveFile(name, [backup.BACKUP_FILTER], (path) => backup.saveBackup(ctx, path))
+  },
+  'backup.pick': async (ctx) => {
+    backup.requireRestore(ctx) // before the dialog opens
+    picked = null
+    const options: Electron.OpenDialogOptions = { properties: ['openFile'], filters: [backup.BACKUP_FILTER, { name: 'All files', extensions: ['*'] }] }
+    const win = BrowserWindow.getFocusedWindow()
+    const { canceled, filePaths } = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    const path = filePaths[0]
+    if (canceled || !path) return null
+    const summary = backup.readBackup(ctx, path)
+    picked = { path, summary }
+    return { ...summary, copiesDir: settings.setupStatus(ctx).needed ? null : copiesDir() }
+  },
+  'backup.restore': (ctx) => {
+    if (!picked) throw new AppError('CONFLICT', 'Pick a backup file first.')
+    const { orgName } = backup.restoreBackup(ctx, picked.path, picked.summary, copiesDir())
+    picked = null
+    session = null // the accounts are the backup's now
+    return { orgName }
+  },
 
   'demo.reset': (ctx) => {
     requireAdmin(ctx)

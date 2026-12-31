@@ -321,7 +321,7 @@ test('UI exit gate: errors, overflow, axe, focus, motion @gate', async () => {
           await p.locator('[data-log] form').getByRole('button', { name: 'Send back' }).click()
         })
         await check('admin /admin/activities/new', '/admin/activities/new')
-        await check('admin new activity errors', null, (p) => p.getByRole('button', { name: 'Create activity' }).click())
+        await check('admin new activity errors', null, (p) => p.getByRole('button', { name: 'Create shift' }).click())
         await check('admin account menu', null, menu)
         await check('admin more options', null, (p) => p.getByRole('button', { name: /More options/ }).click({ timeout: 3000 }))
         await check('admin /admin', '/admin')

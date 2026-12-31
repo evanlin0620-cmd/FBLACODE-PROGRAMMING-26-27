@@ -31,16 +31,17 @@ export function returnFocusOnClose(onCloseAutoFocus?: (e: Event) => void): (e: E
  * drop in, and a flyer flies to its page. Only elements given a `viewTransitionName` move; the page itself swaps at
  * once. Skipped entirely under reduced motion.
  */
-export function withViewTransition(update: () => Promise<unknown>): void {
+export function withViewTransition(update: () => Promise<unknown>): ViewTransition | undefined {
   if (!('startViewTransition' in document) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     void update()
-    return
+    return undefined
   }
   // The timeout stops a slow or abandoned refresh from freezing the screen on the old snapshot.
   const t = document.startViewTransition(() =>
     Promise.race([update(), new Promise((r) => setTimeout(r, motionMs('view-transition-cap')))])
   )
   void t.ready.then(flipGroups, () => {})
+  return t
 }
 
 /**

@@ -6,7 +6,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { one, run, tx } from '../db'
 import { AppError } from '@shared/errors'
-import { createAdminSchema, loginSchema, signupSchema } from '@shared/schemas'
+import { addVolunteerSchema, createAdminSchema, loginSchema, signupSchema } from '@shared/schemas'
 import type { SessionUser } from '@shared/types'
 import { type Ctx, parse, requireAdmin } from './context'
 import { audit, notify } from './log'
@@ -52,7 +52,7 @@ export function createUser(
 ): SessionUser {
   if (one(ctx.db, 'SELECT 1 FROM users WHERE email = ?', input.email)) {
     throw new AppError('CONFLICT', 'An account with that email already exists.', {
-      email: 'This email is already registered. Try logging in instead.'
+      email: ctx.user ? 'An account already uses this email.' : 'This email is already registered. Try logging in instead.'
     })
   }
   return tx(ctx.db, () => {
@@ -71,6 +71,16 @@ export function createUser(
     return user
   })
 }
+
+const welcome = (ctx: Ctx, user: SessionUser): void =>
+  notify(
+    ctx.db,
+    ctx.now(),
+    user.id,
+    'welcome',
+    'Welcome to Turnout!',
+    `Hi ${user.fullName},\n\nThanks for joining. Add your skills and availability on your profile so we can recommend shifts that fit you.`
+  )
 
 /** Public sign-up. Always creates a volunteer, so nobody can make themselves an admin. */
 export function signup(ctx: Ctx, input: unknown): SessionUser {
@@ -94,14 +104,7 @@ export function signup(ctx: Ctx, input: unknown): SessionUser {
         FREE_DAY.end
       )
     }
-    notify(
-      ctx.db,
-      ctx.now(),
-      user.id,
-      'welcome',
-      'Welcome to Turnout!',
-      `Hi ${user.fullName},\n\nThanks for joining. Add your skills and availability on your profile so we can recommend shifts that fit you.`
-    )
+    welcome(ctx, user)
     audit(ctx.db, ctx.now(), user.id, 'signup', 'user', user.id)
   })
 }
@@ -117,6 +120,17 @@ export function login(ctx: Ctx, input: unknown): SessionUser {
     throw new AppError('UNAUTHORIZED', message, { password: message })
   }
   return toSession(user)
+}
+
+/** A coordinator adds someone who can't make their own account. The coordinator picks the first password and tells them. */
+export function addVolunteer(ctx: Ctx, input: unknown): SessionUser {
+  const actor = requireAdmin(ctx)
+  const data = parse(addVolunteerSchema, input)
+  return createUser(ctx, data, 'volunteer', (user) => {
+    run(ctx.db, 'UPDATE volunteer_profiles SET phone = ? WHERE user_id = ?', data.phone, user.id)
+    welcome(ctx, user)
+    audit(ctx.db, ctx.now(), actor.id, 'add_volunteer', 'user', user.id, `${user.fullName}, ${user.email}`)
+  })
 }
 
 export function createAdmin(ctx: Ctx, input: unknown): SessionUser {

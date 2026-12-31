@@ -3,6 +3,8 @@
  * (no negative hours, end after start) so bad data can't get in even if
  * a bug skips the service-layer checks.
  */
+export const SCHEMA_VERSION = 1 // raise it when you add a table or column: backups carry it, and an older Turnout refuses a newer one
+
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id            INTEGER PRIMARY KEY,
@@ -124,7 +126,7 @@ CREATE TABLE IF NOT EXISTS certificates (
   organization   TEXT
 );
 
--- Install-wide settings (the organization's name). Not demo data, so a demo reset keeps them.
+-- Install-wide settings: the organization's name and contact, and whether this is the example.
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL

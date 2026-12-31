@@ -22,16 +22,16 @@ const menu = async (item: string): Promise<void> => {
 const nav = (name: string) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name })
 const leaving = () => page.getByRole('alertdialog', { name: 'Leave without saving?' })
 
-test('a half-filled activity asks before it is lost, and saving it says what to do next', async () => {
+test('a half-filled shift asks before it is lost, and saving it says what to do next', async () => {
   await as('coordinator')
-  await nav('Activities').click()
-  await page.getByRole('link', { name: 'New activity' }).first().click()
+  await nav('Shifts').click()
+  await page.getByRole('link', { name: 'New shift' }).first().click()
   // Nothing typed, nothing to ask about.
   await nav('Reports').click()
   await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible()
 
   await page.evaluate(() => (window.location.hash = '#/admin/activities/new'))
-  const title = page.getByLabel('Activity name')
+  const title = page.getByLabel('Shift name')
   await title.fill('Park Bench Painting')
   await nav('Reports').click()
   await expect(leaving()).toBeVisible()
@@ -50,8 +50,8 @@ test('a half-filled activity asks before it is lost, and saving it says what to 
   await page.getByLabel('Date', { exact: true }).fill('2099-05-02')
   await page.getByRole('combobox', { name: 'Type' }).click()
   await page.getByRole('option', { name: 'Environmental' }).click()
-  await page.getByRole('button', { name: /^Create activity/ }).click()
-  await expect(page.getByText('Activity created. Volunteers can sign up now.')).toBeVisible()
+  await page.getByRole('button', { name: /^Create shift/ }).click()
+  await expect(page.getByText('Shift created. Volunteers can sign up now.')).toBeVisible()
   await shot(page, '41-activity-created')
   // Saved, so leaving is free again.
   await nav('Reports').click()

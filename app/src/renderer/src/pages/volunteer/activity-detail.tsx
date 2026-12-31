@@ -2,6 +2,7 @@
 import { Link, useLocation, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { CalendarButton, SignupButton } from '@/components/activity'
+import { ShiftContact } from '@/components/contact'
 import { usePull } from '@/components/pull-tab'
 import { Loader } from '@/components/page'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,7 @@ import { closedLabel, fmtRange, spotsLabel } from '@/lib/format'
 import { useQuery } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 import type { Activity, Recommendation } from '@shared/types'
-import { DateMark, FlyerPrint, Masthead, Page, Reasons, Panel, TearTabs, landing, spotsText, standing } from '@/components/kit'
+import { DateMark, FlyerPrint, Masthead, Page, Reasons, Panel, TearTabs, landing, spotsText, standing, useBack } from '@/components/kit'
 
 function ActivityFlyer({ a, reload }: { a: Activity; reload: () => Promise<unknown> }): React.JSX.Element {
   const closed = closedLabel(a)
@@ -61,6 +62,7 @@ function Notes({ a, match }: { a: Activity; match?: Recommendation }): React.JSX
         </>
       )}
       <WhoIsGoing a={a} />
+      {a.mySignup === 'confirmed' && <ShiftContact className="mt-7" />}
     </Panel>
   )
 }
@@ -76,14 +78,19 @@ export function ActivityDetail(): React.JSX.Element {
   const reload = async (): Promise<void> => {
     await Promise.all([fetched.reload(), home.reload()])
   }
+  const back = useBack()
   // The flyer is what travels; the words around it take the page's usual short fade.
   const around = preview ? 'animate-page' : undefined
   return (
     <Page>
       <Masthead
-        title={a?.title ?? 'Activity'}
+        title={a?.title ?? 'Shift'}
         className={around}
-        actions={<Button variant="outline" asChild><Link to="/activities"><ArrowLeft aria-hidden /> Find a shift</Link></Button>}
+        actions={(
+          <Button variant="outline" asChild>
+            <Link to="/activities" onClick={(e) => { if (back(e.detail === 0)) e.preventDefault() }}><ArrowLeft aria-hidden /> Back</Link>
+          </Button>
+        )}
       />
       <Loader query={{ ...fetched, data: a }} skeleton="form">
         {(activity) => (

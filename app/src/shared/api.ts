@@ -6,6 +6,7 @@
  */
 import type {
   AccountInput,
+  AddVolunteerInput,
   ActivityFilter,
   ActivityInput,
   ChangePasswordInput,
@@ -23,7 +24,9 @@ import type {
 import type {
   Activity,
   AuditEntry,
+  BackupSummary,
   Certificate,
+  Contact,
   HourLog,
   HoursReport,
   ImpactStats,
@@ -78,7 +81,8 @@ export interface ApiMap {
   'hours.mine': { in: void; out: HourLog[] }
   'hours.loggable': { in: void; out: LoggableShift[] }
   'hours.forReview': { in: 'pending' | 'approved' | 'rejected'; out: HourLog[] }
-  'hours.review': { in: ReviewHoursInput; out: { updated: number } }
+  'hours.review': { in: ReviewHoursInput; out: { updated: number; undoId?: number } }
+  'hours.undoApproval': { in: number; out: null }
   'hours.reopen': { in: ReopenHoursInput; out: null }
 
   // Profiles and directory
@@ -88,6 +92,7 @@ export interface ApiMap {
   'volunteers.search': { in: VolunteerSearch; out: VolunteerSummary[] }
   'volunteers.suggest': { in: number; out: VolunteerSuggestion[] }
   'volunteers.invite': { in: { activityId: number; userId: number }; out: null }
+  'volunteers.add': { in: AddVolunteerInput; out: SessionUser }
   'volunteers.resetPassword': { in: ResetPasswordInput; out: null }
   'volunteers.get': { in: number; out: VolunteerDetail }
 
@@ -109,6 +114,15 @@ export interface ApiMap {
   // Organization
   'org.get': { in: void; out: string }
   'org.update': { in: { name: string }; out: string }
+  'org.contact': { in: void; out: Contact }
+  'org.setContact': { in: Contact; out: Contact }
+
+  // Backup. The main process's own dialog picks the file, and the UI never sends or sees a path to open.
+  'backup.save': { in: void; out: { saved: boolean; path?: string } }
+  /** Null when the dialog was closed. copiesDir: where what's here now will be kept, or null when there is nothing to keep. */
+  'backup.pick': { in: void; out: (BackupSummary & { copiesDir: string | null }) | null }
+  /** Restores the last picked file and logs everyone out. */
+  'backup.restore': { in: void; out: { orgName: string } }
 
   // Demo
   'demo.reset': { in: void; out: null }

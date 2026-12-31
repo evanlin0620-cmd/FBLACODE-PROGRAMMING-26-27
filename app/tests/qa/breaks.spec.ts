@@ -12,14 +12,12 @@ import { join } from 'node:path'
 import { call, settled, signIn, signOut, start, wanted } from './scale-app'
 
 const OUT = join(__dirname, 'out', 'breaks')
-const MODES = ['worst', 'empty', 'demo'] as const
-const SIZES = [
-  [960, 640],
-  [1280, 800]
-] as const
+// MODES=people,one and SIZES=640x400,853x533 (1280x800 at 200% and 150% zoom) try the rest; the plain command runs these.
+const MODES = process.env.MODES?.split(',') ?? ['worst', 'empty', 'demo']
+const SIZES = (process.env.SIZES ?? '960x640,1280x800').split(',').map((s) => s.split('x').map(Number) as [number, number])
 
 const VOLUNTEER = ['/dashboard', '/activities', '/activities/:a', '/shifts', '/hours', '/certificate', '/profile', '/notifications', '/help', '/account']
-const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/certificates/:c', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications', '/account']
+const ADMIN = ['/admin', '/admin/activities', '/admin/activities/new', '/admin/activities/:a', '/admin/activities/:u', '/admin/approvals', '/admin/volunteers', '/admin/volunteers/:v', '/admin/reports', '/admin/certificates/:c', '/admin/outbox', '/admin/audit', '/admin/settings', '/notifications', '/account']
 
 interface Finding {
   kind: string
@@ -42,7 +40,7 @@ function probe(): Finding[] {
     const s = getComputedStyle(el)
     return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0
   }
-  const root = document.querySelector('[role="dialog"]') ?? document.querySelector('main') ?? document.body
+  const root = document.querySelector('[role="dialog"],[role="alertdialog"]') ?? document.querySelector('main') ?? document.body
   const all = [...root.querySelectorAll('*')].filter(visible)
   /** The nearest ancestor that clips or scrolls; content past it is cut or scrollable, not spilled. */
   const clipper = (el: Element): Element | null => {
@@ -137,7 +135,7 @@ function probe(): Finding[] {
   if (text.includes('load this page.')) out.push({ kind: 'load-failed', where: 'page', text: 'the error panel is showing' })
   for (const m of text.matchAll(/\b(NaN|undefined|null|\[object Object\]|Invalid Date|Infinity)\b/g))
     out.push({ kind: 'raw-value', where: 'text', text: text.slice(Math.max(0, m.index! - 30), m.index! + 30) })
-  for (const m of text.matchAll(/(?<![\d.,])1 (spots|hours|volunteers|members|shifts|people|entries|activities|approvals|days|weeks|notifications|names|skills|emails|logs|sign-ups|signups|results|waitlisted|items|goals)\b/gi))
+  for (const m of text.matchAll(/(?<![\d.,])1 (spots|hours|volunteers|members|shifts|people|entries|activities|approvals|days|weeks|notifications|names|skills|emails|messages|logs|sign-ups|signups|results|waitlisted|items|goals)\b/gi))
     out.push({ kind: 'plural', where: 'text', text: text.slice(Math.max(0, m.index! - 20), m.index! + 25) })
   for (const m of text.matchAll(/(?<![\d.,])0 (spot|hour|volunteer|shift|person|entry|activity|approval|day|notification|skill|result)\b(?!s)/gi))
     out.push({ kind: 'plural', where: 'text', text: text.slice(Math.max(0, m.index! - 20), m.index! + 25) })
@@ -204,10 +202,11 @@ test('break-ui sweep @breaks', async () => {
   ] as const) {
     await go(page, 'demo', '/login')
     await signIn(page, email, password)
-    const acts = (await call(page, 'activities.list', role === 'admin' ? { includePast: true } : {})).data as { id: number }[]
+    const acts = (await call(page, 'activities.list', role === 'admin' ? { includePast: true } : {})).data as { id: number; startAt: string }[]
+    const upcoming = acts.find((a) => new Date(a.startAt).getTime() > Date.now()) // its page also lists suggested volunteers
     const vols = role === 'admin' ? ((await call(page, 'volunteers.search', { q: 'maria' })).data as { userId: number }[]) : []
     if (role === 'volunteer') certificate = ((await call(page, 'certificates.issue')).data as { code: string }).code
-    for (const r of routes) await sweep(role, r.replace(':a', String(acts[0].id)).replace(':v', String(vols[0]?.userId)).replace(':c', certificate))
+    for (const r of routes) await sweep(role, r.replace(':a', String(acts[0].id)).replace(':u', String(upcoming?.id)).replace(':v', String(vols[0]?.userId)).replace(':c', certificate))
     const menu: [string, (p: Page) => Promise<unknown>] = ['menu', (p) => p.getByRole('button', { name: /^Account menu/ }).click()]
     if (role === 'volunteer') {
       await sweep(role, '/dashboard', ['sheet', (p) => p.locator('main button[data-mini]').first().click({ timeout: 3000 }), 'needs-data'])
@@ -223,8 +222,19 @@ test('break-ui sweep @breaks', async () => {
         await p.getByRole('button', { name: /^Send back / }).first().click({ timeout: 3000 })
         await p.locator('[data-log] form').getByRole('button', { name: 'Send back' }).click()
       }, 'needs-data'])
-      await sweep(role, '/admin/activities/new', ['errors', (p) => p.getByRole('button', { name: 'Create activity' }).click()])
+      await sweep(role, '/admin/activities/new', ['errors', (p) => p.getByRole('button', { name: 'Create shift' }).click()])
       await sweep(role, '/admin', menu)
+      await sweep(role, '/admin/volunteers', ['add', (p) => p.getByRole('button', { name: 'Add volunteer' }).click()])
+      const file = join(dir, 'saved.turnout')
+      await s.app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog
+        dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [filePath] })) as typeof dialog.showOpenDialog
+      }, file)
+      await call(page, 'backup.save')
+      await sweep(role, '/admin/settings', ['restore', async (p) => {
+        await p.getByRole('button', { name: 'Restore a backup' }).click()
+        await p.getByRole('alertdialog').waitFor()
+      }, 'needs-data'])
     }
     await go(page, 'demo', role === 'admin' ? '/admin' : '/dashboard')
     await signOut(page)

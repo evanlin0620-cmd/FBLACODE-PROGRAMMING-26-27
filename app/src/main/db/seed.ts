@@ -63,11 +63,12 @@ const ACTIVITIES: { title: string; type: string; description: string; location: 
   { title: UNFILLED, type: 'Health', description: 'Greet donors, help with the forms, and hand out snacks afterwards.', location: 'Riverside Community Hall', day: 10, hour: 10, length: 3, capacity: 6, skills: ['Spanish translator', 'First aid / CPR'] }
 ]
 
-/** Deletes every row except the settings. Call it inside a transaction. */
+/** Every table, each one after the tables it points to, so rows can be added in this order and deleted in reverse. */
+export const DATA_TABLES = ['settings', 'users', 'skills', 'volunteer_profiles', 'volunteer_skills', 'availability', 'activities', 'activity_skills', 'signups', 'invites', 'hour_logs', 'notifications', 'certificates', 'audit_log']
+
+/** Deletes every row, settings included. Call it inside a transaction. */
 export function clearData(db: Db): void {
-  for (const t of ['audit_log', 'certificates', 'notifications', 'hour_logs', 'invites', 'signups', 'activity_skills', 'activities', 'availability', 'volunteer_skills', 'volunteer_profiles', 'skills', 'users']) {
-    db.exec(`DELETE FROM ${t}`)
-  }
+  for (const t of DATA_TABLES.toReversed()) db.exec(`DELETE FROM ${t}`)
 }
 
 /** Adds the starter skills and returns their ids by name. Call it inside a transaction. */
@@ -186,6 +187,9 @@ export function seedDemo(db: Db, now: Date = new Date()): void {
     const put = "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
     run(db, put, 'org_name', EXAMPLE_ORGANIZATION)
     run(db, put, 'example_data', '1')
+    run(db, put, 'contact_name', 'Dana Whitfield')
+    run(db, put, 'contact_phone', '(555) 555-0142')
+    run(db, put, 'contact_email', DEMO_ADMIN.email)
     run(db, 'INSERT INTO audit_log (actor_id, action, entity, entity_id, detail, at) VALUES (?, ?, ?, ?, ?, ?)', adminId, 'seed', 'system', null, 'Loaded demo data', nowStamp)
   })
 }

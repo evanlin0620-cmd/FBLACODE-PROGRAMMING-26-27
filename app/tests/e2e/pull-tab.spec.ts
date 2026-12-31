@@ -106,6 +106,64 @@ test('a short pull, pushing the tab back and Escape all leave you signed out of 
   await putBack(a)
 })
 
+test('a click on the tab signs you up, and a double click does it once', async () => {
+  await open('#/activities', 'Find a shift')
+  const a = await tabShift()
+  await strip().locator('span').dblclick()
+  await expect(page.getByText(`You’re signed up for ${a.title}.`)).toBeVisible()
+  await expect.poll(() => shift(a.id)).toMatchObject({ mySignup: 'confirmed', confirmed: a.confirmed + 1 })
+})
+
+test('the second half of a double click never cancels, and a cancel shows everywhere with an Undo that survives a page change', async () => {
+  await page.locator('[data-nav="/activities"]').click()
+  const button = page.getByRole('button', { name: /^Sign up for / }).first()
+  const title = (await button.getAttribute('aria-label'))!.replace('Sign up for ', '')
+  const box = (await button.boundingBox())!
+  const press = (): Promise<void> => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await press()
+  await expect(page.getByRole('button', { name: `Cancel sign-up for ${title}` })).toBeVisible()
+  await press()
+  await expect(page.getByRole('button', { name: `Cancel sign-up for ${title}` })).toBeVisible()
+  await page.waitForTimeout(800)
+  await press()
+  await expect(page.getByRole('button', { name: `Undo: keep ${title}` })).toBeVisible()
+  await expect(page.locator('main .flyer').filter({ hasText: title }).getByText('You cancelled')).toBeVisible()
+
+  const heading = page.getByRole('heading', { level: 1 })
+  await page.locator('[data-nav="/shifts"]').click()
+  await expect(page.locator('main li').filter({ hasText: title })).toContainText('You cancelled')
+  const count = Number.parseInt(await heading.innerText())
+  await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click()
+  await expect(heading).toHaveText(new RegExp(`^${count + 1} shifts`))
+})
+
+test('Back returns to the same search and scroll, by the button, Alt+Left and the mouse', async () => {
+  await page.locator('[data-nav="/activities"]').click()
+  await page.getByLabel('Search shifts').fill('e')
+  const main = page.locator('#main')
+  await expect(page.locator('main .flyer').nth(5)).toBeVisible()
+  await main.evaluate((m) => m.scrollTo(0, 500))
+  const top = (): Promise<number> => main.evaluate((m) => m.scrollTop)
+  const at = await top()
+  expect(at).toBeGreaterThan(0)
+  const ways = [
+    () => main.getByRole('link', { name: 'Back', exact: true }).click(),
+    () => page.keyboard.press('Alt+ArrowLeft'),
+    () => page.evaluate(() => void window.dispatchEvent(new MouseEvent('mouseup', { button: 3, cancelable: true })))
+  ]
+  for (const back of ways) {
+    // By script: Playwright's own click would scroll the page first.
+    await page.locator('main [data-flyer-link]').nth(4).evaluate((a: HTMLElement) => a.click())
+    await expect(main.getByRole('link', { name: 'Back', exact: true })).toBeVisible()
+    await back()
+    await expect(page).toHaveTitle('Find a shift · Turnout')
+    await expect(page.getByLabel('Search shifts')).toHaveValue('e')
+    await expect.poll(top).toBe(at)
+  }
+  await page.locator('[data-nav="/activities"]').click()
+  await expect(page.getByLabel('Search shifts')).toHaveValue('')
+})
+
 test('signing up by keyboard keeps the focus on the button that replaced Sign up', async () => {
   await open('#/activities', 'Find a shift')
   const button = page.getByRole('button', { name: /^Sign up for / }).first()
@@ -147,4 +205,38 @@ test('the page never flashes in a view transition: only its new picture shows, a
   await link.click()
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   expect(await seen(), 'opening a flyer').toEqual(calm)
+})
+
+test('swapping shifts: signing up for one at the same time sends the cancel that was waiting for Undo', async () => {
+  const call = (name: string, input?: unknown): Promise<unknown> =>
+    page.evaluate(async ([n, i]) => (await (window as unknown as Bridge).api.call(n as string, i)).data, [name, input] as const)
+  // A second shift at the Coat Drive's time, made by the coordinator.
+  await call('auth.logout')
+  await page.reload()
+  await page.getByRole('button', { name: 'A coordinator', exact: true }).click()
+  await expect(page).toHaveTitle('Home · Turnout')
+  const coat = ((await call('activities.list', { q: 'Coat Drive' })) as (Shift & { startAt: string; endAt: string })[])[0]!
+  await call('activities.create', {
+    title: 'Scarf Table', type: 'Event Support', description: 'Hand out scarves by the door.', location: 'Riverside Community Hall',
+    startAt: coat.startAt, endAt: coat.endAt, capacity: 4, skillIds: []
+  })
+  await call('auth.logout')
+  await page.reload()
+  await page.getByRole('button', { name: 'A volunteer', exact: true }).click()
+  await expect(page).toHaveTitle('Home · Turnout')
+
+  await open('#/activities', 'Find a shift')
+  // The longer button must stay under the pointer: it once wrapped, and a slow double click opened the shift.
+  const join = page.getByRole('button', { name: 'Sign up for Coat Drive' })
+  await join.scrollIntoViewIfNeeded()
+  const box = (await join.boundingBox())!
+  for (const wait of [300, 800]) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForTimeout(wait)
+  }
+  await expect(page).toHaveTitle('Find a shift · Turnout')
+  await page.getByRole('button', { name: 'Cancel sign-up for Coat Drive' }).click()
+  await page.getByRole('button', { name: 'Sign up for Scarf Table' }).click()
+  await expect(page.getByText('You’re signed up for Scarf Table.')).toBeVisible()
+  expect((await shift(coat.id)).mySignup).not.toBe('confirmed')
 })

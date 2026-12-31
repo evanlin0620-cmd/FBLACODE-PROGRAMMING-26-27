@@ -4,11 +4,11 @@
  * screen is tested through the same boundary real data uses. Values stay inside the limits in
  * shared/schemas.ts (names 80, titles 100, locations 200, notes 500, 10 skills per activity).
  */
-export type DataMode = 'demo' | 'worst' | 'empty'
+export type DataMode = 'demo' | 'worst' | 'people' | 'one' | 'empty'
 
 export function dataMode(): DataMode {
   const m = new URLSearchParams(location.search).get('data')
-  return m === 'worst' || m === 'empty' ? m : 'demo'
+  return m === 'worst' || m === 'people' || m === 'one' || m === 'empty' ? m : 'demo'
 }
 
 const LONG_TITLE = 'Riverside Community Garden Spring Planting, Mulching & Raised-Bed Repair Day (All Ages)'
@@ -53,10 +53,59 @@ function worst(o: Obj, i: number): Obj {
   return o
 }
 
-function walk(v: unknown, i: number): unknown {
-  if (Array.isArray(v)) return v.map((x, j) => walk(x, j))
+function walk(v: unknown, i: number, change = worst): unknown {
+  if (Array.isArray(v)) return v.map((x, j) => walk(x, j, change))
   if (!v || typeof v !== 'object') return v
-  return worst(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, i)])), i)
+  return change(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, i, change)])), i)
+}
+
+/** Names, places and contacts real people have: other scripts, right-to-left, emoji, suffixes, one word, lowercase. */
+const PEOPLE = [
+  'نور الهدى عبد الرحمن',
+  'Christopher Alexander Montgomery III',
+  '🦊 Fox Hollis',
+  'Jo',
+  'Đặng Thị Ngọc Hân',
+  '王秀英',
+  'dana',
+  'Seán O’Brien-Ó Súilleabháin',
+  'María José de la Cruz y Fernández',
+  'Bartholomew Featherstonehaugh-Cholmondeley'
+]
+const EMAILS = [LONG_EMAIL, 'a@b.test', 'first.last+volunteer-signups@sub.department.region.example.test']
+const TITLES = ['مساعدة في توزيع الطعام', 'Benachrichtigungseinstellungen-Workshop für Neuankömmlinge', 'Run', 'Cooking & <b>Serving</b> &amp; Clean-up 🍲', '王秀英社区中心午餐服务']
+export const LONG_ORG = 'Northern Virginia Regional Coalition for Refugee & Immigrant Family Services Inc'
+const people = (i: number): string => PEOPLE[i % PEOPLE.length]!
+
+/** The "Real people" mode. Fields worst() never reaches (contact, backup, Find people, the organization) are here too. */
+function real(o: Obj, i: number): Obj {
+  const out = { ...o }
+  if ('coordinators' in o) return { ...o, orgName: LONG_ORG, volunteers: 2184, shifts: 12845, coordinators: [LONG_EMAIL, 'first.last+volunteer-signups@sub.department.region.example.test', 'jo@example.org', 'a@b.test', 'aleksandra.wisniewska-kowalczyk@riverside-community.example.org'] }
+  if ('phone' in o && 'name' in o) return { name: 'María José de la Cruz y Fernández', phone: '+44 (0)20 7946 0958', email: LONG_EMAIL }
+  if ('orgName' in o) out.orgName = LONG_ORG
+  if ('organization' in o) out.organization = LONG_ORG
+  if ('fullName' in o) out.fullName = people(i)
+  if ('volunteerName' in o) out.volunteerName = people(i)
+  if ('actorName' in o) out.actorName = people(i)
+  if ('plan' in o && i % 2 === 0) out.plan = 'by bus, with two friends from the Tuesday running club (one uses a wheelchair)'
+  if ('email' in o) out.email = EMAILS[i % 3]
+  if ('fit' in o) {
+    out.skills = i % 2 ? [] : TEN_SKILLS
+    out.availability = i % 2 ? [] : [0, 1, 2, 3, 4, 5, 6].flatMap((weekday) => [{ weekday, start: '08:15', end: '11:45' }, { weekday, start: '13:15', end: '20:45' }])
+  }
+  if ('capacity' in o && 'startAt' in o) out.title = TITLES[i % TITLES.length]
+  if ('activityTitle' in o) out.activityTitle = TITLES[i % TITLES.length]
+  if ('description' in o) out.description = 'Line one\n\nLine two with a link https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved\n- bring gloves'
+  if ('bio' in o) out.bio = 'I like dogs 🐕 & <i>long</i> walks. https://example.com/people/aleksandra-wisniewska-kowalczyk/volunteering/2026'
+  if ('name' in o && 'hours' in o) out.name = people(i)
+  return out
+}
+
+/** Exactly one of everything: every list cut to its first item, every count 1. */
+function single(v: unknown): unknown {
+  if (Array.isArray(v)) return v.slice(0, 1).map(single)
+  if (!v || typeof v !== 'object') return v
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, [...COUNTS, 'hours', 'confirmed', 'capacity', 'waitlisted', 'volunteers', 'shifts', 'shiftHours', 'maxHours', 'upcomingShifts'].includes(k) && typeof x === 'number' ? 1 : single(x)]))
 }
 
 const COUNTS = ['approvedHours', 'pendingHours', 'unread', 'totalApprovedHours', 'volunteerCount', 'upcomingActivities', 'openSpots', 'pendingApprovals', 'totalHours']
@@ -71,5 +120,7 @@ function empty(v: unknown): unknown {
 export function applyDataMode<T>(name: string, data: T): T {
   const mode = dataMode()
   if (mode === 'demo' || (mode === 'empty' && name.startsWith('auth.'))) return data // an empty session would log you out
+  if (mode === 'people') return (name === 'org.get' ? LONG_ORG : walk(data, 0, real)) as T
+  if (mode === 'one') return (name.startsWith('auth.') ? data : single(data)) as T
   return (mode === 'worst' ? walk(data, 0) : empty(data)) as T
 }

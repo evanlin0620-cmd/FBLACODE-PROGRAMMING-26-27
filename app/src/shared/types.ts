@@ -25,6 +25,26 @@ export interface SetupStatus {
   orgName: string
 }
 
+/** Who volunteers reach when they are late or can't come. All '' until a coordinator fills it in. */
+export interface Contact {
+  name: string
+  phone: string
+  email: string
+}
+
+/** What is in a backup file, shown before it replaces anything. */
+export interface BackupSummary {
+  orgName: string
+  /** Their sign-in emails: after a restore, only accounts in the backup work. */
+  coordinators: string[]
+  volunteers: number
+  shifts: number
+  savedAt: string // "YYYY-MM-DDTHH:mm"
+}
+
+/** How long an approval can be taken back from its message. */
+export const UNDO_APPROVAL_MS = 15_000
+
 /** Categories an activity can belong to. Also used as volunteer "interests". */
 export const ACTIVITY_TYPES = [
   'Food Bank',
@@ -122,6 +142,7 @@ export interface HourLog {
   activityTitle: string
   activityType: ActivityType
   date: string // "YYYY-MM-DD" of the shift
+  shiftHours: number
   hours: number
   note: string
   status: HourStatus
@@ -168,13 +189,16 @@ export interface Factor {
 export interface VolunteerSuggestion {
   userId: number
   fullName: string
-  score: number // 0-100, same rules as a volunteer's own recommendations
-  note: string // the strongest reason, in the volunteer-facing wording
+  fit: 'full' | 'partial' | 'unknown' | 'outside'
+  availability: AvailabilityBlock[]
+  skills: string[]
+  interested: boolean
   invited: boolean
 }
 
 export interface Recommendation {
   activity: Activity
+  fallbackReason?: string
   score: number // 0-100
   reasons: string[]
   factors: Factor[]

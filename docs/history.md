@@ -2,6 +2,36 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## The critique's 19 findings, three features and one word, 2026-12-29
+
+- **Asked for:** fix the critique's bugs, finding people and design problems; build a coordinator contact, adding volunteers by hand, and backup and restore; commit the redesign first.
+- **Why no percentage in Find people:** it gave 70% to someone who wasn't free that day. Free times in words let the coordinator judge.
+- **Why "shift":** the app said activity, shift and flyer for one thing. "Type" is the category.
+- **Why messages moved to the foot of the sidebar:** at the bottom right they covered buttons on the flyers.
+- **The critic after building** found, all fixed: a restore gave no warning that only the backup's sign-ins work; a slow double click on Sign up opened the shift, because the longer button wrapped to a new line; a shift at the same time couldn't be picked while a cancel waited for Undo; a double click hid a new volunteer's password; trying many backups deleted the copy of the real data (copies under 30 days old now stay); and four small ones.
+
+The parts it replaced in `handoff.md`:
+
+### State
+
+The redesign below and the tests for it are **not committed**: nothing since `2eeaa6f` is. Ask the user before committing. `prototypes/ui-2026-12-27/shots` is 54 MB of screenshots; leave it out of the commit or shrink it first.
+
+Checks, from `app/`, run on 2026-12-28 on the redesign:
+
+| Check | Result | Took |
+|---|---|---|
+| `npm run check` (types, 200 unit tests, lint) | passes | 12 s |
+| `npm run test:e2e` | 20 passed | 40 s |
+| `npm run test:qa` | 16 passed | 63 s |
+| `npm run test:breaks` | 0 breaks | 72 s |
+| `npm run test:gate` | passes: 0 findings in 180 states | 6 min |
+
+**Critique, 2026-12-29:** eight fresh critics reviewed this design. Ranked findings, none fixed yet, are in `docs/qa/redesign-critique-2026-12-29.md`; the user is choosing.
+
+Known: Back from a shift page returns to the top of Find a shift, not to where you were. A message at the bottom right can cover part of a flyer for a few seconds. A single 40-letter surname still splits on a certificate.
+
+Ideas not built: Back keeps your place and filters, and the flyer flies back to it; the flyer picked at sign-up flies into Home; Undo on the waitlist message; a "needs people" filter in Activities; Sign up visible without scrolling at 960×640.
+
 ## The old look and motion blended back in, 2026-12-28
 
 - **Asked for:** bring back the old visuals and animations and blend them with Settled. Opus and Astra built the hard parts, Sol the documents.

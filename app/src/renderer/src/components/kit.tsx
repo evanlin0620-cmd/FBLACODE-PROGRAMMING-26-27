@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 /** The pieces every screen is built from. DESIGN.md says when to use which. */
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Check } from 'lucide-react'
 import { SignupButton } from '@/components/activity'
@@ -8,6 +8,8 @@ import { PullTab, usePull, type Pull } from '@/components/pull-tab'
 import { TYPE_STYLE } from '@/lib/activity-style'
 import { closedLabel, fmtHours, fmtRange, fmtTime, today, spotsLabel } from '@/lib/format'
 import { usePageTitle } from '@/lib/hooks'
+import { motionMs } from '@/lib/motion'
+import { unsaved } from '@/lib/unsaved'
 import { cn, withViewTransition } from '@/lib/utils'
 import { toStamp } from '@shared/time'
 import { timeWarning, topReason } from '@shared/recommendations'
@@ -330,6 +332,9 @@ export function TearTabs({
           <span className="pull-tab">
             <span className="tear-strip grid place-items-center text-xs font-semibold" data-mine>You</span>
           </span>
+        ) : pull.a.mySignup === 'cancelled' ? (
+          // Yours until a moment ago: free, but not to pull while the cancel can still be undone.
+          <span className="pull-tab"><span className="tear-strip" /></span>
         ) : (
           <PullTab pull={pull} height={height} emerges={was} />
         ))}
@@ -371,6 +376,7 @@ export function FlyerPrint({ type }: { type: ActivityType }): React.JSX.Element 
 export function standing(a: FlyerShift): string | undefined {
   if (a.mySignup === 'confirmed') return 'You’re in'
   if (a.mySignup === 'waitlisted') return `#${a.myWaitlistPosition ?? '?'} on the waitlist`
+  if (a.mySignup === 'cancelled') return 'You cancelled' // still waiting for Undo
   return undefined
 }
 
@@ -380,6 +386,13 @@ export const spotsText = (a: FlyerShift): string =>
 
 /** The flyer on a shift's own page: where a flyer opened from a list lands. The `shared` class times it (260ms). */
 export const landing = { viewTransitionName: 'flyer', viewTransitionClass: 'shared', '--print-name': 'flyer-print' } as React.CSSProperties
+
+/** Names a flyer for one trip. The print stays square even when the paper grows wider than it grows tall. */
+function nameFlyer(el: HTMLElement | null | undefined, on: boolean): void {
+  for (const [k, v] of [['view-transition-name', 'flyer'], ['view-transition-class', 'shared'], ['--print-name', 'flyer-print']] as const)
+    if (on) el?.style.setProperty(k, v)
+    else el?.style.removeProperty(k)
+}
 
 /**
  * Opens a shift's page with its flyer travelling there. The page draws at once from this copy of the shift
@@ -392,15 +405,57 @@ export function useFlight(): (e: MouseEvent<HTMLElement>, to: string, a: Activit
     e.preventDefault()
     // Only this flyer is named, and only for the trip: with a name on each, its neighbours hung in the air over the new page.
     const from = e.currentTarget.closest<HTMLElement>('.flyer')
-    from?.style.setProperty('view-transition-name', 'flyer')
-    from?.style.setProperty('view-transition-class', 'shared')
-    // Keep the print square even when the paper grows wider than it grows tall.
-    from?.style.setProperty('--print-name', 'flyer-print')
+    nameFlyer(from, true)
     withViewTransition(async () => {
       await navigate(to, { state: { preview: a }, flushSync: true })
-      from?.style.removeProperty('view-transition-name')
-      from?.style.removeProperty('--print-name')
+      nameFlyer(from, false)
     })
+  }
+}
+
+/**
+ * One step back, for a Back button, Alt+Left and the mouse's back button. A flyer that landed on this page
+ * (`landing`) flies back to its place in the list if that is on screen. `swap`: just go, for the keyboard.
+ * Says false when there is nothing to go back to.
+ */
+export function useBack(): (swap: boolean) => boolean {
+  const navigate = useNavigate()
+  return (swap) => {
+    if (!((window.history.state as { idx?: number } | null)?.idx)) return false
+    const main = document.getElementById('main')
+    const id = /\/activities\/(\d+)$/.exec(window.location.hash)?.[1]
+    // An unsaved form asks first, so the page may not change at all.
+    if (swap || !main || !id || unsaved.ask || !main.querySelector('[style*="view-transition-name: flyer"]')) {
+      void navigate(-1)
+      return true
+    }
+    const old = main.firstElementChild
+    const t = withViewTransition(async () => {
+      // The list has to be loaded, and the shell has to have scrolled it back, before its picture is taken.
+      await new Promise<void>((done) => {
+        const o = new MutationObserver(() => {
+          if (main.firstElementChild !== old && !main.querySelector('[aria-label="Loading"]')) end()
+        })
+        const end = (): void => {
+          o.disconnect()
+          done()
+        }
+        o.observe(main, { childList: true, subtree: true })
+        setTimeout(end, motionMs('view-transition-cap'))
+        void navigate(-1)
+      })
+      const flyer = [...main.querySelectorAll(`a[href$="/activities/${id}"]`)]
+        .map((link) => link.closest<HTMLElement>('.flyer'))
+        .find((el) => {
+          const r = el?.getBoundingClientRect()
+          return r && r.bottom > 0 && r.top < window.innerHeight
+        })
+      if (!flyer) return t?.skipTransition()
+      main.firstElementChild?.classList.remove('animate-page') // the flight is the motion
+      nameFlyer(flyer, true)
+      void t?.finished.finally(() => nameFlyer(flyer, false))
+    })
+    return true
   }
 }
 
@@ -448,7 +503,7 @@ export function Flyer({
         <FlyerPrint type={a.type} />
         <DateMark stamp={a.startAt} size="clamp(3.5rem, 28cqw, 5rem)" className="pt-1" />
         <span className="sr-only">{a.type}</span>
-        <H className="type-name mt-6 [overflow-wrap:anywhere]">
+        <H className="type-name mt-5 [overflow-wrap:anywhere] max-lg:mt-4">
           {to ? (
             <Link
               to={to}
@@ -466,13 +521,14 @@ export function Flyer({
         <p className="mt-2 text-sm tabular-nums">{a.endAt ? fmtRange(a.startAt, a.endAt) : fmtTime(a.startAt)}</p>
         {a.location && <p title={a.location} className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{a.location}</p>}
         {children && <div className="mt-3 min-w-0 text-sm">{children}</div>}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-6">
+        {/* Never wraps: a longer button would move from under the pointer, and a second click would open the shift. */}
+        <div className="mt-auto flex items-center justify-between gap-x-3 pt-6 max-lg:pt-4">
           {/* Two lines tall from the start, so "You’re in" doesn't push the next row down. */}
-          <p className="grid min-h-[2.65rem] content-center text-sm font-semibold tabular-nums">
+          <p className="grid min-h-[2.65rem] min-w-0 content-center text-sm font-semibold tabular-nums">
             {mine && <span className="block">{mine}</span>}
             {spotsText(a)}
           </p>
-          {does && <div className="relative z-[1]">{does}</div>}
+          {does && <div className="relative z-[1] shrink-0">{does}</div>}
         </div>
       </div>
       <TearTabs confirmed={a.confirmed} capacity={a.capacity} mine={a.mySignup === 'confirmed'} pull={onJoin && pull} height={onJoin ? 32 : 28} />
@@ -502,6 +558,7 @@ export function MiniFlyer({
   look = 'solid',
   note,
   to,
+  preview,
   onOpen
 }: {
   a: FlyerShift
@@ -509,9 +566,12 @@ export function MiniFlyer({
   /** The last line; the spots by default. */
   note?: string
   to: string
+  /** The whole activity: the flyer then flies to its page. */
+  preview?: Activity
   /** Opens the shift in place (FlyerSheet) instead of going to its page. */
   onOpen?: (opener: HTMLElement) => void
 }): React.JSX.Element {
+  const fly = useFlight()
   const inside = (
     <>
       <span
@@ -526,7 +586,7 @@ export function MiniFlyer({
           {look === 'past' && <span className="size-2.5 rounded-full bg-[var(--p)]" />}
           {fmtTime(a.startAt)}
         </span>
-        <span className="line-clamp-3 text-sm leading-tight font-semibold [overflow-wrap:anywhere] group-hover:underline max-lg:text-xs">
+        <span className="line-clamp-5 text-sm leading-tight font-semibold [overflow-wrap:anywhere] group-hover:underline max-lg:text-xs">
           {a.title}
         </span>
         <span className="mt-1 block text-2xs">{note ?? spotsText(a)}</span>
@@ -545,8 +605,36 @@ export function MiniFlyer({
   return onOpen ? (
     <button type="button" {...shared} onClick={(e) => onOpen(e.currentTarget)}>{inside}</button>
   ) : (
-    <Link to={to} {...shared}>{inside}</Link>
+    <Link to={to} state={preview && { preview }} onClick={preview && ((e) => fly(e, to, preview))} {...shared}>{inside}</Link>
   )
+}
+
+/**
+ * One Tab stop for a row of buttons: the arrow keys, Home and End move inside it. Spread `bar` on the row and give each
+ * button `tabIndex={stop(key)}` and `data-key`. Tab comes back to the button last used, else to `first`.
+ */
+function useArrows(keys: readonly string[], first?: string | null): {
+  bar: { role: 'toolbar'; onFocus: (e: FocusEvent) => void; onKeyDown: (e: KeyboardEvent<HTMLElement>) => void }
+  stop: (key: string) => 0 | -1
+} {
+  const [last, setLast] = useState('')
+  const here = [last, first ?? ''].find((k) => keys.includes(k)) ?? keys[0]
+  return {
+    bar: {
+      role: 'toolbar',
+      onFocus: (e) => setLast((e.target as HTMLElement).dataset.key ?? ''),
+      onKeyDown: (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return
+        const all = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled)')]
+        const at = all.indexOf(document.activeElement as HTMLElement)
+        const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: all.length - 1 }[e.key]
+        if (at < 0 || to === undefined) return
+        e.preventDefault()
+        all[Math.max(0, Math.min(to, all.length - 1))]!.focus()
+      }
+    },
+    stop: (key) => (key === here ? 0 : -1)
+  }
 }
 
 // ---------- Time ----------
@@ -566,7 +654,7 @@ export function Board({
   return (
     <div className="space-y-4">
       {Array.from({ length: weeks }, (_, w) => (
-        <ol key={w} className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-x-2 border-t lg:gap-x-3">
+        <ol key={w} className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-x-1 border-t lg:gap-x-2">
           {Array.from({ length: 7 }, (_, i) => {
             const k = addDays(start, w * 7 + i)
             const first = dayOf(k).getDate() === 1 || (w === 0 && i === 0)
@@ -609,15 +697,16 @@ export function Ruler({
 }): React.JSX.Element {
   const now = today()
   const on = new Map(groupBy(shifts, (s) => s.startAt.slice(0, 10)))
+  const shown = Array.from({ length: days }, (_, i) => addDays(now, i))
+  const { bar, stop } = useArrows(shown.filter((k) => on.has(k) || k === picked), picked)
   return (
     <div
-      role="group"
+      {...bar}
       aria-label="Pick a day"
       className="grid grid-cols-[repeat(var(--days),minmax(0,1fr))]"
       style={{ '--days': days } as React.CSSProperties}
     >
-      {Array.from({ length: days }, (_, i) => {
-        const k = addDays(now, i)
+      {shown.map((k, i) => {
         const d = dayOf(k)
         const has = on.get(k) ?? []
         const sel = picked === k
@@ -625,11 +714,13 @@ export function Ruler({
           <button
             key={k}
             type="button"
+            data-key={k}
+            tabIndex={stop(k)}
             disabled={has.length === 0 && !sel}
             aria-pressed={sel}
             onClick={() => onPick(sel ? null : k)}
             className={cn(
-              'flex min-h-[4.75rem] min-w-0 flex-col items-center rounded-xl pb-1.5 text-muted-foreground',
+              'flex min-h-[4.75rem] min-w-0 max-lg:min-h-[4.5rem] flex-col items-center rounded-xl pb-1.5 text-muted-foreground',
               has.length > 0 && 'text-foreground hover:bg-accent',
               sel && 'bg-primary text-primary-foreground hover:bg-primary'
             )}
@@ -660,8 +751,9 @@ export function TypeKey({
   on: ReadonlySet<ActivityType>
   onChange: (next: Set<ActivityType>) => void
 }): React.JSX.Element {
+  const { bar, stop } = useArrows(ACTIVITY_TYPES)
   return (
-    <div role="group" aria-label="Kind of activity" className="flex justify-between gap-1 max-lg:grid max-lg:grid-cols-4 max-lg:gap-2">
+    <div {...bar} aria-label="Type" className="flex justify-between gap-1 max-lg:grid max-lg:grid-cols-4 max-lg:gap-1.5">
       {ACTIVITY_TYPES.map((t) => {
         const { Icon } = TYPE_STYLE[t]
         const sel = on.has(t)
@@ -670,6 +762,8 @@ export function TypeKey({
             key={t}
             type="button"
             data-activity={t}
+            data-key={t}
+            tabIndex={stop(t)}
             aria-pressed={sel}
             onClick={() => {
               const next = new Set(on)
@@ -677,7 +771,7 @@ export function TypeKey({
               onChange(next)
             }}
             className={cn(
-              'flex min-h-9 min-w-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 text-left text-xs font-semibold whitespace-nowrap transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
+              'flex min-h-9 min-w-0 items-center gap-1.5 rounded-full py-1 pr-3 max-lg:min-h-8 max-lg:py-0.5 pl-1.5 text-left text-xs font-semibold whitespace-nowrap transition-transform duration-feedback ease-snappy motion-safe:not-focus-visible:active:scale-[0.97]',
               sel ? 'paper' : 'bg-card text-foreground hover:bg-accent'
             )}
           >

@@ -41,7 +41,7 @@ export const FAQS: Faq[] = [
     group: 'Shifts',
     question: 'What is a shift?',
     answer:
-      'A shift is one time to volunteer: one activity, on one day, with a start time and an end time. Open Find a shift to see the shifts you can join.',
+      'A shift is one time to volunteer: on one day, with a start time and an end time. Open Find a shift to see the shifts you can join.',
     keywords: ['what is shift', 'what mean shift', 'mean shift', 'explain shift', 'what is activity', 'what mean activity'],
     roles: ['volunteer'],
     link: '/activities'
@@ -61,7 +61,7 @@ export const FAQS: Faq[] = [
     group: 'Shifts',
     question: 'What is the waitlist?',
     answer:
-      'When a shift is full, you can click Join waitlist to wait for a place. If someone cancels, the first person in line gets the place and a notification. Your number in line shows next to the shift, like #2.',
+      'When a shift is full, you can click Join waitlist to wait for a spot. If someone cancels, the first person in line gets the spot and a notification. Your number in line shows next to the shift, like #2.',
     keywords: ['waitlist', 'full', 'full shift', 'in line', 'number line', 'position', 'wait spot', 'next line', 'who next', 'still spot'],
     roles: ['volunteer']
   },
@@ -70,7 +70,7 @@ export const FAQS: Faq[] = [
     group: 'Shifts',
     question: 'How do I cancel a shift I can’t go to?',
     answer:
-      'Open My shifts and click Cancel sign-up next to the shift (or Leave waitlist, if you are waiting for a place). You can do this any time before the shift starts. After it starts, tell the coordinator yourself.',
+      'Open My shifts and click Cancel sign-up next to the shift (or Leave waitlist, if you are waiting for a spot). You can do this any time before the shift starts. After it starts, tell the coordinator yourself.',
     keywords: ['cancel', 'cancel shift', 'cancel activity', 'remove shift', 'cannot come', 'cannot go', 'cannot make', 'cannot attend', 'cannot work', 'cannot weekday', 'not come', 'not go', 'sick', 'sick weekday', 'doctor', 'emergency', 'change mind', 'change shift', 'cancel waitlist', 'busy', 'stop', 'name off', 'take off', 'off list', 'take list', 'came up', 'give spot', 'give up', 'cannot today', 'back out'],
     roles: ['volunteer'],
     link: '/shifts'
@@ -90,7 +90,7 @@ export const FAQS: Faq[] = [
     group: 'Shifts',
     question: 'Can I bring a friend or family?',
     answer:
-      'Yes, but your sign-up holds only one place, for you. Each other person needs their own account and must sign up for the same shift. Turnout has no age rules, so ask the coordinator before you bring a child.',
+      'Yes, but your sign-up holds only one spot, for you. Each other person needs their own account and must sign up for the same shift. Turnout has no age rules, so ask the coordinator before you bring a child.',
     keywords: ['friend', 'bring friend', 'friend come', 'friend help', 'bring someone', 'bring people', 'bring person', 'someone come', 'signup friend', 'together', 'how old', 'age', 'along', 'more people'],
     roles: ['volunteer']
   },
@@ -107,9 +107,9 @@ export const FAQS: Faq[] = [
   {
     id: 'recommendations',
     group: 'Shifts',
-    question: 'How are activities recommended to me?',
+    question: 'How are shifts suggested to me?',
     answer:
-      'Each shift gets a score out of 100: up to 50 points for your skills, 30 for the times you are free, and 20 for the activities you like. A full shift gets fewer points. To get better suggestions, fill in My profile.',
+      'Turnout suggests shifts that fit your skills, the times you are free and the types you like. To get better suggestions, fill in My profile.',
     keywords: ['recommend', 'suggest', 'match', 'score', 'percent', 'suit', 'good for me', 'which shift', 'which activity', 'which spot', 'best shift'],
     roles: ['volunteer'],
     link: '/profile'
@@ -153,6 +153,16 @@ export const FAQS: Faq[] = [
     keywords: ['certificate', 'get certificate', 'print', 'print certificate', 'pdf', 'download', 'proof', 'proof hour', 'school', 'court', 'paper school', 'paper court', 'letter school', 'letter hour', 'prove', 'evidence', 'employer', 'official letter'],
     roles: ['volunteer'],
     link: '/certificate'
+  },
+  {
+    id: 'outside-free-times',
+    group: 'Shifts',
+    question: 'Can I sign up outside my usual free times?',
+    answer:
+      'Yes. Your free times only decide which shifts are suggested to you. You can join any open shift, unless it is at the same time as one you already have.',
+    keywords: ['outside free time', 'outside usual', 'outside time', 'outside availability', 'not free', 'usual time', 'different day', 'other day'],
+    roles: ['volunteer'],
+    link: '/activities'
   },
   {
     id: 'profile',
@@ -207,14 +217,14 @@ export const FAQS: Faq[] = [
     group: 'Using Turnout',
     question: 'Who is the coordinator, and how do I contact them?',
     answer:
-      'The coordinator is the person who plans the shifts and approves your hours. Turnout has no phone number or list of coordinators, so if you are late or have a question, ask at the place where you volunteer. When you send hours, you can also write to the coordinator in the Note box.',
+      'The coordinator is the person who plans the shifts and approves your hours. If they have given a phone number or email, it is at the top of this page, under the question box. If nothing is there, ask at the place where you volunteer. When you send hours, you can also write to the coordinator in the Note box.',
     keywords: ['coordinator', 'who coordinator', 'name coordinator', 'talk coordinator', 'ask coordinator', 'phone', 'phone number', 'phone office', 'office', 'contact', 'talk person', 'talk someone', 'who charge', 'who ask', 'late', 'question', 'who run'],
     roles: ['volunteer']
   },
   {
     id: 'notifications',
     group: 'Using Turnout',
-    question: 'Where are my emails and notifications?',
+    question: 'Where are my messages and notifications?',
     answer:
       'Open Notifications in the menu on the left. It shows your sign-ups, waitlist news, approved hours, and reminders for shifts in the next 7 days. Turnout doesn’t send real email, so look here, not in your email inbox.',
     keywords: ['notification', 'email', 'remind', 'confirm', 'confirm shift', 'confirmation', 'turn on', 'turn off', 'know if', 'tell when'],
@@ -225,40 +235,40 @@ export const FAQS: Faq[] = [
   // Coordinators ("admin" in the code, always "coordinator" in Help)
   {
     id: 'getting-started',
-    group: 'Activities',
+    group: 'Shifts',
     question: 'How do I use Turnout?',
     answer:
-      'First, open Activities and click New activity, so volunteers can sign up. After the shift, approve their hours in Hours to check. Reports shows the totals.',
+      'First, open Shifts and click New shift, so volunteers can sign up. After the shift, approve their hours in Hours to check. Reports shows the totals.',
     keywords: ['use turnout', 'how use app', 'use app', 'how use this', 'how this work', 'what this app', 'where start', 'how start', 'do first', 'begin', 'beginner', 'guide', 'instruction'],
     roles: ['admin'],
     link: '/admin/activities'
   },
   {
     id: 'admin-create-activity',
-    group: 'Activities',
-    question: 'How do I create or edit an activity?',
+    group: 'Shifts',
+    question: 'How do I create or edit a shift?',
     answer:
-      'Open Activities and click New activity. Fill in the name, type, place, date, times and number of volunteers, then save it. To change an activity later, click its row in the list.',
+      'Open Shifts and click New shift. Fill in the name, type, place, date, times and number of volunteers, then save it. To change a shift later, click its row in the list.',
     keywords: ['activity', 'create activity', 'change activity', 'shift', 'create shift', 'change shift', 'put activity', 'setup activity', 'publish', 'post', 'post activity', 'schedule', 'repeat', 'activity again', 'every week', 'hold activity'],
     roles: ['admin'],
     link: '/admin/activities'
   },
   {
     id: 'admin-delete',
-    group: 'Activities',
-    question: 'Why can’t I delete an activity?',
+    group: 'Shifts',
+    question: 'Why can’t I delete a shift?',
     answer:
-      'Once volunteers log hours for an activity, it can’t be deleted, because that would erase their hours. Open Activities, click its row, and click Cancel activity instead. Everyone signed up is told either way.',
+      'Once volunteers log hours for a shift, it can’t be deleted, because that would erase their hours. Open Shifts, click its row, and click Cancel shift instead. Everyone signed up is told either way.',
     keywords: ['delete', 'delete activity', 'delete shift', 'cannot delete', 'cancel', 'cancel activity', 'cancel shift', 'called off', 'take off', 'off list', 'twice', 'duplicate', 'extra', 'created mistake'],
     roles: ['admin'],
     link: '/admin/activities'
   },
   {
     id: 'waitlist',
-    group: 'Activities',
+    group: 'Shifts',
     question: 'How does the waitlist work?',
     answer:
-      'When a shift is full, volunteers can join its waitlist. If someone cancels, the first person in line gets the place and a notification. To see who is waiting, open Activities and click the activity.',
+      'When a shift is full, volunteers can join its waitlist. If someone cancels, the first person in line gets the spot and a notification. To see who is waiting, open Shifts and click the shift.',
     keywords: ['waitlist', 'full', 'full shift', 'in line', 'position', 'wait spot', 'spot', 'who spot', 'next line', 'who next', 'cancel spot'],
     roles: ['admin'],
     link: '/admin/activities'
@@ -268,9 +278,20 @@ export const FAQS: Faq[] = [
     group: 'People',
     question: 'How do I add a volunteer?',
     answer:
-      'Volunteers make their own accounts: log out, and on the sign-in screen of this computer they click Create an account. To ask a volunteer to join a shift, open the activity and click Invite next to a name under Suggested volunteers.',
+      'Open Volunteers and click Add volunteer. Type their name, email and a temporary password, then tell them the password in person. They can also make their own account: log out, and they click Create an account on the sign-in screen. To ask someone to join a shift, open the shift and click Invite next to their name.',
     keywords: ['create volunteer', 'signup volunteer', 'invite', 'invite volunteer', 'volunteer account', 'create people', 'create person', 'invite people', 'invite shift', 'join', 'new people', 'people join', 'onboard'],
-    roles: ['admin']
+    roles: ['admin'],
+    link: '/admin/volunteers'
+  },
+  {
+    id: 'admin-contact',
+    group: 'People',
+    question: 'How do volunteers reach me if they are late?',
+    answer:
+      'Click your name at the bottom left, then Settings. Under Coordinator contact, type a name with a phone number or an email, and click Save contact. Every volunteer then sees it in Turnout. Leave it empty to show nothing.',
+    keywords: ['reach', 'volunteer reach', 'coordinator contact', 'contact me', 'contact detail', 'my phone', 'phone number', 'change phone', 'change contact', 'late', 'volunteer late', 'call me', 'call coordinator'],
+    roles: ['admin'],
+    link: '/admin/settings'
   },
   {
     id: 'admin-find-volunteer',
@@ -307,7 +328,7 @@ export const FAQS: Faq[] = [
     group: 'Hours and reports',
     question: 'How do I make a report?',
     answer:
-      'Open Reports. Choose the dates, activity type or volunteer, then click Export CSV (for a spreadsheet) or Save as PDF (to print or share). Only approved hours are counted.',
+      'Open Reports. Choose the dates, type or volunteer, then click Export CSV (for a spreadsheet) or Save as PDF (to print or share). Only approved hours are counted.',
     keywords: ['report', 'export', 'csv', 'pdf', 'print', 'summary', 'spreadsheet', 'total hour', 'many hour', 'month', 'month hour', 'board', 'grant', 'how many hour', 'total', 'statistic', 'share hour'],
     roles: ['admin'],
     link: '/admin/reports'
@@ -325,9 +346,9 @@ export const FAQS: Faq[] = [
   {
     id: 'notifications',
     group: 'Using Turnout',
-    question: 'Where are the emails sent to volunteers?',
+    question: 'Where are the messages to volunteers?',
     answer:
-      'Click your name at the bottom left, then Email outbox. It shows every message as the volunteer sees it. Turnout doesn’t send real email: volunteers read these in Notifications when they sign in.',
+      'Click your name at the bottom left, then Sent messages. It shows every message as the volunteer sees it. Turnout doesn’t send real email: volunteers read these in Notifications when they sign in.',
     keywords: ['email', 'send email', 'sent', 'sent email', 'outbox', 'notification', 'remind', 'when signup', 'know signup', 'turn on', 'turn off'],
     roles: ['admin'],
     link: '/admin/outbox'
@@ -339,6 +360,26 @@ export const FAQS: Faq[] = [
     answer:
       'If you are using the example, log out and click Set up your own organization on the sign-in screen; this deletes all the example data. If it is already your organization, there is nothing to set up. You can change its name in Settings.',
     keywords: ['organization', 'setup', 'setup organization', 'create organization', 'change organization', 'name organization', 'example', 'demo', 'delete example', 'delete demo', 'start over'],
+    roles: ['admin'],
+    link: '/admin/settings'
+  },
+  {
+    id: 'admin-backup',
+    group: 'Using Turnout',
+    question: 'How do I save a backup?',
+    answer:
+      'Click your name at the bottom left, then Settings. Under Backup, click Save a backup and choose where to keep the file, like a USB drive. The file holds everyone’s details, so keep it somewhere safe and private. Save a new one often: a backup only has what was in Turnout that day.',
+    keywords: ['backup', 'save backup', 'create backup', 'backup everything', 'save data', 'save everything', 'copy data', 'usb', 'computer break', 'safe copy', 'lose data', 'export everything'],
+    roles: ['admin'],
+    link: '/admin/settings'
+  },
+  {
+    id: 'admin-restore',
+    group: 'Using Turnout',
+    question: 'How do I restore a backup or move to a new computer?',
+    answer:
+      'On a new computer, open Turnout and click Restore a backup on the first screen. On this one, click your name at the bottom left, then Settings, then Restore a backup. You see what is in the file before you say yes. It replaces everything in Turnout and logs everyone out, but a copy of what was there is kept first.',
+    keywords: ['restore', 'restore backup', 'restore data', 'new computer', 'other computer', 'move computer', 'move', 'transfer', 'laptop', 'bring back', 'recover', 'lost data', 'lost everything', 'open backup'],
     roles: ['admin'],
     link: '/admin/settings'
   },
@@ -484,6 +525,7 @@ function rawWords(text: string): string[] {
     .replace(/\b(log|sign)(ed|ing)?[\s-]+in\b/g, 'login')
     .replace(/\bwait(ing)?[\s-]+list/g, 'waitlist')
     .replace(/\bset(ting)?[\s-]+up\b/g, 'setup')
+    .replace(/\bback(ing)?[\s-]+up\b/g, 'backup')
     .replace(/\be-mail/g, 'email')
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)

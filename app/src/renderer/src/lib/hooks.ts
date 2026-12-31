@@ -3,7 +3,7 @@
  * They keep loading, error, and field-error state in one place so every
  * screen handles them the same way.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type MouseEvent, type RefObject, type SetStateAction } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import type { ZodType } from 'zod'
 import type { ApiMap, ApiName } from '@shared/api'
 import { fieldErrors as zodFieldErrors } from '@shared/schemas'
 import { api, ApiError } from './api'
+import { markLeft, useLeaving } from './leaving'
 import { withViewTransition } from './utils'
 
 // A delayed cancellation can finish after its original page has unmounted.
@@ -89,11 +90,28 @@ export function useQuery<K extends ApiName>(name: K, ...args: Args<K>): Query<Ap
   )
   useEffect(() => {
     if (!signupQueries.has(name)) return
-    const refresh = (): void => withViewTransition(reload)
+    const refresh = (): void => void withViewTransition(reload)
     window.addEventListener('servehub:signups', refresh)
     return () => window.removeEventListener('servehub:signups', refresh)
   }, [name, reload])
-  return { data, error, loading, reload }
+  // A cancel still waiting for Undo already counts, on every screen.
+  const left = useLeaving()
+  const shown = useMemo(() => (signupQueries.has(name) ? markLeft(data, left) : data), [name, data, left])
+  return { data: shown, error, loading, reload }
+}
+
+const kept = new Map<string, unknown>()
+/**
+ * useState that is still there when Back returns to the page: its search, filters, how far a list was opened. A fresh
+ * visit is a new history entry, so it starts from `initial`. Gone when the app closes.
+ */
+export function useKept<T>(name: string, initial: T): [T, Dispatch<SetStateAction<T>>] {
+  const { key } = useLocation()
+  const at = `${key}:${name}`
+  // A hand-written hash has the key "default", shared by every such entry.
+  const [value, set] = useState<T>(() => (key !== 'default' && kept.has(at) ? (kept.get(at) as T) : initial))
+  useEffect(() => void kept.set(at, value), [at, value])
+  return [value, set]
 }
 
 export interface Paged<T> {
@@ -116,7 +134,7 @@ export function useShowMore<T>(
   step = 100
 ): Paged<T> {
   const key = JSON.stringify(view)
-  const [state, setState] = useState({ key, count: step })
+  const [state, setState] = useKept(`more:${step}`, { key, count: step })
   const count = state.key === key ? state.count : step // stored against its view, so no reset effect is needed
   const list = items ?? []
   return {
@@ -224,6 +242,8 @@ export interface Mutation<I, O> {
 
 /** One id for every failed action's toast: a repeat replaces it, and App clears it when the page changes. */
 export const ACTION_ERROR = 'action-error'
+/** A cancelled shift's message, which holds its Undo, starts its id with this: it outlives a page change. */
+export const LEAVE_TOAST = 'leave-'
 
 /**
  * Sends a change to the backend. Field errors come back for the form to show
@@ -279,4 +299,36 @@ export function useMutation<K extends ApiName>(
   }, [])
 
   return { run, pending, fieldErrors, clearField }
+}
+
+/** How long a button that took another's place ignores the mouse, so the second half of a double click can't undo the first. */
+const SETTLE_MS = 700
+
+/** For a box whose button is swapped for its opposite in place: `kind` names the button that's there now. */
+export function useSettled(kind: string): {
+  onPointerDownCapture: () => void
+  onClickCapture: (e: MouseEvent) => void
+  onKeyDownCapture: (e: KeyboardEvent) => void
+} {
+  const since = useRef(-SETTLE_MS)
+  const early = useRef(false)
+  const was = useRef(kind)
+  useLayoutEffect(() => {
+    if (was.current === kind) return
+    was.current = kind
+    since.current = performance.now()
+  }, [kind])
+  return {
+    // Judged when it's pressed, not when it's let go.
+    onPointerDownCapture: () => {
+      early.current = performance.now() - since.current < SETTLE_MS
+    },
+    onClickCapture: (e) => {
+      if (e.detail > 0 && early.current) e.stopPropagation()
+    },
+    // Holding Enter down clicks again and again.
+    onKeyDownCapture: (e) => {
+      if (e.repeat && e.key === 'Enter') e.preventDefault()
+    }
+  }
 }

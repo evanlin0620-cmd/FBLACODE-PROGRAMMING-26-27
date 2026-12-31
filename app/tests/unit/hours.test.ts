@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { makeWorld } from './helpers'
 import { signUp } from '../../src/main/services/signups'
-import { approvedTotal, hoursForReview, logHours, reopenHours, reviewHours } from '../../src/main/services/hours'
+import { approvedTotal, hoursForReview, logHours, reopenHours, reviewHours, undoApproval } from '../../src/main/services/hours'
 import { issueCertificate, verifyCertificate } from '../../src/main/services/reports'
-import { myNotifications } from '../../src/main/services/log'
+import { listAudit, markRead, myNotifications } from '../../src/main/services/log'
 import { setOrgName } from '../../src/main/services/settings'
 import { AppError } from '../../src/shared/errors'
 
@@ -79,12 +79,63 @@ describe('approvals and certificates', () => {
   it('approves hours, notifies the volunteer, and counts them', () => {
     const { w, id, v } = finishedShift()
     const log = logHours(w.as(v), { activityId: id, hours: 2.5, note: '' })
+    expect(hoursForReview(w.as(w.admin))[0]).toMatchObject({ shiftHours: 3, hours: 2.5 })
     expect(reviewHours(w.as(w.admin), { ids: [log.id], decision: 'approved', note: '' })).toEqual({
-      updated: 1
+      updated: 1, undoId: expect.any(Number)
     })
     expect(approvedTotal(w.db, v.id)).toBe(2.5)
     expect(myNotifications(w.as(v))[0].type).toBe('hours_approved')
     expect(hoursForReview(w.as(w.admin))).toHaveLength(0)
+  })
+
+  it('only lets the approving coordinator quietly undo once, keeping an audit trail', () => {
+    const { w, id, v } = finishedShift()
+    const admin = w.as(w.admin)
+    const log = logHours(w.as(v), { activityId: id, hours: 2.5, note: '' })
+    const before = myNotifications(w.as(v))
+    const { undoId } = reviewHours(admin, { ids: [log.id], decision: 'approved', note: '' })
+    expect(() => undoApproval(w.as(v), undoId)).toThrow(/Only coordinators/)
+    expect(() => undoApproval(w.as({ ...w.admin, id: 1234 }), undoId)).toThrow(/Undo/)
+    undoApproval(admin, undoId)
+    expect(approvedTotal(w.db, v.id)).toBe(0)
+    expect(hoursForReview(admin)).toEqual([log])
+    expect(myNotifications(w.as(v))).toEqual(before)
+    expect(listAudit(admin)[0]).toMatchObject({ entityId: log.id, detail: expect.stringContaining('Approval undone') })
+    expect(() => undoApproval(admin, undoId)).toThrow(/Undo/)
+  })
+
+  it('refuses stale approvals, including one reopened and approved again in the same minute', () => {
+    const { w, id, v } = finishedShift()
+    const admin = w.as(w.admin)
+    const log = logHours(w.as(v), { activityId: id, hours: 2, note: '' })
+    const approve = () => reviewHours(admin, { ids: [log.id], decision: 'approved', note: '' }).undoId
+    const old = approve()
+    reopenHours(admin, { id: log.id, note: 'Check this' })
+    expect(() => undoApproval(admin, old)).toThrow(/Undo/)
+    const fresh = approve()
+    expect(() => undoApproval(admin, old)).toThrow(/Undo/)
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 16_000)
+    try {
+      expect(() => undoApproval(admin, fresh)).toThrow(/Undo/)
+    } finally {
+      clock.mockRestore()
+    }
+    expect(approvedTotal(w.db, v.id)).toBe(2)
+  })
+
+  it('rolls back the whole undo if any volunteer has read their notice', () => {
+    const { w, id, v } = finishedShift()
+    const admin = w.as(w.admin)
+    const other = w.volunteer()
+    w.clock.now = '2026-11-01T08:00'
+    signUp(w.as(other), id)
+    w.clock.now = '2026-11-01T13:00'
+    const ids = [v, other].map((user) => logHours(w.as(user), { activityId: id, hours: 1, note: '' }).id)
+    const { undoId } = reviewHours(admin, { ids, decision: 'approved', note: '' })
+    markRead(w.as(other), [])
+    expect(() => undoApproval(admin, undoId)).toThrow(/Undo/)
+    expect(hoursForReview(admin, 'approved')).toHaveLength(2)
+    expect(myNotifications(w.as(v))[0]?.type).toBe('hours_approved')
   })
 
   it('requires a reason to reject, and lets the volunteer log again afterwards', () => {
@@ -117,7 +168,7 @@ describe('approvals and certificates', () => {
     reopenHours(admin, { id: log.id, note: 'Wrong person' })
     expect(approvedTotal(w.db, v.id)).toBe(0)
     expect(myNotifications(w.as(v))[0]!.body).toContain('Reason: Wrong person')
-    expect(reviewHours(admin, { ids: [log.id], decision: 'approved', note: '' })).toEqual({ updated: 1 })
+    expect(reviewHours(admin, { ids: [log.id], decision: 'approved', note: '' })).toMatchObject({ updated: 1 })
   })
 
   it('shows the same certificate again until the hours change', () => {

@@ -10,6 +10,7 @@ import { useUser } from '@/lib/session'
 import { cn } from '@/lib/utils'
 import { Search } from 'lucide-react'
 import { FAQS, search, type Faq, type HelpResult } from '@shared/help'
+import { ShiftContact } from '@/components/contact'
 import { Masthead, Page, Panel } from '@/components/kit'
 
 const SHORTCUTS = [
@@ -50,7 +51,7 @@ export function HelpPage(): React.JSX.Element {
   const related = picked ? [] : found.faqs.slice(1)
   const tries =
     user.role === 'admin'
-      ? ['find a Spanish translator', 'why can’t I delete an activity', 'export a report']
+      ? ['find a Spanish translator', 'why can’t I delete a shift', 'export a report']
       : ['cancel a shift', 'how does the waitlist work', 'get a certificate']
 
   // Related questions sit under the answer, so bring a newly opened one back into view.
@@ -94,6 +95,8 @@ export function HelpPage(): React.JSX.Element {
           Ask
         </Button>
       </form>
+
+      {user.role === 'volunteer' && <ShiftContact className="mt-4 max-w-[680px]" />}
 
       <div ref={answerBox} aria-live="polite" className="max-w-[680px] scroll-my-6">
         {asked && !best && (

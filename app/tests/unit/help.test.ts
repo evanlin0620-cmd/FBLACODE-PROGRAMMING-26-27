@@ -19,6 +19,7 @@ const VOLUNTEER: [question: string, id: string][] = [
   ['this name is not me', 'change-name'],
   ['how to put I speak vietnamese', 'profile'],
   ['i want help in the morning monday to friday', 'profile'],
+  ['Can I sign up outside my usual free times?', 'outside-free-times'],
   ['who is coordinator', 'contact'],
   ['phone number of office', 'contact'],
   ['what clothes i wear', 'shift-details'],
@@ -55,6 +56,11 @@ const VOLUNTEER: [question: string, id: string][] = [
 const COORDINATOR: [question: string, id: string][] = [
   ['how do I add another coordinator', 'admin-add-coordinator'],
   ['how do I add a volunteer', 'admin-add-volunteers'],
+  ['how do volunteers reach me', 'admin-contact'],
+  ['how do i back up everything', 'admin-backup'],
+  ['save a backup', 'admin-backup'],
+  ['we got a new computer', 'admin-restore'],
+  ['how do i restore a backup', 'admin-restore'],
   ['make the text bigger', 'text-size'],
   ['how do i set up my own organization', 'own-organization'],
   ['how do i ad a new evnt', 'admin-create-activity'],
@@ -62,6 +68,7 @@ const COORDINATOR: [question: string, id: string][] = [
   ['How do I export last month’s volunteer hours for our board meeting?', 'admin-report'],
   // The links on the page itself
   ['find a Spanish translator', 'admin-find-volunteer'],
+  ['why can’t I delete a shift', 'admin-delete'],
   ['why can’t I delete an activity', 'admin-delete'],
   ['export a report', 'admin-report']
 ]
