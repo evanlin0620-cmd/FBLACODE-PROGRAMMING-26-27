@@ -34,7 +34,7 @@ jobs:
           path: app/dist/*.dmg
           if-no-files-found: error
       - name: Click through the packaged app
-        run: npx playwright test
+        run: npx playwright test --reporter=list,github # github: failures show on the run page without signing in
         env:
           TURNOUT_APP: ${{ github.workspace }}/app/dist/mac-arm64/Turnout.app/Contents/MacOS/Turnout
       - uses: actions/upload-artifact@v4
