@@ -22,7 +22,7 @@ At the user's request the dark sidebar and the left of sign-in and setup are nea
 
 ## Mac package, 2026-12-31
 
-Turnout also packages for Apple Silicon Macs (M1 or newer, so the M2). Install steps are in `app/README.md`. The first GitHub run (2026-12-31, `a582b22`) built and signed the disk image, but **some e2e tests failed on the Mac**; which ones is not known yet.
+Turnout also packages for Apple Silicon Macs (M1 or newer, so the M2). Install steps are in `app/README.md`. The first GitHub run (2026-12-31, `a582b22`) built and signed the disk image, and the app runs there: 24 of 26 e2e tests passed. One failure was the test (on some weekdays nobody is free for Creek Cleanup), now fixed. In the other, the sign-in screen once never appeared after a reload; being looked into.
 
 - **Only a Mac can build it**, so `.github/workflows/mac.yml` does: from the Actions tab, or by itself when a push to `main` changes the packaging. It makes `Turnout-1.0.0-mac-arm64.dmg` and runs the e2e tests on the packaged app. `TURNOUT_APP=<path to the program>` does the same with any packaged copy.
 - **Not registered with Apple** (needs a paid developer account), so the first launch needs Open Anyway in System Settings.

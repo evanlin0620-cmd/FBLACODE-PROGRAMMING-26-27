@@ -17,9 +17,12 @@ export async function launch({ example = true } = {}): Promise<{ app: ElectronAp
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1280, height: 800 })
   if (example) {
-    await page.evaluate(() => (window as unknown as { api: { call: (n: string) => Promise<unknown> } }).api.call('setup.example'))
+    const loaded = await page.evaluate(() => (window as unknown as { api: { call: (n: string) => Promise<unknown> } }).api.call('setup.example'))
     await page.reload()
-    await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+    await page.getByRole('heading', { name: 'Sign in' }).waitFor({ timeout: 15_000 }).catch(async (e: Error) => {
+      const shown = await page.evaluate(() => `${document.visibilityState}, ${document.readyState}: ${document.body.innerText}`)
+      throw new Error(`${e.message}\nExample: ${JSON.stringify(loaded)}. At ${page.url()}, ${shown}`)
+    })
   }
   return { app, page }
 }

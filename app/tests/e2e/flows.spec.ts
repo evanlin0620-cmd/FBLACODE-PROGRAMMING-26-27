@@ -204,7 +204,12 @@ test('volunteer and admin flows', async () => {
   await people.fill('zz%_')
   await expect(page.getByText(/No names match/)).toBeVisible()
   await people.clear()
-  await expect(page.getByRole('button', { name: /^Invite / }).first()).toBeVisible()
+  // On some weekdays nobody in the example is free for this shift, and the list starts with only this button.
+  const invite = page.getByRole('button', { name: /^Invite / }).first()
+  const everyone = page.getByRole('button', { name: /^Show everyone else/ })
+  await expect(invite.or(everyone).first()).toBeVisible()
+  if (!(await invite.isVisible())) await everyone.click()
+  await expect(invite).toBeVisible()
 
   await page.getByRole('link', { name: 'Hours to check' }).click()
   await expect(page.getByRole('heading', { level: 1, name: '2 hour logs to check' })).toBeVisible()
