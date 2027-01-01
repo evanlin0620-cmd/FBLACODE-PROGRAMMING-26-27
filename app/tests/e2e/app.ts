@@ -19,6 +19,8 @@ export async function launch({ example = true } = {}): Promise<{ app: ElectronAp
   if (example) {
     const loaded = await page.evaluate(() => (window as unknown as { api: { call: (n: string) => Promise<unknown> } }).api.call('setup.example'))
     await page.reload()
+    // A fresh install moves to setup by itself; if it got there before the reload, the reload stays there.
+    await page.evaluate(() => void (window.location.hash = '#/login'))
     await page.getByRole('heading', { name: 'Sign in' }).waitFor({ timeout: 15_000 }).catch(async (e: Error) => {
       const shown = await page.evaluate(() => `${document.visibilityState}, ${document.readyState}: ${document.body.innerText}`)
       throw new Error(`${e.message}\nExample: ${JSON.stringify(loaded)}. At ${page.url()}, ${shown}`)

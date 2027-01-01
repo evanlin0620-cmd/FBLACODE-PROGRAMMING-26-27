@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [app/electron-builder.yml, .github/workflows/mac.yml]
+    paths: [app/electron-builder.yml, app/tests/e2e/app.ts, .github/workflows/mac.yml]
 permissions:
   contents: read
 jobs:
