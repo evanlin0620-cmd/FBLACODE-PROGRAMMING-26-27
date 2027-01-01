@@ -82,7 +82,7 @@ export const FAQS: Faq[] = [
     question: 'How do I cancel a shift I can’t go to?',
     answer:
       'Open My shifts and click Cancel sign-up next to the shift (or Leave waitlist, if you are waiting for a spot). You can do this any time before the shift starts. After it starts, tell the coordinator yourself.',
-    keywords: ['cancel', 'cancel shift', 'cancel activity', 'remove shift', 'cannot come', 'cannot go', 'cannot make', 'cannot attend', 'cannot work', 'cannot weekday', 'not come', 'not go', 'sick', 'sick weekday', 'doctor', 'emergency', 'change mind', 'change shift', 'cancel waitlist', 'busy', 'stop', 'name off', 'take off', 'off list', 'take list', 'came up', 'give spot', 'give up', 'cannot today', 'back out'],
+    keywords: ['happen not show', 'happen not come', 'miss shift', 'cancel', 'cancel shift', 'cancel activity', 'remove shift', 'cannot come', 'cannot go', 'cannot make', 'cannot attend', 'cannot work', 'cannot weekday', 'not come', 'not go', 'sick', 'sick weekday', 'doctor', 'emergency', 'change mind', 'change shift', 'cancel waitlist', 'busy', 'stop', 'name off', 'take off', 'off list', 'take list', 'came up', 'give spot', 'give up', 'cannot today', 'back out'],
     roles: ['volunteer'],
     link: '/shifts'
   },
@@ -355,6 +355,16 @@ export const FAQS: Faq[] = [
     link: '/admin/volunteers'
   },
   {
+    id: 'admin-count',
+    group: 'People',
+    question: 'How many volunteers do I have?',
+    answer:
+      'Open Volunteers: the number is at the top of the page. To see how many people gave hours in a certain time, open Reports and choose the dates.',
+    keywords: ['many volunteer', 'many person', 'number volunteer', 'total volunteer', 'count volunteer'],
+    roles: ['admin'],
+    link: '/admin/volunteers'
+  },
+  {
     id: 'admin-add-coordinator',
     group: 'People',
     question: 'How do I add another coordinator?',
@@ -371,6 +381,16 @@ export const FAQS: Faq[] = [
     answer:
       'Open Hours to check. Check each entry, then click Approve, or click Send back and write a reason. To take back an approval, choose Approved, click Reopen and write a reason. The volunteer sees it in Notifications.',
     keywords: ['approve', 'approve hour', 'reject', 'reject hour', 'send back', 'hour', 'review', 'pending', 'pending hour', 'ok hour', 'submit hour', 'submit time', 'correct hour', 'wrong hour', 'wait', 'undo approve', 'reopen', 'reopen hour', 'mistake'],
+    roles: ['admin'],
+    link: '/admin/approvals'
+  },
+  {
+    id: 'admin-log-hours',
+    group: 'Hours and reports',
+    question: 'How do volunteers log their hours?',
+    answer:
+      'Volunteers log their own hours: after a shift ends, they open My hours, pick the shift and click Send for approval. You can’t log hours for them. What they send waits in Hours to check until you approve it or send it back.',
+    keywords: ['log hour', 'volunteer log', 'enter hour', 'add hour', 'put hour', 'record hour'],
     roles: ['admin'],
     link: '/admin/approvals'
   },
@@ -690,6 +710,7 @@ export function search(question: string, role: Role, limit = 3): HelpResult {
       return {
         faq,
         found: found.size,
+        counts: found.has('many'),
         score: [...found].reduce((sum, w) => sum + WORTH[role](w), 0) + shared.length / 2,
         // How much of the question this topic explains.
         covers: content.length ? content.filter((w) => used.has(w)).length / content.length : 1
@@ -699,9 +720,11 @@ export function search(question: string, role: Role, limit = 3): HelpResult {
     .filter((h) => h.found > 0 && (h.covers >= 0.3 || h.score >= CLEAR_SIGN))
     .sort((a, b) => b.score - a.score)
   const [first, second] = hits
+  // "How many" is filler to most topics, but one that isn't about a number can't be the sure answer to it.
+  const missesCount = words.has('many') && !first?.counts
   return {
     faqs: hits.slice(0, limit).map((h) => h.faq),
-    sure: first !== undefined && first.covers > 0.5 && first.score > (second?.score ?? 0)
+    sure: first !== undefined && !missesCount && first.covers > 0.5 && first.score > (second?.score ?? 0)
   }
 }
 

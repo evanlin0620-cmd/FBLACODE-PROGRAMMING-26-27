@@ -4,7 +4,7 @@
  * Score (0-100) =
  *   50 points for skills:        share of the activity's required skills the volunteer has
  *                                (activities with no required skills get the full 50)
- *   30 points for availability:  the shift fits inside one of their weekly time blocks
+ *   30 points for availability:  the shift fits inside their weekly free times
  *                                (partial overlap earns part of the points)
  *   20 points for interest:      the activity type is one of their interests
  * Full activities are moved down by 25 points, because the volunteer would only
@@ -19,9 +19,8 @@ export const FREE_DAY = { start: '08:00', end: '20:00' } as const
 
 const minutes = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 
-/** Profiles can have consecutive free blocks. Count all the covered minutes, including a shared boundary. */
-export function shiftFit(activity: Activity, blocks: AvailabilityBlock[]): VolunteerSuggestion['fit'] {
-  if (!blocks.length) return 'unknown'
+/** How much of a shift someone is free for, 0 to 1. Free blocks on one day never overlap, so their minutes add up. */
+function freeShare(activity: Activity, blocks: AvailabilityBlock[]): number {
   const day = weekdayOf(activity.startAt)
   const start = minutes(timeOf(activity.startAt))
   const end = minutes(timeOf(activity.endAt))
@@ -29,7 +28,13 @@ export function shiftFit(activity: Activity, blocks: AvailabilityBlock[]): Volun
   for (const b of blocks) {
     if (b.weekday === day) covered += Math.max(0, Math.min(end, minutes(b.end)) - Math.max(start, minutes(b.start)))
   }
-  return covered >= end - start ? 'full' : covered ? 'partial' : 'outside'
+  return covered / (end - start)
+}
+
+export function shiftFit(activity: Activity, blocks: AvailabilityBlock[]): VolunteerSuggestion['fit'] {
+  if (!blocks.length) return 'unknown'
+  const share = freeShare(activity, blocks)
+  return share >= 1 ? 'full' : share > 0 ? 'partial' : 'outside'
 }
 
 export function scoreActivity(activity: Activity, profile: Pick<Profile, 'skills' | 'availability' | 'interests'>): Recommendation {
@@ -44,21 +49,14 @@ export function scoreActivity(activity: Activity, profile: Pick<Profile, 'skills
         ? 'No special skills needed'
         : 'Needs skills you haven’t listed'
 
-  // Availability: best overlap between the shift and any block on the same weekday
+  // Availability: the same rule the coordinator's list uses
   const day = weekdayOf(activity.startAt)
-  const shiftStart = minutes(timeOf(activity.startAt))
-  const shiftEnd = minutes(timeOf(activity.endAt))
-  let bestFit = 0
-  for (const b of profile.availability) {
-    if (b.weekday !== day) continue
-    const overlap = Math.min(shiftEnd, minutes(b.end)) - Math.max(shiftStart, minutes(b.start))
-    bestFit = Math.max(bestFit, overlap / (shiftEnd - shiftStart))
-  }
-  const availabilityPoints = 30 * Math.max(0, bestFit)
+  const free = freeShare(activity, profile.availability)
+  const availabilityPoints = 30 * free
   const availabilityNote =
-    bestFit >= 1
+    free >= 1
       ? `Fits your ${WEEKDAYS[day]} availability`
-      : bestFit > 0
+      : free > 0
         ? `Partly fits your ${WEEKDAYS[day]} availability`
         : profile.availability.length === 0
           ? 'You haven’t added your free times yet'

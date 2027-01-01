@@ -12,10 +12,10 @@ A run-through in the order the FBLA rating sheet reads: user journey, rules show
 | 2:40 | Log hours, with validation | My hours → under Log hours, enter more hours than the shift lasted | The error says the shift's length; format and meaning are both checked. |
 | 3:10 | Certificate | My hours → Get my certificate → Create certificate | Prints top to bottom; every certificate has a verification code. |
 | 3:30 | Coordinator home | Log out → Open it as: A coordinator | How many shifts need people, the two most urgent (Find people), the hours to check (Approve / Send back with a reason), two weeks of calendar, and the month bars. |
-| 4:20 | Fill a shift | Shifts → Creek Cleanup → Suggested volunteers → Invite | Best-matched volunteers who haven't signed up, with why each fits (free then, skills, interest); one click sends the invite. |
+| 4:20 | Fill a shift | Shifts → Blood Drive Welcome Desk → Suggested volunteers → Invite | Best-matched volunteers who haven't signed up, with why each fits (free then, skills, interest); one click sends the invite. |
 | 5:00 | Reports | Reports → change Type | Only the digits that changed roll to the new totals; each month bar shows its hours; Export CSV / Save as PDF. |
 | 5:40 | Verify and outbox | Reports → Verify a certificate; account menu → Sent messages | The code checks out; the invite and reminder are in the simulated outbox. |
-| 6:10 | Help | Help & questions → "how do I log my hours?" | Offline Q&A answers typed questions in plain words. |
+| 6:10 | Help | Help & questions → "how do volunteers log their hours?" | Offline Q&A answers typed questions in plain words. |
 | 6:40 | Accessibility | Tab through the sidebar; press ? | Visible focus rings, keyboard shortcuts, every status in words, reduced motion respected. |
 
 If a step fails on stage, Settings → Example data → Reset demo data restores the example in one click.

@@ -1,16 +1,16 @@
-# Turnout handoff (updated 2026-12-30)
+# Turnout handoff (updated 2026-12-31)
 
 What is true now. How to work here is in `AGENTS.md` and `app/AGENTS.md`; what was done before and why is in `docs/history.md`.
 
 ## State
 
-Everything is committed and pushed on `main`: the redesign (`06f2085`), the work of 2026-12-29 (`9d52e1b`), and the break-test fixes (`9fc39d0`).
+Everything is committed and pushed on `main`: the redesign (`06f2085`), the work of 2026-12-29 (`9d52e1b`), and the break-test fixes (`9fc39d0`). The work of 2026-12-31 below is committed and pushed too.
 
-Checks, from `app/`, run on 2026-12-30 on the final code:
+Checks, from `app/`. The first two were run on 2026-12-31 on the newest code, the rest on 2026-12-30:
 
 | Check | Result | Took |
 |---|---|---|
-| `npm run check` (types, 273 unit tests, lint) | passes | 12 s |
+| `npm run check` (types, 281 unit tests, lint) | passes | 12 s |
 | `npm run test:e2e` | 26 passed | 54 s |
 | `npm run test:qa` | 16 passed | 59 s |
 | `npm run test:breaks` | 0 breaks, also with real people, one of each, and at 800x533, 730x487 and 667x444 | 78 s |
@@ -26,6 +26,16 @@ All 11 breaks and the six main complaints in `docs/qa/break-ui-and-judges-2026-1
 - **Help** answers with the person's own data: their total hours, and the shifts on a day they name.
 - **144% zoom in the smallest window** (667x444) holds together: wide rows stack below 808px (`--breakpoint-md`).
 - **Dates 300 or more days away** show their year.
+
+## Mock judging and its fixes, 2026-12-31
+
+Six fresh judges scored the app and wrote Q&A questions; the user is practising the answers.
+
+- **One rule for free times:** the volunteer's match and the coordinator's list both use `freeShare` in `shared/recommendations.ts`, so blocks that touch (9–12 and 12–3) count as one. Before, the two screens could disagree.
+- **Help** is never sure about a "how many" question unless the topic is about a number. New coordinator topics: how many volunteers there are, and how volunteers log hours.
+- **The demo invites for Blood Drive Welcome Desk.** Creek Cleanup shows nobody at first when the example's dates put it on certain weekdays.
+- **The installer** is `Turnout-1.0.0-setup.exe` (was `servehub-…`), from `npm run build:win`.
+- **Raised and not built:** signing up from home, a coordinator acting for a volunteer, attendance, repeating shifts, deleting a volunteer, a certificate still valid after its hours are reopened, ranking a needed skill above free times.
 
 ## Critique fixes and three new features, 2026-12-29
 

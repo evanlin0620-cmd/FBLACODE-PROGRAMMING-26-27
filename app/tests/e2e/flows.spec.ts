@@ -231,9 +231,10 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByText('Enter at least 3 characters')).toBeVisible()
   await shot(page, '16-new-activity-errors')
 
-  // Fill-a-shift: an upcoming shift with open spots suggests matched volunteers to invite
+  // Fill-a-shift: an upcoming shift with open spots suggests matched volunteers to invite.
+  // This one needs skills people have, so someone is suggested whatever weekday the example lands on.
   await page.getByRole('link', { name: 'Shifts', exact: true }).click()
-  await page.getByRole('main').getByRole('link', { name: /Creek Cleanup/ }).last().click()
+  await page.getByRole('main').getByRole('link', { name: /Blood Drive Welcome Desk/ }).last().click()
   await expect(page.getByRole('heading', { name: 'Suggested volunteers' })).toBeVisible()
   await page
     .getByRole('button', { name: /^Invite / })
@@ -262,7 +263,7 @@ test('volunteer and admin flows', async () => {
   await expect(page.getByText('All entries')).toBeVisible()
   await shot(page, '19-reports')
   await menu(page, 'Sent messages')
-  await expect(page.getByText(/^You’re invited: Creek Cleanup/).first()).toBeVisible()
+  await expect(page.getByText(/^You’re invited: Blood Drive Welcome Desk/).first()).toBeVisible()
   await shot(page, '20-outbox')
   await menu(page, 'Audit log')
   await expect(page.getByText('Approved hours').first()).toBeVisible()

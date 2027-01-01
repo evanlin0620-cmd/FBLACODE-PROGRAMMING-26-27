@@ -54,6 +54,7 @@ const VOLUNTEER: [question: string, id: string][] = [
   ['i stayed late, can i log extra hours', 'longer-hours'],
   ['Is my data private', 'privacy'],
   ['who can see my information', 'privacy'],
+  ['What happens if I don’t show up?', 'cancel-shift'],
   ['How many hours do I have left', 'hours-total'],
   ['how many more hours do i need', 'hours-total'],
   ['i put the wrong hours', 'change-hours'],
@@ -79,6 +80,11 @@ const COORDINATOR: [question: string, id: string][] = [
   ['How do I export last month’s volunteer hours for our board meeting?', 'admin-report'],
   ['what shifts are on saturday', 'shifts-on-day'],
   ['is our data private', 'privacy'],
+  ['How many volunteers do I have?', 'admin-count'],
+  ['number of volunteers', 'admin-count'],
+  ['how do I log my hours?', 'admin-log-hours'],
+  ['can I log hours for a volunteer', 'admin-log-hours'],
+  ['how do I approve hours', 'admin-approve'],
   ['cancel the Saturday shift', 'admin-delete'],
   ['edit a shift on Saturday', 'admin-create-activity'],
   // The links on the page itself
@@ -157,6 +163,10 @@ describe('help search', () => {
     for (const role of ROLES)
       for (const q of questions)
         expect(answer(q, role, FAQS.length).every((f) => f.roles.includes(role)), `${role}: ${q}`).toBe(true)
+  })
+
+  it('is never sure about a count it has no topic for', () => {
+    expect(search('how many skills are there', 'admin').sure).toBe(false)
   })
 
   it('says it is not sure when it only understood part of the question', () => {

@@ -1,6 +1,6 @@
 /** Recommendations, the Help assistant, reports, and the demo seed. */
 import { describe, expect, it } from 'vitest'
-import { rankByPicks, recommend, scoreActivity, shiftsNeedingPeople, timeWarning, topReason } from '../../src/shared/recommendations'
+import { rankByPicks, recommend, scoreActivity, shiftFit, shiftsNeedingPeople, timeWarning, topReason } from '../../src/shared/recommendations'
 import { answer } from '../../src/shared/help'
 import type { Activity, Profile, ShiftNeed } from '../../src/shared/types'
 import { openDb } from '../../src/main/db'
@@ -46,6 +46,13 @@ const profile = (patch: Partial<Profile> = {}): Profile => ({
 })
 
 describe('recommendation score', () => {
+  it('counts free times that touch as one, like the coordinator’s list does', () => {
+    const a = activity()
+    const availability = [{ weekday: 6, start: '08:00', end: '10:00' }, { weekday: 6, start: '10:00', end: '13:00' }]
+    expect(shiftFit(a, availability)).toBe('full')
+    expect(scoreActivity(a, profile({ availability })).factors.find((f) => f.label === 'Availability')).toMatchObject({ points: 30, note: 'Fits your Saturday availability' })
+  })
+
   it('gives 100 for full skill, availability, and interest match', () => {
     const p = profile({
       skills: [{ id: 1, name: 'Spanish translator' }, { id: 2, name: 'First aid / CPR' }],
