@@ -70,13 +70,18 @@
   --tally-open: #665f56;
   --pending-a: #98a79d;
   --mark: #74cf98;
-  --frame: #0d2419;
+  --frame: #0f0d0b;
   --mark-bar: 28;
 }
 
 /* ---- The frame: the sidebar and the signed-out panel. Same tokens, re-aimed, so whatever sits on it follows. ---- */
 .green-frame {
   --background: var(--frame);
+  background: var(--frame);
+  color: var(--foreground);
+}
+/* Green by day only. At night it is near-black with the page's own tokens, and a hairline marks its edge. */
+html:not(.dark) .green-frame {
   --foreground: #f3f8f3;
   --card: #1f4735;
   --card-foreground: #f3f8f3;
@@ -95,10 +100,8 @@
   --warning: #7a4300;
   --mark: #5fd392;
   --mark-bar: 28;
-  background: var(--frame);
-  color: var(--foreground);
 }
-.dark .green-frame { --card: #173626; --accent: #1a3a2a; --muted: #1f4231; --track: #1f4231; }
+.dark .green-frame { box-shadow: inset -1px 0 var(--border); }
 
 @theme inline {
   --font-sans: 'Allo', ui-sans-serif, system-ui, sans-serif;

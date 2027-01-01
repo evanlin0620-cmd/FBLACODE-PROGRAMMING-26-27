@@ -1,6 +1,6 @@
 ---
 name: Turnout
-description: Warm paper by day, warm charcoal at night, and a deep green sidebar. Shifts are coloured flyers with big dates and tear-off tabs.
+description: Warm paper by day, warm charcoal at night, and a sidebar that is deep green by day and near-black at night. Shifts are coloured flyers with big dates and tear-off tabs.
 ---
 
 # Design System: Turnout
@@ -91,10 +91,10 @@ Panel fills are about 1.1:1 against the page. The hairline helps group content. 
 
 ### The green frame and the slab
 
-- `.green-frame` is the sidebar, and the left side of sign-in and setup (#143726, dark #0d2419). Nowhere else.
+- `.green-frame` is the sidebar, and the left side of sign-in and setup (#143726). Nowhere else. In dark it is near-black (#0f0d0b) with the page's own tokens and a hairline at its edge: no green, and not pure black, which glares against light text.
 - `.slab` is a block of green inside a page (#163a2a; in dark a lifted green, #1f4735, with the same light ink). Today only the log-hours form on My hours is one, and only when there are hours to log.
 
-Both re-aim tokens for text, buttons, fields and focus. Put signed-out form errors on the task side. `ExampleTag` carries its own warning fill and ink.
+Both re-aim tokens for text, buttons, fields and focus (the frame only in light). Put signed-out form errors on the task side. `ExampleTag` carries its own warning fill and ink.
 
 ### Flyer colours
 
@@ -191,8 +191,8 @@ Up to three hour logs, oldest first. Approve sends the card right. Send back ask
 - `MonthBars`: bars start at zero with the value on top, no axis or gridlines. The month in progress is paler, outlined and says "so far". When a label is rounded, a tooltip has the exact number. `ChartTable` gives screen readers the figures.
 
 ### Frame, sign-up and sign-in
-- Sidebar: the current page is a pale pill with green text. Counts are plain numbers with a screen-reader word. The next three shifts sit under the links, except on the homes, which already show them.
-- Sign-up picks the shift first and makes the account last. The steps are listed in the green sidebar, and the picked flyer travels along beside the form. Nothing is saved until the last step.
+- Sidebar: the current page is a pale pill with dark text (green by day). Counts are plain numbers with a screen-reader word. The next three shifts sit under the links, except on the homes, which already show them.
+- Sign-up picks the shift first and makes the account last. The steps are listed in the sidebar, and the picked flyer travels along beside the form. Nothing is saved until the last step.
 - Sign-in and setup share `Door` (`pages/login.tsx`). The green side clips the next open shift to a clipboard, or shows eight kinds of work when there is none. Short setup windows hide the clipboard.
 - The clipboard writes occupied lines, then updates the remaining spots and tabs as each line lands. Only the example shows names, and `EXAMPLE_NAMES` must match the order of the seeded sign-ups by interest in `db/seed.ts`. Other occupied lines get an unreadable pen scribble. The example carries `ExampleTag`.
 

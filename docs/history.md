@@ -2,6 +2,10 @@
 
 What was done and why, newest first, moved out of `handoff.md`. Search it when you need the reason behind something. "Uncommitted", "next step" and "still open" in here are out of date: `handoff.md` says what is true now.
 
+## Dark mode without green, 2026-12-31
+
+The user asked for the dark green side to go. It pulled attention from the flyers. Old dark values, if wanted back: frame #0d2419, card #173626, accent #1a3a2a, muted and track #1f4231, on the light frame's inks.
+
 ## Break test, judging panel and their fixes, 2026-12-30
 
 - **Asked for:** break the UI, have a fresh panel score it, then fix all of it and commit.
