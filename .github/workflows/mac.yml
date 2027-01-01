@@ -1,0 +1,45 @@
+# Builds the Apple Silicon disk image on a Mac, which Windows can't do, and runs the e2e tests on the packaged app.
+# Run it from the Actions tab. It also runs by itself when the packaging changes.
+name: mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [app/electron-builder.yml, .github/workflows/mac.yml]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15 # Apple Silicon
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run build:mac -- --publish never
+      - name: Check the signature and the chip
+        run: |
+          codesign --verify --deep --strict dist/mac-arm64/Turnout.app
+          lipo -archs dist/mac-arm64/Turnout.app/Contents/MacOS/Turnout | grep -qx arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Turnout-mac
+          path: app/dist/*.dmg
+          if-no-files-found: error
+      - name: Click through the packaged app
+        run: npx playwright test
+        env:
+          TURNOUT_APP: ${{ github.workspace }}/app/dist/mac-arm64/Turnout.app/Contents/MacOS/Turnout
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: app/test-results
+          if-no-files-found: ignore

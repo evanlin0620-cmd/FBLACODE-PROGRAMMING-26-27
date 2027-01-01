@@ -22,7 +22,7 @@ Shift matching that explains itself: each suggested shift says the strongest rea
 
 ## Operating Context
 
-- A Windows desktop app (Electron) that runs offline on a laptop with its own SQLite database. The demo runs on battery with no projector.
+- A desktop app (Electron) for Windows and Apple Silicon Macs that runs offline on a laptop with its own SQLite database. The demo runs on battery with no projector.
 - Any nonprofit sets Turnout up on first run (its name and first coordinator). Riverside Community Partners is only the example organization, loaded on request and labelled Example data, with demo accounts for both roles. It runs food bank, tutoring, environmental, animal care, senior care, health, fundraising, and event-support activities.
 - Two roles with strict separation. Volunteers see only their own records and the catalog. Admins see everything.
 

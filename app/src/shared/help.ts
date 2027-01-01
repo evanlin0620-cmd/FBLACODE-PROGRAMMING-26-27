@@ -490,7 +490,7 @@ export const FAQS: Faq[] = [
     group: 'Using Turnout',
     question: 'How do I make the letters bigger?',
     answer:
-      'Hold the Ctrl key and press + to make everything bigger. Ctrl and - makes it smaller, and Ctrl and 0 makes it normal again. For a darker or lighter screen, click your name at the bottom left, then Theme.',
+      'Hold the Ctrl key (Command on a Mac) and press + to make everything bigger. Ctrl and - makes it smaller, and Ctrl and 0 makes it normal again. For a darker or lighter screen, click your name at the bottom left, then Theme.',
     keywords: ['bigger', 'text', 'text bigger', 'screen bigger', 'cannot see', 'cannot read', 'not see', 'hard see', 'hard read', 'eye', 'zoom', 'theme', 'dark', 'bright', 'hard to see'],
     roles: ['volunteer', 'admin']
   },

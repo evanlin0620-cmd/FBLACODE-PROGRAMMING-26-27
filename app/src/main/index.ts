@@ -3,7 +3,7 @@
  * Opens the database, loads demo data on first run, registers the API,
  * and creates a locked-down window for the UI.
  */
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -44,9 +44,9 @@ function createWindow(): void {
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
 
-  // Ctrl with +, - or 0 changes the text size, by key name so the number pad and Shift both work.
-  mainWindow.webContents.on('before-input-event', (event, { type, control, alt, key }) => {
-    if (type !== 'keyDown' || !control || alt || !'+=-_0'.includes(key)) return
+  // Ctrl (Command on a Mac) with +, - or 0 changes the text size, by key name so the number pad and Shift both work.
+  mainWindow.webContents.on('before-input-event', (event, { type, control, meta, alt, key }) => {
+    if (type !== 'keyDown' || !(control || meta) || alt || !'+=-_0'.includes(key)) return
     event.preventDefault()
     const { webContents } = mainWindow
     const level = webContents.getZoomLevel() + ('-_'.includes(key) ? -0.5 : 0.5)
@@ -100,6 +100,9 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('org.servehub.app')
+  // A Mac always shows a menu bar. The default one has Reload, developer tools and a zoom without our limits.
+  if (process.platform === 'darwin')
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'fileMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]))
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
 
   try {
@@ -118,11 +121,7 @@ app.whenReady().then(() => {
   }
 
   createWindow()
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
 })
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+// On a Mac too: left running, the app would reopen still signed in as the last person.
+app.on('window-all-closed', () => app.quit())

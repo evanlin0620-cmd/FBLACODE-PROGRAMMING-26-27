@@ -11,10 +11,23 @@ Checks, from `app/`. The first two were run on 2026-12-31 on the newest code, th
 | Check | Result | Took |
 |---|---|---|
 | `npm run check` (types, 281 unit tests, lint) | passes | 12 s |
-| `npm run test:e2e` | 26 passed | 54 s |
+| `npm run test:e2e` | 26 passed; one test is on and off, see Watch for | 55 s |
 | `npm run test:qa` | 16 passed | 59 s |
 | `npm run test:breaks` | 0 breaks, also with real people, one of each, and at 800x533, 730x487 and 667x444 | 78 s |
 | `npm run test:gate` | passes: 0 findings in 180 states | 5.5 min |
+
+## Dark mode without green, 2026-12-31
+
+At the user's request the dark sidebar and the left of sign-in and setup are near-black (`--frame` #0f0d0b) instead of dark green. The light theme keeps its green. Pure black everywhere and one flat charcoal were compared and not chosen.
+
+## Mac package, 2026-12-31
+
+Turnout also packages for Apple Silicon Macs (M1 or newer, so the M2). Install steps are in `app/README.md`. **Never run on a Mac yet**: the first run of the GitHub job is the real test.
+
+- **Only a Mac can build it**, so `.github/workflows/mac.yml` does: from the Actions tab, or by itself when a push to `main` changes the packaging. It makes `Turnout-1.0.0-mac-arm64.dmg` and runs the e2e tests on the packaged app. `TURNOUT_APP=<path to the program>` does the same with any packaged copy.
+- **Not registered with Apple** (needs a paid developer account), so the first launch needs Open Anyway in System Settings.
+- **Mac differences in the app:** Command also changes the text size, Option with an arrow moves the cursor while typing, the menu bar has no developer items, and closing the window quits so nobody stays signed in.
+- Intel Macs are not covered.
 
 ## Break test fixes, 2026-12-30
 
@@ -54,7 +67,7 @@ Known: if someone restores a backup whose passwords nobody knows, the app can't 
 
 ## The design: "Settled" on warm paper, 2026-12-28
 
-Prototype E (Settled) with G's pull-a-tab sign-up is the whole app: green sidebar, one bold coloured flyer per shift. The user then asked for the old look and animations back, blended in. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`.
+Prototype E (Settled) with G's pull-a-tab sign-up is the whole app: green sidebar (near-black in dark), one bold coloured flyer per shift. The user then asked for the old look and animations back, blended in. Rules are in `app/DESIGN.md`, reasons in `docs/history.md`.
 
 - **Back from the old app:** the warm paper page and hairline cards (warm charcoal in dark), the sign-in clipboard that fills in by hand, the serif for a person's name and the welcome, the Who's going grid, the profile card with laurels, the certificate preview that fills in, tally marks that draw, numbers that count up, bars that grow.
 - **New from blending:** each flyer has its activity icon as a large cropped picture.
@@ -109,6 +122,7 @@ The agent rules and guides were checked against the app and corrected; the list 
 
 ## Watch for
 
+- **`pulling the tab off a flyer` fails now and then, 2026-12-31.** One log showed the tab losing the mouse 7 ms after it was grabbed, with no release, scroll or window blur. Most full runs of the Mac-package build failed on it, and it passed nearly every time alone; the code before it passed both full runs it got. Nothing in that change touches dragging, so the PC's own mouse or another window is the likely cause, but that isn't proven.
 - **One gate failure not explained, 2026-12-28.** In one full run, `1440-light admin review approve` could not press Approve on the coordinator's Home. The screens repeated alone passed, 59 tries at that step passed, and see the State table for the next full run. The gate now prints the full reason, so read it if this comes back.
 - **`npm run dev` opens the real data** in `%APPDATA%/ServeHub` unless `SERVEHUB_DATA_DIR` points somewhere else. An agent did this on 2026-12-28: the app upgraded the database (a `plan` column on `signups`, a change to `certificates`). No rows were lost or changed.
 - **`test:gate` dropped frames, recalibrated 2026-12-25.** It fails when motion freezes over 120 ms (sign-in: 150) or over 40% of 24 or more animated frames drop. The limits sit just above today's worst, so they catch a screen getting worse; they do not say today's stalls are fine. Since 2026-12-28 the gate sizes the real window as well as the page: before, motion below the small window's edge counted as all dropped. Every state's numbers are in `app/tests/qa/out/gate-frames.json`. Run it with no game open and don't minimise the app window: a minimised window draws nothing, and the run then fails for judging too few states.

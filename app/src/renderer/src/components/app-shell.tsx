@@ -220,6 +220,8 @@ export function AppShell(): React.JSX.Element {
     const busy = (): boolean => document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
     const onKey = (e: KeyboardEvent): void => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      // On a Mac these keys move the cursor by a word.
+      if (navigator.platform.startsWith('Mac') && (e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return
       e.preventDefault()
       if (e.repeat || busy()) return
       if (e.key === 'ArrowLeft') go.current(true)
@@ -397,7 +399,7 @@ export function AppShell(): React.JSX.Element {
                   <DropdownMenuRadioGroup value={themePref} onValueChange={(v) => setThemePref(v as ThemePref)}>
                     <DropdownMenuRadioItem value="light"><Sun aria-hidden /> Light</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="dark"><Moon aria-hidden /> Dark</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="system"><Monitor aria-hidden /> Match Windows</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="system"><Monitor aria-hidden /> Match this computer</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>

@@ -11,6 +11,7 @@ export async function launch({ example = true } = {}): Promise<{ app: ElectronAp
   const dataDir = mkdtempSync(join(tmpdir(), 'servehub-e2e-'))
   const app = await electron.launch({
     args: [join(__dirname, '../../out/main/index.js')],
+    executablePath: process.env.TURNOUT_APP, // a packaged app to test instead of out/
     env: { ...process.env, SERVEHUB_DATA_DIR: dataDir }
   })
   const page = await app.firstWindow()

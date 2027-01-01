@@ -2,7 +2,7 @@
 
 Turnout is a volunteer management app for nonprofits, built for the FBLA Coding & Programming event (2026-27 topic: *Serving the Community: Nonprofit Volunteer Management*).
 
-Volunteers find shifts, sign up (or join a waitlist), log their hours, and download a service certificate. Coordinators create shifts, approve hours, find volunteers by skill, and report on community impact. It's a Windows desktop app that runs fully offline and keeps its data in a local SQLite database.
+Volunteers find shifts, sign up (or join a waitlist), log their hours, and download a service certificate. Coordinators create shifts, approve hours, find volunteers by skill, and report on community impact. It's a desktop app for Windows and Apple Silicon Macs (M1 or newer) that runs fully offline and keeps its data in a local SQLite database.
 
 ## Run it
 
@@ -14,7 +14,16 @@ npm run dev          # start the app with live reload
 npm test             # unit tests for the business rules
 npm run test:e2e     # builds the app and clicks through both roles with Playwright
 npm run build:win    # makes a Windows installer in dist/
+npm run build:mac    # makes a Mac disk image in dist/ (only works on a Mac)
 ```
+
+### On a Mac
+
+Without a Mac to build on, GitHub makes the disk image: open the repository's **Actions** tab, choose **mac**, then **Run workflow**. When it finishes, download **Turnout-mac** from the bottom of that run's page and unzip it.
+
+1. Open the `.dmg` and drag Turnout into Applications.
+2. Open Turnout. macOS blocks it, because the app isn't registered with Apple (that needs a paid developer account). Choose **Done**.
+3. Go to **System Settings → Privacy & Security**, scroll down, and choose **Open Anyway** next to Turnout. Confirm, with your Mac password if it asks. This is needed once.
 
 A fresh install starts empty and opens on **Welcome**. From there you can either set up your own organization (its name and the first coordinator account) or try the example organization, Riverside Community Partners, as a volunteer or a coordinator in one click. Setup runs once for a real organization. While only the example is loaded, its sign-in screen has **Set up your own organization**, which deletes the example and starts fresh after a confirmation. While the example is loaded, a coordinator can restore it at any time in **Settings → Example data → Reset demo data**.
 
@@ -96,7 +105,7 @@ All of these are open source. None are copied into our code; they're installed w
 | Electron | 44 | MIT | Desktop app shell |
 | electron-vite, Vite | 6, 8 | MIT | Build and dev server |
 | @electron-toolkit/utils | 4 | MIT | Window helpers |
-| electron-builder | 26 | MIT | Windows installer |
+| electron-builder | 26 | MIT | Windows installer and Mac disk image |
 | React, React DOM | 19 | MIT | User interface |
 | React Router | 8 | MIT | Page navigation |
 | Tailwind CSS, tailwind-merge, tw-animate-css | 4, 3, 1 | MIT | Styling |
