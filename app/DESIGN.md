@@ -238,6 +238,7 @@ Every duration and delay is a token in `main.css`: the `@theme static` block and
 | `--count-up` | 700 | a number counting up |
 | `tally-start`, `tally-gap`, `tally` | 120, 32, 420 | first stroke, spacing between strokes, stroke drawing |
 | `sign-start`, `sign-gap`, `write` | 900, 640, 560 | first clipboard line, spacing between lines, pen wipe |
+| `strike` | 420 | the fifth stroke crossing the clipboard's tally |
 | `settle` | 600 + 80 delay | the clipboard settles onto the board |
 | `tick` | 260 | a changed count, receipt or sign-up step |
 | `tile-start`, `tile-gap`, `tile` | 120, 14, 220 | first place, diagonal spacing, place arrival |
@@ -250,7 +251,7 @@ Sequences use `step(name, i)` to add `--<name>-start` and `i` times `--<name>-ga
 |---|---|
 | An ordinary page change | the shell raises it 4px with `animate-page` and no fade |
 | First home after login | `useWelcome()` gives the home a staggered entrance in place of the page rise. Figures count from zero, the volunteer's approved tally draws. The coordinator's Hours given sits below the window, so its figures and bars wait until it is scrolled into view |
-| First clipboard per launch | `animate-settle`, then `animate-write` with `step('sign', i)`. `animate-tick` updates the spot count |
+| First clipboard per launch | `animate-settle`, then `animate-write` with `step('sign', i)`. `animate-tick` updates the spot count. Meanwhile four tally bars are drawn at the sheet's foot, and as the last name lands `animate-strike` crosses them into the Turnout mark |
 | First eligible Who’s going grid per launch | `animate-tile` with `step('tile', i)` sweeps diagonally across the places when keyboard focus is out of the way |
 | First populated hours report per launch | if unfiltered, the total counts from zero and bars by activity type grow |
 | A number or small fact changes | `CountUp` rolls changed digits. `animate-tick` acknowledges a logged-hours receipt or a sign-up step |

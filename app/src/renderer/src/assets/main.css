@@ -163,6 +163,13 @@ html:not(.dark) .green-frame {
       translate: var(--wipe-x, -100%) 0;
     }
   }
+  /* The fifth stroke crossing the clipboard's tally, which makes it the Turnout mark. */
+  --animate-strike: strike 420ms var(--ease-snappy) backwards;
+  @keyframes strike {
+    from {
+      scale: 0 1;
+    }
+  }
   @keyframes tick {
     from {
       opacity: 0;

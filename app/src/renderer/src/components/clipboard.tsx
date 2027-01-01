@@ -1,9 +1,10 @@
-/** The clipboard by the door: the next shift's sign-up sheet, filling itself in once per launch. */
+/** The clipboard by the door: the next shift's sign-up sheet, filling itself in once per launch and tallied into the Turnout mark. */
 import { useEffect, useRef, useState } from 'react'
+import { BrandMark } from '@/components/brand-mark'
 import { DateMark, TearTabs, spotsText } from '@/components/kit'
 import { TYPE_STYLE } from '@/lib/activity-style'
 import { fmtRange } from '@/lib/format'
-import { step } from '@/lib/motion'
+import { motionMs, step } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import type { Activity, ActivityType } from '@shared/types'
 
@@ -44,6 +45,9 @@ export function Clipboard({ a, example, lines = 6, className }: { a: Activity; e
   const [written, setWritten] = useState(play ? 0 : Infinity)
   const [go, setGo] = useState(!play)
   const taken = Math.min(a.confirmed, first + written)
+  // Four bars spread over the signing, however many sign, then the fifth stroke crosses them as the last name lands.
+  const signing = Math.min(a.confirmed - first, lines)
+  const tally = [0, 1, 2, 3, 4].map((i) => step('sign') + (motionMs('sign-gap') * signing * i) / 4)
 
   // Held on its first frame until the fonts are in and a frame has painted, so the first raster doesn't eat the entrance.
   useEffect(() => {
@@ -83,7 +87,7 @@ export function Clipboard({ a, example, lines = 6, className }: { a: Activity; e
           <span className="sr-only">{a.type}</span>
           <Icon className="size-10 shrink-0 self-start" strokeWidth={1.4} aria-hidden />
         </div>
-        <ol className="clipboard-sheet px-5 pt-1 pb-3" aria-hidden>
+        <ol className="clipboard-sheet relative px-5 pt-1 pb-3" aria-hidden>
           {Array.from({ length: Math.min(lines, a.capacity) }, (_, i) => {
             const n = first + i
             return (
@@ -98,6 +102,7 @@ export function Clipboard({ a, example, lines = 6, className }: { a: Activity; e
               </li>
             )
           })}
+          <li className="absolute right-5 bottom-4 bg-inherit pl-2"><BrandMark size={52} stroke="#1d6a42" reversed={false} draw={play ? tally : undefined} /></li>
         </ol>
         <div className="paper px-5 py-2.5 text-sm font-semibold tabular-nums [@media(max-height:720px)]:py-1.5">
           <span className="sr-only">{spotsText(a)}</span>

@@ -16,6 +16,10 @@ Checks, from `app/`. The first two were run on 2026-12-31 on the newest code, th
 | `npm run test:breaks` | 0 breaks, also with real people, one of each, and at 800x533, 730x487 and 667x444 | 78 s |
 | `npm run test:gate` | passes: 0 findings in 180 states | 5.5 min |
 
+## The sign-in tally is back, 2026-12-31
+
+On the sign-in clipboard four tally bars are drawn while the names are written, then the green stroke crosses them into the Turnout mark (`draw` on `BrandMark`, `animate-strike`). Once per launch, like the rest of the clipboard; afterwards the mark is simply there. The redesign (`06f2085`) had dropped it without a note, and the user asked where it went.
+
 ## Dark mode without green, 2026-12-31
 
 At the user's request the dark sidebar and the left of sign-in and setup are near-black (`--frame` #0f0d0b) instead of dark green. The light theme keeps its green. Pure black everywhere and one flat charcoal were compared and not chosen.

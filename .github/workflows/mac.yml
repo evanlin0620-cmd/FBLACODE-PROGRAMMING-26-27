@@ -1,5 +1,5 @@
 # Builds the Apple Silicon disk image on a Mac, which Windows can't do, and runs the e2e tests on the packaged app.
-# Run it from the Actions tab. It also runs by itself when the packaging changes.
+# Run it from the Actions tab. It also runs by itself when the packaging changes, but not for a change to the app alone.
 name: mac
 on:
   workflow_dispatch:
